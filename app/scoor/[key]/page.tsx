@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { addScoreByKey, saveMatchByKey } from "@/app/actions/public";
+import { Icon } from "@/components/Icon";
 import { Live } from "@/components/Live";
 import { MatchPicker } from "@/components/MatchPicker";
 import { ScoreForm } from "@/components/ScoreForm";
@@ -21,9 +22,9 @@ export default async function Scoring({ params }: PageProps<"/scoor/[key]">) {
     <div className="mx-auto max-w-xl px-4 pt-14">
       <Live seconds={12} />
       <h1 className="chroom w-fit text-5xl">{t.name}</h1>
-      <p className="mb-8 mt-3"><Link className="link" href={`/toernooien/${t.slug}`}>Bekijk de stand</Link></p>
+      <p className="mb-8 mt-3"><Link className="knop knop-klein" href={`/toernooien/${t.slug}`}><Icon name="beker" />Stand</Link></p>
       {t.status !== "bezig" ? (
-        <p className="plaat p-6 text-lg">{t.status === "gepland" ? "Het toernooi is nog niet begonnen." : "Het toernooi is afgelopen."}</p>
+        <p className="plaat p-6 text-lg">{t.status === "gepland" ? "Nog niet begonnen" : "Afgelopen"}</p>
       ) : t.format === "highscore" ? (
         <ScoreForm save={addScoreByKey.bind(null, key)}
           players={play.entries.filter((e) => e.status === "aangemeld").map((e) => ({ id: e.id, name: e.name })).sort((a, b) => a.name.localeCompare(b.name))}

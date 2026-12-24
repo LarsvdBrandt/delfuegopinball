@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Icon } from "@/components/Icon";
 import { PageTitle, Section } from "@/components/Section";
 import { TournamentList } from "@/components/TournamentList";
 import { listTournaments } from "@/lib/data";
@@ -18,16 +19,16 @@ export default async function Tournaments() {
   const nearby = ((near.data?.value ?? []) as unknown as NearbyEvent[]).filter((e) => new Date(e.date).getTime() > Date.now() - 864e5);
   return (
     <>
-      <PageTitle intro="Aanmelden doe je met alleen je naam. Tijdens het toernooi volg je hier de stand.">Toernooien</PageTitle>
+      <PageTitle icon="kalender">Toernooien</PageTitle>
       <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
-        {open.length ? <TournamentList items={open} /> : <p className="plaat p-8 text-lg">Er staat nu geen toernooi gepland. Kijk binnenkort nog eens.</p>}
+        {open.length ? <TournamentList items={open} /> : <p className="flex items-center gap-4 border-y-4 border-rand py-8 text-2xl font-extrabold italic"><Icon name="klok" className="size-9 text-vlam" />Nieuwe datum volgt</p>}
       </div>
-      {done.length > 0 && <Section title="Uitslagen"><TournamentList items={done} /></Section>}
+      {done.length > 0 && <Section title="Uitslagen" icon="beker"><TournamentList items={done} /></Section>}
       {nearby.length > 0 && (
-        <Section title="In de buurt" intro="Toernooien op de IFPA-kalender binnen 100 kilometer van Weert.">
+        <Section title="In de buurt" icon="route">
           <ul>
             {nearby.map((e) => (
-              <li key={e.id} className="flex flex-wrap items-baseline gap-x-6 border-b border-rand/60 py-3">
+              <li key={e.id} className="flex flex-wrap items-baseline gap-x-6 border-b-2 border-rand py-3">
                 <span className="w-32 text-as">{shortDate(e.date)}</span>
                 <a className="link font-bold" href={`https://www.ifpapinball.com/tournaments/view.php?t=${e.id}`}>{e.name}</a>
                 <span className="text-as">{e.place}</span>

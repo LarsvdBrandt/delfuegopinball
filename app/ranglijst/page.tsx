@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fact, Icon } from "@/components/Icon";
 import { PageTitle } from "@/components/Section";
 import { clubRanking } from "@/lib/data";
 import { number } from "@/lib/format";
@@ -14,8 +15,11 @@ export default async function Ranking({ searchParams }: PageProps<"/ranglijst">)
   const world = rows.some((r) => r.ifpaRank);
   return (
     <>
-      <PageTitle intro="Een punt voor elk toernooi waaraan je meedoet, plus een punt voor elke speler die onder je eindigt.">Ranglijst {year}</PageTitle>
-      <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
+      <PageTitle icon="beker">Ranglijst {year}</PageTitle>
+      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
+        <p className="mb-10 flex flex-wrap gap-x-8 gap-y-2 text-lg font-bold">
+          <Fact icon="speler">Meedoen = 1 punt</Fact><Fact icon="kroon">Speler onder je = 1 punt</Fact>
+        </p>
         {rows.length ? (
           <table className="w-full max-w-4xl border-collapse text-lg">
             <thead>
@@ -30,7 +34,7 @@ export default async function Ranking({ searchParams }: PageProps<"/ranglijst">)
               {rows.map((r) => {
                 const place = 1 + rows.filter((o) => o.points > r.points).length;
                 return (
-                  <tr key={r.id} className="border-b border-rand/60">
+                  <tr key={r.id} className="border-b-2 border-rand">
                     <td className={`cijfers py-3 text-2xl font-extrabold italic ${place <= 3 ? "text-goud" : ""}`}>{place}</td>
                     <td className="py-3 font-bold [overflow-wrap:anywhere]">{r.name}</td>
                     <td className="cijfers py-3 text-right max-xs:hidden">{r.events}</td><td className="cijfers py-3 text-right max-xs:hidden">{r.wins}</td>
@@ -42,9 +46,9 @@ export default async function Ranking({ searchParams }: PageProps<"/ranglijst">)
             </tbody>
           </table>
         ) : (
-          <div className="plaat p-8">
-            <p className="text-lg">In {year} is er nog geen toernooi afgerond. Na het eerste toernooi staat de stand hier.</p>
-            <Link href="/toernooien" className="knop knop-vuur mt-5">Bekijk de toernooien</Link>
+          <div className="border-y-4 border-rand py-8">
+            <p className="text-2xl font-extrabold italic">Nog geen uitslagen in {year}</p>
+            <Link href="/toernooien" className="knop knop-vuur mt-5"><Icon name="kalender" />Toernooien</Link>
           </div>
         )}
         {year === now && now > 2027 && <Link className="link mt-8 inline-block" href={`/ranglijst?jaar=${now - 1}`}>Bekijk {now - 1}</Link>}

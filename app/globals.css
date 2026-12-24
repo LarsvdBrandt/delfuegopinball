@@ -74,13 +74,13 @@
   text-align: center;
   transition: transform 0.12s, filter 0.15s;
   clip-path: polygon(var(--hoek) 0, 100% 0, calc(100% - var(--hoek)) 100%, 0 100%);
-  background: linear-gradient(to bottom, #5a2a17, #3c1a0e);
+  background: linear-gradient(to top, #26100a 0 5px, #4a2214 5px);
   color: var(--color-chroom);
 }
 .knop:hover:not(:disabled) { filter: brightness(1.25); }
 .knop:active:not(:disabled) { transform: translateY(2px) scale(0.98); }
 .knop:disabled { opacity: 0.5; }
-.knop-vuur { background: linear-gradient(to bottom, var(--color-goud), var(--color-vlam) 62%, #f04a00); color: #1a0700; }
+.knop-vuur { background: linear-gradient(to top, #b23c00 0 5px, var(--color-vlam) 5px); color: #1a0700; }
 .knop-klein { min-height: 2.5rem; padding: 0.35rem 1rem; font-size: 1rem; --hoek: 9px; }
 
 .veld {
@@ -102,13 +102,20 @@
 
 .cijfers { font-variant-numeric: tabular-nums; }
 
-/* Vuurlijn: scheiding die gloeit zoals een lichtstrip in de kast. */
-.vuurlijn { height: 3px; background: linear-gradient(90deg, transparent, var(--color-gloed) 15%, var(--color-goud) 50%, var(--color-gloed) 85%, transparent); }
+.vuurlijn { height: 4px; background: linear-gradient(to bottom, var(--color-goud) 0 1px, var(--color-vlam) 1px 3px, var(--color-gloed) 3px); }
+
+/* Instructiekaart zoals die onder het glas van een echte kast ligt. */
+.kaart {
+  background: #f2e4c4;
+  color: #1c0d07;
+  border: 3px solid #1c0d07;
+  outline: 6px solid #f2e4c4;
+  box-shadow: 0 0 0 7px #0006;
+  margin: 6px;
+}
 }
 
-@keyframes gloei { from { filter: drop-shadow(0 0 18px #ff5a0055); } to { filter: drop-shadow(0 0 46px #ff7a00aa); } }
 @keyframes binnen { from { opacity: 0; transform: translateY(14px); } }
-.gloei { animation: gloei 2.4s ease-in-out infinite alternate; }
 .binnen { animation: binnen 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
 
 @media (prefers-reduced-motion: reduce) {

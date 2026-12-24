@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { Icon } from "@/components/Icon";
 import type { Result } from "@/lib/errors";
 
 export function Note({ res }: { res: Result | null }) {
   if (!res || (res.ok && !res.message)) return null;
-  return <p role={res.ok ? "status" : "alert"} className={`font-bold ${res.ok ? "text-chroom" : "text-goud"}`}>{res.ok ? res.message : res.error}</p>;
+  return <span role={res.ok ? "status" : "alert"} className={`flex items-center gap-2 font-bold ${res.ok ? "text-chroom" : "text-goud"}`}><Icon name={res.ok ? "ok" : "kruis"} />{res.ok ? res.message : res.error}</span>;
 }
 
 export function useAct() {
@@ -70,7 +71,7 @@ export function Copy({ text, children, className = "knop knop-klein" }: { text: 
           setFallback(true);
           setTimeout(() => area.current?.select());
         }
-      }}>{done ? "Gekopieerd" : children}</button>
+      }}>{done ? <><Icon name="ok" />Gekopieerd</> : <><Icon name="kopie" />{children}</>}</button>
       {fallback && <textarea ref={area} readOnly value={text} rows={4} className="veld mt-2" aria-label="Tekst om te kopiëren" />}
     </span>
   );

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Fact, Icon } from "@/components/Icon";
 import { Live } from "@/components/Live";
 import { MatchCard } from "@/components/MatchCard";
+import { FORMAT_ICON } from "@/components/Rules";
 import { SignupForm } from "@/components/SignupForm";
 import { Standings } from "@/components/Standings";
 import { getStaff } from "@/lib/auth";
@@ -39,20 +41,19 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
   return (
     <div className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
       {(t.status === "bezig" || (external && mp?.status !== "completed")) && <Live seconds={external ? 25 : 10} />}
-      <p className="text-lg font-bold text-goud first-letter:uppercase">
-        {longDate(t.starts_at)}, {clock(t.starts_at)} uur
+      <h1 className="chroom w-fit text-5xl sm:text-7xl [overflow-wrap:anywhere]">{t.name}</h1>
+      <p className="mt-6 flex flex-wrap gap-x-7 gap-y-2 text-lg font-bold">
+        <Fact icon="kalender">{longDate(t.starts_at)}</Fact>
+        <Fact icon="klok">{clock(t.starts_at)}</Fact>
+        {!external && <Fact icon={FORMAT_ICON[t.format]}>{FORMATS[t.format].name}</Fact>}
+        {!external && t.format === "strikes" && <Fact icon="kruis">{t.strikes} = eruit</Fact>}
+        {!external && t.format === "matchplay" && <Fact icon="opnieuw">{t.rounds_planned} rondes</Fact>}
+        {!external && <Fact icon="spelers" label="Spelers">{joined.length}{t.max_players && ` / ${t.max_players}`}</Fact>}
       </p>
-      <h1 className="chroom mt-2 w-fit text-5xl sm:text-7xl [overflow-wrap:anywhere]">{t.name}</h1>
-      <p className="mt-4 text-lg text-as">
-        {external ? "Dit toernooi loopt via Match Play." : (
-          <><strong className="text-chroom">{FORMATS[t.format].name}.</strong> {FORMATS[t.format].text}
-            {t.format === "strikes" && ` Bij ${t.strikes} ${t.strikes === 1 ? "strike" : "strikes"} lig je eruit.`}</>
-        )}
-      </p>
-      <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
-        {t.matchplay_id && <a className="link" href={matchplayUrl(t.matchplay_id)}>Bekijk op Match Play</a>}
-        {t.ifpa_tournament_id && <a className="link" href={`https://www.ifpapinball.com/tournaments/view.php?t=${t.ifpa_tournament_id}`}>Bekijk bij de IFPA</a>}
-        {started && <Link className="link" href={`/toernooien/${t.slug}/tv`}>Groot scherm</Link>}
+      <div className="mt-5 flex flex-wrap gap-3">
+        {t.matchplay_id && <a className="knop knop-klein" href={matchplayUrl(t.matchplay_id)}><Icon name="link" />Match Play</a>}
+        {t.ifpa_tournament_id && <a className="knop knop-klein" href={`https://www.ifpapinball.com/tournaments/view.php?t=${t.ifpa_tournament_id}`}><Icon name="wereld" />IFPA</a>}
+        {started && <Link className="knop knop-klein" href={`/toernooien/${t.slug}/tv`}><Icon name="tv" />Groot scherm</Link>}
       </div>
 
       <div className="mt-12 grid gap-12 lg:grid-cols-[1fr_24rem] lg:items-start">
@@ -80,27 +81,24 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
           {t.description && <p className="max-w-2xl whitespace-pre-line text-lg">{t.description}</p>}
           {!started && !external && (
             <section>
-              <h2 className="text-4xl">Wie doen er mee</h2>
-              <p className="mt-2 text-as">
-                {joined.length === 0 ? "Nog niemand. Jij kunt de eerste zijn." : `${joined.length}${t.max_players ? ` van ${t.max_players}` : ""} ${joined.length === 1 ? "speler" : "spelers"}`}
-              </p>
+              <h2 className="text-4xl">{joined.length ? "Wie doen er mee" : "Wees de eerste"}</h2>
               <ul className="mt-5 flex flex-wrap gap-2">
                 {joined.map((e) => <li key={e.id} className="bg-sintel px-3 py-1.5 font-bold">{e.name}</li>)}
               </ul>
-              {waiting.length > 0 && <p className="mt-5 text-as">Op de wachtlijst: {waiting.map((e) => e.name).join(", ")}</p>}
+              {waiting.length > 0 && <p className="mt-5 text-as"><Fact icon="klok" label="Wachtlijst">{waiting.map((e) => e.name).join(", ")}</Fact></p>}
             </section>
           )}
           {machines.length > 0 && !external && (
             <section>
-              <h2 className="text-3xl">Kasten in dit toernooi</h2>
-              <p className="mt-3 text-as">{machines.map((m) => m.name).join(", ")}</p>
+              <h2 className="text-3xl">Kasten</h2>
+              <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2">{machines.map((m) => <li key={m.id}><Fact icon="kast">{m.name}</Fact></li>)}</ul>
             </section>
           )}
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-28">
           {!started && t.signup_open && <SignupForm tournament={t.id} full={full} />}
-          {!started && !t.signup_open && !external && <p className="plaat p-6">De inschrijving is gesloten.</p>}
+          {!started && !t.signup_open && !external && <p className="flex items-center gap-3 text-xl font-bold"><Icon name="slot" />Inschrijving gesloten</p>}
           {t.status === "bezig" && round > 0 && (
             <>
               <h2 className="text-3xl">Ronde {round}</h2>

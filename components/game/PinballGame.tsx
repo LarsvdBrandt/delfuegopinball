@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { startGame, submitGameScore } from "@/app/actions/public";
 import { DotScreen, textWidth } from "@/lib/dots";
 import { number } from "@/lib/format";
+import { Icon } from "../Icon";
 import { type GameEvent, Pinball, TOTAL_BALLS } from "./engine";
 import { Renderer } from "./render";
 import { Sound } from "./sound";
@@ -173,14 +174,14 @@ export function PinballGame({ champion, className = "" }: { champion?: { name: s
   return (
     <div ref={box} onPointerDown={press} onPointerUp={release} onPointerCancel={release} onPointerLeave={release}
       className={`relative mx-auto select-none ${playing ? "touch-none max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:flex max-lg:items-center max-lg:justify-center max-lg:bg-roet" : ""} ${className}`}>
-      <div className={`relative mx-auto border-[6px] border-[#1d0d08] bg-black shadow-[0_30px_90px_-20px_#ff3c0055] outline-2 outline-rand w-[min(100%,calc((100dvh-7.5rem)/2.09))] ${playing ? "max-lg:w-[min(100%,calc(100dvh/2.09))]" : ""}`}>
+      <div className={`relative mx-auto border-[6px] border-[#1d0d08] bg-black outline-2 outline-rand w-[min(100%,calc((100dvh-7.5rem)/2.09))] ${playing ? "max-lg:w-[min(100%,calc(100dvh/2.09))]" : ""}`}>
         <canvas ref={dmd} aria-hidden className="block aspect-[4/1] w-full" />
         <canvas ref={table} className="block aspect-[540/960] w-full" role="img"
           aria-label="Flipperkast van Del Fuego. Speel met de pijltjestoetsen en de spatiebalk." />
 
         {phase === "attract" && (
           <div className="absolute inset-x-0 bottom-[17%] flex justify-center">
-            <button type="button" onClick={start} className="knop knop-vuur gloei px-10 text-2xl">Start</button>
+            <button type="button" onClick={start} className="knop knop-vuur px-9 text-2xl"><Icon name="speel" />Start</button>
           </div>
         )}
         {playing && (
@@ -242,14 +243,14 @@ function GameOver({ score, session, onAgain, onStop }: { score: number; session:
         {note?.ok ? <p role="status" className="mt-4 font-bold">{note.text}</p> : (
           <form onSubmit={save} className="mt-5 space-y-3">
             <label className="block text-left font-bold">
-              Je naam voor de ranglijst
+              Je naam
               <input className="veld mt-1" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={14} autoComplete="nickname" />
             </label>
             {note && <p role="alert" className="font-bold text-goud">{note.text}</p>}
-            <button className="knop w-full" disabled={busy || score < 1}>{busy ? "Opslaan..." : "Zet op de lijst"}</button>
+            <button className="knop w-full" disabled={busy || score < 1}><Icon name="kroon" />{busy ? "Opslaan..." : "Zet op de lijst"}</button>
           </form>
         )}
-        <button type="button" onClick={onAgain} className="knop knop-vuur mt-3 w-full">Nog een keer</button>
+        <button type="button" onClick={onAgain} className="knop knop-vuur mt-3 w-full"><Icon name="opnieuw" />Nog een keer</button>
         <button type="button" onClick={onStop} className="link mt-4">Stoppen</button>
       </div>
     </div>

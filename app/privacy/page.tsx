@@ -8,7 +8,7 @@ export default async function Privacy() {
   const club = await getClub();
   return (
     <>
-      <PageTitle>Privacy</PageTitle>
+      <PageTitle icon="slot">Privacy</PageTitle>
       <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6">
         <div className="max-w-2xl space-y-5 text-lg">
           <p>We bewaren zo min mogelijk. Er zijn geen advertenties en geen volgcookies.</p>

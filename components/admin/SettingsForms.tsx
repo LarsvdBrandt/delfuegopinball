@@ -3,6 +3,7 @@ import { useActionState, useState } from "react";
 import { addStaff, changePassword, saveApiKey, saveClub } from "@/app/actions/admin";
 import type { Club } from "@/lib/data";
 import type { SecretName } from "@/lib/secrets";
+import { Icon } from "@/components/Icon";
 import { Note, useAct } from "./ui";
 
 export function ClubForm({ club }: { club: Club }) {
@@ -19,7 +20,7 @@ export function ClubForm({ club }: { club: Club }) {
       {field("instagram", "Instagram", "url", "https://www.instagram.com/...")}
       {field("facebook", "Facebook", "url", "https://www.facebook.com/...")}
       <label className="font-bold sm:col-span-2">Openingstijden<textarea name="openingstijden" rows={4} className="veld mt-1" defaultValue={club.openingstijden} /></label>
-      <div className="flex flex-wrap items-center gap-4 sm:col-span-2"><button className="knop knop-vuur" disabled={busy}>Opslaan</button><Note res={res} /></div>
+      <div className="flex flex-wrap items-center gap-4 sm:col-span-2"><button className="knop knop-vuur" disabled={busy}><Icon name="ok" />Opslaan</button><Note res={res} /></div>
     </form>
   );
 }
@@ -29,7 +30,7 @@ export function ApiKey({ name, hint, children }: { name: SecretName; hint: strin
   const { busy, res, act } = useAct();
   return (
     <div className="plaat space-y-4 p-6" style={hint ? ({ "--lijn": "#ffb81c" } as React.CSSProperties) : undefined}>
-      <h3 className="text-2xl">{name === "ifpa" ? "IFPA" : "Match Play"} <span className="text-base font-normal not-italic text-as">{hint ? `verbonden (eindigt op ${hint})` : "nog niet verbonden"}</span></h3>
+      <h3 className="flex flex-wrap items-center gap-2 text-2xl"><Icon name={hint ? "ok" : "link"} className={`size-6 ${hint ? "text-goud" : "text-as"}`} />{name === "ifpa" ? "IFPA" : "Match Play"} <span className="text-base font-normal not-italic text-as">{hint ? `verbonden (...${hint})` : "niet verbonden"}</span></h3>
       <div className="space-y-2 text-as">{children}</div>
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); act(() => saveApiKey(name, value), () => setValue("")); }}>
         <input type="password" autoComplete="off" className="veld min-w-0 flex-1 basis-48" value={value} onChange={(e) => setValue(e.target.value)} required aria-label="Sleutel" placeholder="Plak hier de sleutel" />
@@ -47,7 +48,7 @@ export function PasswordForm() {
     <form action={action} className="grid gap-4">
       <label className="font-bold">Huidig wachtwoord<input name="current" type="password" className="veld mt-1" autoComplete="current-password" required /></label>
       <label className="font-bold">Nieuw wachtwoord<input name="next" type="password" className="veld mt-1" autoComplete="new-password" minLength={10} maxLength={72} required /></label>
-      <button className="knop" disabled={busy}>Wijzig wachtwoord</button>
+      <button className="knop" disabled={busy}><Icon name="sleutel" />Wijzig wachtwoord</button>
       <Note res={res} />
     </form>
   );
@@ -60,7 +61,7 @@ export function StaffForm() {
       <label className="font-bold">Naam<input name="display_name" className="veld mt-1" required minLength={2} maxLength={40} autoComplete="off" /></label>
       <label className="font-bold">Gebruikersnaam<input name="username" className="veld mt-1" required pattern="[a-z0-9._\-]{3,24}" title="3 tot 24 kleine letters of cijfers" autoCapitalize="none" autoComplete="off" /></label>
       <label className="font-bold">Wachtwoord<input name="password" className="veld mt-1" required minLength={10} maxLength={72} autoComplete="off" /></label>
-      <button className="knop" disabled={busy}>Voeg toe</button>
+      <button className="knop" disabled={busy}><Icon name="plus" />Voeg toe</button>
       <Note res={res} />
     </form>
   );

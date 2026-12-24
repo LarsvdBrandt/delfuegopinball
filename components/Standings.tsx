@@ -6,7 +6,7 @@ const HEAD: Record<Format, [string, string]> = {
 };
 
 export function Standings({ rows, format, strikes, big = false }: { rows: Standing[]; format: Format; strikes: number; big?: boolean }) {
-  if (!rows.length) return <p className="text-as">Er zijn nog geen spelers.</p>;
+  if (!rows.length) return <p className="text-as">Nog geen spelers.</p>;
   const [points, wins] = HEAD[format];
   return (
     <table className={`w-full border-collapse ${big ? "text-2xl" : ""}`}>
@@ -20,7 +20,7 @@ export function Standings({ rows, format, strikes, big = false }: { rows: Standi
       </thead>
       <tbody>
         {rows.map((r) => (
-          <tr key={r.entryId} className={`border-b border-rand/60 ${r.out ? "text-as" : ""}`}>
+          <tr key={r.entryId} className={`border-b-2 border-rand ${r.out ? "text-as" : ""}`}>
             <td className={`cijfers py-2.5 pr-2 text-[1.2em] font-extrabold italic ${r.position <= 3 && !r.out ? "text-goud" : ""}`}>{r.position}</td>
             <td className="py-2.5 font-bold [overflow-wrap:anywhere]">{r.name}{r.out && format === "strikes" && <span className="ml-2 text-sm font-normal">ligt eruit</span>}</td>
             <td className="cijfers py-2.5 text-right max-xs:hidden">{r.wins}</td>

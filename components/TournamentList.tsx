@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Fact, Icon } from "./Icon";
+import { FORMAT_ICON } from "./Rules";
 import type { TournamentCard } from "@/lib/data";
 import { clock, FORMATS, longDate, shortDate } from "@/lib/format";
 
@@ -19,13 +21,15 @@ export function TournamentList({ items, base = "/toernooien" }: { items: Tournam
             </time>
             <div className="min-w-0 flex-1">
               <h3 className="text-2xl group-hover:text-goud sm:text-3xl [overflow-wrap:anywhere]">{t.name}</h3>
-              <p className="mt-1.5 text-as">
-                {t.status === "bezig" && <strong className="text-vlam">Nu bezig. </strong>}
-                {t.status === "afgelopen" ? shortDate(t.starts_at) : `${clock(t.starts_at)} uur`}, {t.matchplay_id && !t.players ? "via Match Play" : FORMATS[t.format].name.toLowerCase()}
-                {t.players > 0 && `, ${t.players} ${t.players === 1 ? "speler" : "spelers"}`}
-                {!t.visible && <strong className="text-goud"> (verborgen)</strong>}
+              <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-as">
+                {t.status === "bezig" && <strong className="inline-flex items-center gap-2 text-vlam"><Icon name="vuur" />Live</strong>}
+                {t.status === "afgelopen" ? <Fact icon="kalender">{shortDate(t.starts_at)}</Fact> : <Fact icon="klok">{clock(t.starts_at)}</Fact>}
+                {t.matchplay_id && !t.players ? <Fact icon="link">Match Play</Fact> : <Fact icon={FORMAT_ICON[t.format]}>{FORMATS[t.format].name}</Fact>}
+                {t.players > 0 && <Fact icon="spelers" label="Spelers">{t.players}{t.max_players && ` / ${t.max_players}`}</Fact>}
+                {!t.visible && <strong className="text-goud"><Fact icon="slot">Verborgen</Fact></strong>}
               </p>
             </div>
+            <Icon name="pijl" className="size-6 text-as transition-transform group-hover:translate-x-1 group-hover:text-goud" />
           </Link>
         </li>
       ))}

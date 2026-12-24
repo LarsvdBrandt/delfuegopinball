@@ -95,7 +95,7 @@ export async function updateTournament(_: Result | null, form: FormData): Promis
 export async function createPractice(): Promise<Result> {
   return staff(async () => {
     const id = await insertTournament({
-      name: "Oefentoernooi", description: "Alleen zichtbaar voor de organisatie. Probeer gerust alles uit.",
+      name: "Oefentoernooi", description: "",
       starts_at: new Date().toISOString(), format: "matchplay", group_size: 4, rounds_planned: 3, strikes: 3,
       max_players: null, machine_ids: [], visible: false,
     });

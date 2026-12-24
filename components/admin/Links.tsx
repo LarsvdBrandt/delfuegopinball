@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { linkMatchplay, setIfpaTournament } from "@/app/actions/admin";
+import { Icon } from "@/components/Icon";
 import { Note, useAct } from "./ui";
 
 export function LinkField({ id, kind, value }: { id: string; kind: "matchplay" | "ifpa"; value: string }) {
@@ -12,7 +13,7 @@ export function LinkField({ id, kind, value }: { id: string; kind: "matchplay" |
       <label className="block font-bold">{mp ? "Link van Match Play" : "IFPA-toernooinummer"}
         <span className="mt-1 flex flex-wrap gap-2">
           <input className="veld min-w-0 flex-1 basis-40" value={text} onChange={(e) => setText(e.target.value)} placeholder={mp ? "https://app.matchplay.events/tournaments/..." : "Bijvoorbeeld 98765"} />
-          <button className="knop" disabled={busy}>{busy ? "Bezig..." : "Bewaar"}</button>
+          <button className="knop" disabled={busy}><Icon name="ok" />{busy ? "Bezig..." : "Bewaar"}</button>
         </span>
       </label>
       <Note res={res} />

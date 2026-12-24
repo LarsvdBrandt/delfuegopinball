@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { Icon } from "./Icon";
 import type { Result } from "@/lib/errors";
 
 export type MatchView = {
@@ -35,8 +36,8 @@ export function MatchCard({ match, save, locked = false, canClear = false, child
   return (
     <article className="plaat p-4" style={match.done ? undefined : ({ "--lijn": "#ff6a00" } as React.CSSProperties)}>
       <header className="mb-3 flex items-baseline justify-between gap-3 pl-3">
-        <h3 className="text-xl [overflow-wrap:anywhere]">{bye ? "Vrije ronde" : (match.machine ?? "Kies zelf een kast")}</h3>
-        <span className="shrink-0 text-sm text-as">{busy ? "Opslaan..." : match.done ? "Klaar" : `Potje ${match.position}`}</span>
+        <h3 className="flex items-center gap-2 text-xl [overflow-wrap:anywhere]"><Icon name={bye ? "klok" : "kast"} className="size-6 text-vlam" />{bye ? "Vrije ronde" : (match.machine ?? "Vrije keuze")}</h3>
+        <span className="shrink-0 text-sm text-as">{busy ? "Opslaan..." : match.done ? <><Icon name="ok" className="size-5 text-goud" /><span className="sr-only">Klaar</span></> : `Potje ${match.position}`}</span>
       </header>
       <ul className="space-y-1.5">
         {match.players.map((p) => {
@@ -44,7 +45,7 @@ export function MatchCard({ match, save, locked = false, canClear = false, child
           const row = (
             <>
               <span className={`cijfers grid size-9 shrink-0 place-items-center text-lg font-extrabold italic ${place === 1 ? "bg-goud text-roet" : place ? "bg-rand" : "border-2 border-dashed border-rand"}`}>
-                {place || ""}
+                {place === 1 ? <><Icon name="kroon" className="size-5" /><span className="sr-only">1</span></> : place || ""}
               </span>
               <span className="min-w-0 text-left font-bold [overflow-wrap:anywhere]">{p.name}</span>
             </>
@@ -60,7 +61,7 @@ export function MatchCard({ match, save, locked = false, canClear = false, child
         })}
       </ul>
       {open && !match.done && !busy && order.length < match.players.length && <p className="mt-3 pl-1 text-sm text-as">{order.length ? `Wie werd ${order.length + 1}e?` : "Tik eerst de winnaar aan."}</p>}
-      {open && match.done && canClear && <button type="button" disabled={busy} onClick={() => send([])} className="link mt-3 text-sm">Uitslag wissen</button>}
+      {open && match.done && canClear && <button type="button" disabled={busy} onClick={() => send([])} className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-as hover:text-goud"><Icon name="opnieuw" />Wissen</button>}
       {error && <p role="alert" className="mt-3 font-bold text-goud">{error}</p>}
       {children}
     </article>

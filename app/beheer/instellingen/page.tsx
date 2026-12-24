@@ -1,6 +1,7 @@
 import { deleteGameScore, removeStaff, syncNow } from "@/app/actions/admin";
 import { ApiKey, ClubForm, PasswordForm, StaffForm } from "@/components/admin/SettingsForms";
 import { ActionButton } from "@/components/admin/ui";
+import { Icon } from "@/components/Icon";
 import { requireStaff } from "@/lib/auth";
 import { getClub, topScores } from "@/lib/data";
 import { db, must } from "@/lib/db";
@@ -25,32 +26,30 @@ export default async function Settings() {
             <h2 className="mb-5 text-3xl">Koppelingen</h2>
             <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
               <ApiKey name="matchplay" hint={hint("matchplay")}>
-                <p>Toont de stand van jullie Match Play-toernooien op deze site.</p>
-                <p>Log in op Match Play en maak een token aan bij <a className="link" href="https://app.matchplay.events/account/tokens" target="_blank" rel="noreferrer">Account, API tokens</a>.</p>
+                <p><a className="link" href="https://app.matchplay.events/account/tokens" target="_blank" rel="noreferrer">Maak een token aan op Match Play</a></p>
               </ApiKey>
               <ApiKey name="ifpa" hint={hint("ifpa")}>
-                <p>Zoekt spelers op, toont hun plek op de wereldranglijst en laat toernooien in de buurt zien.</p>
-                <p>Vraag een sleutel aan via <a className="link" href="https://www.ifpapinball.com" target="_blank" rel="noreferrer">ifpapinball.com</a>, onder Resources, API.</p>
+                <p><a className="link" href="https://www.ifpapinball.com" target="_blank" rel="noreferrer">Vraag een sleutel aan op ifpapinball.com</a> (Resources, API)</p>
               </ApiKey>
             </div>
-            {hint("ifpa") && <div className="mt-5"><ActionButton action={syncNow}>Haal nu IFPA-gegevens op</ActionButton></div>}
+            {hint("ifpa") && <div className="mt-5"><ActionButton action={syncNow}><Icon name="opnieuw" />IFPA verversen</ActionButton></div>}
           </section>
         </>
       )}
       <section className="grid gap-12 lg:grid-cols-2">
         {owner && (
           <div>
-            <h2 className="mb-5 text-3xl">Wie mag toernooien hosten?</h2>
+            <h2 className="mb-5 text-3xl">Hosts</h2>
             <ul className="mb-8">
               {must(staff).map((s) => (
-                <li key={s.user_id} className="flex items-center gap-4 border-b border-rand/60 py-3">
+                <li key={s.user_id} className="flex items-center gap-4 border-b-2 border-rand py-3">
                   <span className="flex-1"><strong>{s.display_name}</strong> <span className="text-as">({s.username})</span></span>
                   {s.role === "eigenaar" ? <span className="text-as">eigenaar</span>
-                    : <ActionButton className="link" action={removeStaff.bind(null, s.user_id)} confirm="Zeker weten?">Verwijder</ActionButton>}
+                    : <ActionButton className="link" action={removeStaff.bind(null, s.user_id)} confirm="Zeker weten?"><Icon name="weg" className="size-6" /><span className="sr-only">Verwijder</span></ActionButton>}
                 </li>
               ))}
             </ul>
-            <h3 className="mb-4 text-2xl">Iemand toevoegen</h3>
+            <h3 className="mb-4 text-2xl">Host toevoegen</h3>
             <StaffForm />
           </div>
         )}
@@ -61,9 +60,9 @@ export default async function Settings() {
         {scores.length ? (
           <ul className="max-w-xl">
             {scores.map((s) => (
-              <li key={s.id} className="flex items-center gap-4 border-b border-rand/60 py-2">
+              <li key={s.id} className="flex items-center gap-4 border-b-2 border-rand py-2">
                 <strong className="flex-1">{s.name}</strong><span className="cijfers">{number(s.score)}</span>
-                <ActionButton className="link" action={deleteGameScore.bind(null, s.id)} confirm="Zeker weten?">Wis</ActionButton>
+                <ActionButton className="link" action={deleteGameScore.bind(null, s.id)} confirm="Zeker weten?"><Icon name="weg" className="size-6" /><span className="sr-only">Wis</span></ActionButton>
               </li>
             ))}
           </ul>

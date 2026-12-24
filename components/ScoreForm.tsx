@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { Icon } from "./Icon";
 import type { Result } from "@/lib/errors";
 
 type Option = { id: string; name: string };
@@ -37,7 +38,7 @@ export function ScoreForm({ players, machines, save }: {
         <input className="veld cijfers mt-1 text-2xl font-extrabold" inputMode="numeric" value={score} required placeholder="0"
           onChange={(e) => { const n = e.target.value.replace(/\D/g, "").slice(0, 11); setScore(n && Number(n).toLocaleString("nl-NL")); }} />
       </label>
-      <button className="knop knop-vuur" disabled={busy}>{busy ? "Opslaan..." : "Score opslaan"}</button>
+      <button className="knop knop-vuur" disabled={busy}><Icon name="ok" />{busy ? "Opslaan..." : "Score opslaan"}</button>
       {note && <p role={note.ok ? "status" : "alert"} className="font-bold text-goud">{note.ok ? note.message : note.error}</p>}
     </form>
   );

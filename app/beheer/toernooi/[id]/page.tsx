@@ -8,8 +8,10 @@ import { AdminMatch, ScoreLog } from "@/components/admin/Matches";
 import { AddPlayer, PlayerList } from "@/components/admin/Players";
 import { TournamentForm } from "@/components/admin/TournamentForm";
 import { ActionButton, Copy, Toggle } from "@/components/admin/ui";
+import { Fact, Icon, type IconName } from "@/components/Icon";
 import { Live } from "@/components/Live";
 import { Qr } from "@/components/Qr";
+import { FORMAT_ICON } from "@/components/Rules";
 import { ScoreForm } from "@/components/ScoreForm";
 import { Standings } from "@/components/Standings";
 import { requireStaff } from "@/lib/auth";
@@ -55,12 +57,17 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
     <div className="space-y-14">
       {t.status === "bezig" && <Live seconds={10} />}
       <header>
-        <p className="font-bold text-goud">{STATUS[t.status]}{!t.visible && ", verborgen voor bezoekers"}</p>
-        <h1 className="chroom mt-1 w-fit text-5xl [overflow-wrap:anywhere]">{t.name}</h1>
-        <p className="mt-3 text-as">{longDate(t.starts_at)}, {clock(t.starts_at)} uur. {FORMATS[t.format].name}, {joined.length} spelers.</p>
-        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-          <Link className="link" href={`/toernooien/${t.slug}`}>Bekijk zoals bezoekers</Link>
-          <Link className="link" href={`/toernooien/${t.slug}/tv`}>Open op groot scherm</Link>
+        <h1 className="chroom w-fit text-5xl [overflow-wrap:anywhere]">{t.name}</h1>
+        <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-bold">
+          <span className="text-goud"><Fact icon={t.status === "bezig" ? "vuur" : t.status === "afgelopen" ? "finish" : "klok"}>{STATUS[t.status]}</Fact></span>
+          <Fact icon="kalender">{longDate(t.starts_at)}, {clock(t.starts_at)}</Fact>
+          <Fact icon={FORMAT_ICON[t.format]}>{FORMATS[t.format].name}</Fact>
+          <Fact icon="spelers" label="Spelers">{joined.length}</Fact>
+          {!t.visible && <Fact icon="slot">Verborgen</Fact>}
+        </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link className="knop knop-klein" href={`/toernooien/${t.slug}`}><Icon name="oog" />Bekijk</Link>
+          <Link className="knop knop-klein" href={`/toernooien/${t.slug}/tv`}><Icon name="tv" />Groot scherm</Link>
         </div>
       </header>
 
@@ -69,26 +76,26 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
         <section className="plaat space-y-5 p-6" style={{ "--lijn": "#ff6a00" } as React.CSSProperties}>
           <h2 className="text-3xl">{joined.length < 2 ? "Voeg spelers toe" : `Klaar met ${joined.length} spelers?`}</h2>
           <AddPlayer tournament={t.id} hasIfpa={Boolean(ifpaKey)} />
-          {joined.length >= 2 && <ActionButton className="knop knop-vuur text-xl" action={startNextRound.bind(null, t.id)} confirm="Ja, begin nu">Start het toernooi</ActionButton>}
+          {joined.length >= 2 && <ActionButton className="knop knop-vuur text-xl" action={startNextRound.bind(null, t.id)} confirm="Ja, begin nu"><Icon name="speel" />Start het toernooi</ActionButton>}
         </section>
       )}
       {t.status === "bezig" && t.format !== "highscore" && (
         <section>
           <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3">
             <h2 className="text-4xl">Ronde {round}{t.format === "matchplay" && ` van ${Math.max(round, t.rounds_planned)}`}</h2>
-            <p className="text-as">{open ? `Nog ${open} ${open === 1 ? "potje" : "potjes"} bezig` : "Alles is ingevuld"}</p>
+            <p className="text-lg font-bold text-as">{open ? <Fact icon="klok">Nog {open}</Fact> : <Fact icon="ok">Klaar</Fact>}</p>
           </div>
           {!open && (
             <div className="plaat mb-6 flex flex-wrap items-start gap-3 p-5" style={{ "--lijn": "#ff6a00" } as React.CSSProperties}>
-              {left.length > 1 && <ActionButton className={ready ? "knop" : "knop knop-vuur"} action={startNextRound.bind(null, t.id)}>Start ronde {round + 1}</ActionButton>}
-              <ActionButton className={ready ? "knop knop-vuur" : "knop"} action={finishTournament.bind(null, t.id)} confirm="Ja, dit is de eindstand">Rond het toernooi af</ActionButton>
+              {left.length > 1 && <ActionButton className={ready ? "knop" : "knop knop-vuur"} action={startNextRound.bind(null, t.id)}><Icon name="pijl" />Start ronde {round + 1}</ActionButton>}
+              <ActionButton className={ready ? "knop knop-vuur" : "knop"} action={finishTournament.bind(null, t.id)} confirm="Ja, dit is de eindstand"><Icon name="finish" />Rond af</ActionButton>
             </div>
           )}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {views.map((m) => <AdminMatch key={m.id} match={m} machines={used} machineId={play.matches.find((x) => x.id === m.id)?.machineId ?? null} />)}
           </div>
           {views.every((m) => !m.done || m.players.length === 1) && (
-            <div className="mt-4"><ActionButton className="link" action={redrawRound.bind(null, t.id)} confirm="Zeker weten?">Loot deze ronde opnieuw</ActionButton></div>
+            <div className="mt-4"><ActionButton className="link" action={redrawRound.bind(null, t.id)} confirm="Zeker weten?"><Icon name="schud" /> Opnieuw loten</ActionButton></div>
           )}
         </section>
       )}
@@ -97,7 +104,7 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
           <div>
             <h2 className="mb-4 text-4xl">Score invullen</h2>
             <ScoreForm save={addScore.bind(null, t.id)} players={joined.map((e) => ({ id: e.id, name: e.name }))} machines={used} />
-            {canFinish && <div className="mt-5"><ActionButton action={finishTournament.bind(null, t.id)} confirm="Ja, dit is de eindstand">Rond het toernooi af</ActionButton></div>}
+            {canFinish && <div className="mt-5"><ActionButton action={finishTournament.bind(null, t.id)} confirm="Ja, dit is de eindstand"><Icon name="finish" />Rond af</ActionButton></div>}
           </div>
           <div>
             <h2 className="mb-4 text-3xl">Laatste scores</h2>
@@ -111,14 +118,14 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
         <section>
           <h2 className="mb-4 text-4xl">{t.status === "afgelopen" ? "Eindstand" : "Stand"}</h2>
           <Standings rows={table} format={t.format} strikes={t.strikes} />
-          {t.status === "afgelopen" && <div className="mt-5"><ActionButton className="link" action={reopenTournament.bind(null, t.id)} confirm="Zeker weten?">Toch nog iets aanpassen</ActionButton></div>}
+          {t.status === "afgelopen" && <div className="mt-5"><ActionButton className="link" action={reopenTournament.bind(null, t.id)} confirm="Zeker weten?"><Icon name="potlood" /> Aanpassen</ActionButton></div>}
         </section>
       )}
 
       {t.status !== "afgelopen" && (
         <section className="grid gap-6 sm:grid-cols-2">
-          <ShareCard title="Uitnodigen" text="Deel deze link of laat de code scannen. Aanmelden kan met alleen een naam." url={url} />
-          <ShareCard title="Spelers vullen zelf in" text="Hang deze code op bij de kasten. Wie hem scant, vult de uitslag in op de telefoon." url={scoreUrl} />
+          <ShareCard title="Uitnodigen" icon="spelers" text="Scan en meld je aan" url={url} />
+          <ShareCard title="Zelf invullen" icon="telefoon" text="Hang op bij de kasten" url={scoreUrl} />
         </section>
       )}
 
@@ -131,10 +138,12 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
       <section className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <div className="plaat space-y-5 p-6">
           <h2 className="text-3xl">Match Play</h2>
-          <p className="text-as">Match Play laat andere sites geen toernooien aanmaken. Maak het daar zelf aan met de gegevens hieronder en plak dan de link.</p>
+          <ol className="grid gap-1 text-as">
+            <li>1. Kopieer de gegevens</li><li>2. Maak het toernooi aan op Match Play</li><li>3. Plak hier de link</li>
+          </ol>
           <div className="flex flex-wrap gap-2">
-            <Copy text={mpText}>Kopieer gegevens en spelers</Copy>
-            <a className="knop knop-klein" href="https://app.matchplay.events" target="_blank" rel="noreferrer">Open Match Play</a>
+            <Copy text={mpText}>Kopieer</Copy>
+            <a className="knop knop-klein" href="https://app.matchplay.events" target="_blank" rel="noreferrer"><Icon name="link" />Match Play</a>
           </div>
           <LinkField id={t.id} kind="matchplay" value={t.matchplay_id ? matchplayUrl(t.matchplay_id) : ""} />
         </div>
@@ -142,14 +151,14 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
           <h2 className="text-3xl">IFPA-wereldranglijst</h2>
           {t.status !== "afgelopen" ? (
             <p className="text-as">
-              {t.ifpa_submitted ? "Aangemeld bij de IFPA. Na afloop stuur je daar de uitslag in."
-                : late ? `Aanmelden moest uiterlijk ${shortDate(deadline)}, dus dit toernooi telt waarschijnlijk niet mee.`
-                : `Meld het uiterlijk ${shortDate(deadline)} aan op de IFPA-site. Dat is 30 dagen voor de start.`}
+              <Fact icon={t.ifpa_submitted ? "ok" : late ? "kruis" : "klok"}>
+                {t.ifpa_submitted ? "Aangemeld" : late ? `Te laat, dit moest voor ${shortDate(deadline)}` : `Meld aan voor ${shortDate(deadline)}`}
+              </Fact>
             </p>
-          ) : <p className="text-as">Download de uitslag en stuur hem in via de IFPA-site. Spelers zonder IFPA-nummer krijgen daar een nieuw nummer.</p>}
+          ) : <p className="text-as">Stuur de uitslag in bij de IFPA</p>}
           <div className="flex flex-wrap gap-2">
-            <a className="knop knop-klein" href="https://www.ifpapinball.com/how-to-submit-tournaments/" target="_blank" rel="noreferrer">Open de IFPA-site</a>
-            {t.status === "afgelopen" && <a className="knop knop-klein knop-vuur" href={`/beheer/toernooi/${t.id}/csv`}>Download uitslag</a>}
+            <a className="knop knop-klein" href="https://www.ifpapinball.com/how-to-submit-tournaments/" target="_blank" rel="noreferrer"><Icon name="wereld" />IFPA</a>
+            {t.status === "afgelopen" && <a className="knop knop-klein knop-vuur" href={`/beheer/toernooi/${t.id}/csv`}><Icon name="download" />Uitslag</a>}
           </div>
           <Toggle on={t.ifpa_submitted} action={setFlag.bind(null, t.id, "ifpa_submitted")}>Aangemeld bij de IFPA</Toggle>
           <LinkField id={t.id} kind="ifpa" value={String(t.ifpa_tournament_id ?? "")} />
@@ -159,8 +168,8 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
       <section>
         <h2 className="mb-4 text-3xl">Instellingen</h2>
         <div className="mb-6 flex flex-wrap gap-x-10 gap-y-3">
-          <Toggle on={t.visible} action={setFlag.bind(null, t.id, "visible")}>Zichtbaar op de site</Toggle>
-          {t.status === "gepland" && <Toggle on={t.signup_open} action={setFlag.bind(null, t.id, "signup_open")}>Inschrijving open</Toggle>}
+          <Toggle on={t.visible} action={setFlag.bind(null, t.id, "visible")}><Icon name="oog" />Zichtbaar</Toggle>
+          {t.status === "gepland" && <Toggle on={t.signup_open} action={setFlag.bind(null, t.id, "signup_open")}><Icon name="speler" />Inschrijving open</Toggle>}
         </div>
         <details>
           <summary className="link w-fit">Gegevens aanpassen</summary>
@@ -171,20 +180,20 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
           </div>
         </details>
         <div className="mt-8 flex flex-wrap gap-4">
-          <ActionButton className="link" action={deleteTournament.bind(null, t.id)} confirm="Ja, verwijder alles van dit toernooi">Verwijder dit toernooi</ActionButton>
-          {!t.visible && t.status === "afgelopen" && <ActionButton className="link" action={createPractice}>Nog een oefentoernooi</ActionButton>}
+          <ActionButton className="link" action={deleteTournament.bind(null, t.id)} confirm="Ja, verwijder alles van dit toernooi"><Icon name="weg" /> Verwijder toernooi</ActionButton>
+          {!t.visible && t.status === "afgelopen" && <ActionButton className="link" action={createPractice}><Icon name="speel" /> Nog een oefentoernooi</ActionButton>}
         </div>
       </section>
     </div>
   );
 }
 
-function ShareCard({ title, text, url }: { title: string; text: string; url: string }) {
+function ShareCard({ title, text, url, icon }: { title: string; text: string; url: string; icon: IconName }) {
   return (
     <div className="plaat flex flex-wrap items-center gap-5 p-5">
       <Qr url={url} label={`QR-code: ${title}`} className="w-32 shrink-0" />
       <div className="min-w-0 flex-1 basis-44">
-        <h3 className="text-2xl">{title}</h3>
+        <h3 className="flex items-center gap-2 text-2xl"><Icon name={icon} className="size-6 text-vlam" />{title}</h3>
         <p className="mb-3 mt-1 text-as">{text}</p>
         <Copy text={url}>Kopieer link</Copy>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { changePhoto, uploadPhoto } from "@/app/actions/admin";
+import { Icon } from "@/components/Icon";
 import { Note, useAct } from "./ui";
 
 /** Verkleint in de browser. Zo gaat uploaden snel en verdwijnen locatiegegevens uit de foto. */
@@ -27,7 +28,7 @@ export function PhotoUpload() {
   return (
     <div className="space-y-3">
       <label className={`knop knop-vuur has-focus-visible:outline-3 ${busy ? "opacity-50" : "cursor-pointer"}`}>
-        {busy ? progress || "Bezig..." : "Kies foto's"}
+        <Icon name="camera" />{busy ? progress || "Bezig..." : "Kies foto's"}
         <input type="file" accept="image/*" multiple disabled={busy} className="sr-only" onChange={(e) => {
           const files = [...(e.target.files ?? [])];
           e.target.value = "";

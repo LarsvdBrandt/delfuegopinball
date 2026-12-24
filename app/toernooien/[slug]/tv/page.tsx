@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Dmd } from "@/components/Dmd";
+import { Icon } from "@/components/Icon";
 import { Live } from "@/components/Live";
 import { MatchCard } from "@/components/MatchCard";
 import { Qr } from "@/components/Qr";
@@ -41,7 +42,7 @@ export default async function Tv({ params }: PageProps<"/toernooien/[slug]/tv">)
         </div>
         <figure className="text-center">
           <Qr url={link} label="QR-code naar de stand" className="w-[14vh]" />
-          <figcaption className="mt-1 text-sm">Volg op je telefoon</figcaption>
+          <figcaption className="mt-1 text-sm"><Icon name="telefoon" /> Volg mee</figcaption>
         </figure>
       </header>
       <div className={`grid flex-1 items-start gap-[3vw] ${t.status === "bezig" && round ? "grid-cols-[1.2fr_1fr]" : ""}`}>

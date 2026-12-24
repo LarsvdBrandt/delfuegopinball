@@ -3,6 +3,8 @@ import { useActionState, useState } from "react";
 import { createTournament, updateTournament } from "@/app/actions/admin";
 import type { Format } from "@/lib/engine";
 import { FORMATS } from "@/lib/format";
+import { Icon } from "../Icon";
+import { FORMAT_ICON } from "../Rules";
 import { Note } from "./ui";
 
 export type FormValues = {
@@ -36,7 +38,7 @@ export function TournamentForm({ values, machines, locked = false }: { values: F
           {(Object.keys(FORMATS) as Format[]).map((key) => (
             <label key={key} className={`cursor-pointer border-2 p-4 has-focus-visible:outline-3 has-focus-visible:outline-goud ${format === key ? "border-vlam bg-sintel" : "border-rand bg-kool"} ${locked ? "opacity-60" : "hover:border-goud"}`}>
               <input type="radio" name="format" value={key} checked={format === key} onChange={() => setFormat(key)} className="sr-only" />
-              <span className="block text-xl font-extrabold italic">{FORMATS[key].name}</span>
+              <span className="flex items-center gap-2 text-xl font-extrabold italic"><Icon name={FORMAT_ICON[key]} className="size-6 text-vlam" />{FORMATS[key].name}</span>
               <span className="text-sm text-as">{FORMATS[key].short}</span>
             </label>
           ))}
@@ -67,8 +69,7 @@ export function TournamentForm({ values, machines, locked = false }: { values: F
 
       {machines.length > 0 && (
         <fieldset>
-          <legend className="font-bold">Welke kasten doen mee?</legend>
-          <p className="mb-3 text-sm text-as">Kies je niets, dan doen alle kasten mee die aan staan.</p>
+          <legend className="mb-2 font-bold">Kasten <span className="font-normal text-as">(niets gekozen = allemaal)</span></legend>
           <div className="flex flex-wrap gap-2">
             {machines.map((m) => (
               <label key={m.id} className={`cursor-pointer border-2 px-3 py-2 font-bold has-focus-visible:outline-3 has-focus-visible:outline-goud ${picked.has(m.id) ? "border-vlam bg-sintel" : "border-rand text-as"}`}>
@@ -81,11 +82,11 @@ export function TournamentForm({ values, machines, locked = false }: { values: F
         </fieldset>
       )}
 
-      <label className="font-bold">Extra uitleg <span className="font-normal text-as">(mag leeg blijven)</span>
+      <label className="font-bold">Extra info
         <textarea name="description" rows={4} maxLength={1500} className="veld mt-1" defaultValue={values.description} placeholder="Inschrijfgeld, prijzen, tijden..." />
       </label>
       <div className="flex flex-wrap items-center gap-4">
-        <button className="knop knop-vuur" disabled={busy}>{busy ? "Opslaan..." : values.id ? "Opslaan" : "Zet het toernooi online"}</button>
+        <button className="knop knop-vuur" disabled={busy}><Icon name="ok" />{busy ? "Opslaan..." : values.id ? "Opslaan" : "Zet online"}</button>
         <Note res={res} />
       </div>
     </form>
