@@ -1,0 +1,77 @@
+"use client";
+import { useEffect, useRef, useState, useTransition } from "react";
+import type { Result } from "@/lib/errors";
+
+export function Note({ res }: { res: Result | null }) {
+  if (!res || (res.ok && !res.message)) return null;
+  return <p role={res.ok ? "status" : "alert"} className={`font-bold ${res.ok ? "text-chroom" : "text-goud"}`}>{res.ok ? res.message : res.error}</p>;
+}
+
+export function useAct() {
+  const [busy, start] = useTransition();
+  const [res, setRes] = useState<Result | null>(null);
+  const act = (fn: () => Promise<Result>, then?: () => void) => start(async () => {
+    const r = await fn();
+    setRes(r);
+    if (r?.ok) then?.();
+  });
+  return { busy, res, act };
+}
+
+/** Knop voor een beheeractie. Met `confirm` vraagt hij eerst om bevestiging in de knop zelf. */
+export function ActionButton({ action, children, confirm, className = "knop", noteClass = "mt-2" }: {
+  action: () => Promise<Result>; children: React.ReactNode; confirm?: string; className?: string; noteClass?: string;
+}) {
+  const { busy, res, act } = useAct();
+  const [sure, setSure] = useState(false);
+  useEffect(() => {
+    if (!sure) return;
+    const t = setTimeout(() => setSure(false), 5000);
+    return () => clearTimeout(t);
+  }, [sure]);
+  return (
+    <span className="inline-block max-w-full">
+      <button type="button" disabled={busy} className={className}
+        onClick={() => { if (confirm && !sure) return setSure(true); setSure(false); act(action); }}>
+        {busy ? "Bezig..." : sure ? confirm : children}
+      </button>
+      {res && <span className={`block ${noteClass}`}><Note res={res} /></span>}
+    </span>
+  );
+}
+
+export function Toggle({ on, action, children }: { on: boolean; action: (next: boolean) => Promise<Result>; children: React.ReactNode }) {
+  const { busy, res, act } = useAct();
+  return (
+    <div>
+      <button type="button" role="switch" aria-checked={on} disabled={busy} onClick={() => act(() => action(!on))} className="flex min-h-11 items-center gap-3 text-left font-bold">
+        <span className={`relative h-7 w-12 shrink-0 rounded-full border-2 transition-colors ${on ? "border-goud bg-vlam" : "border-rand bg-roet"}`}>
+          <span className={`absolute top-0.5 size-5 rounded-full bg-chroom transition-all ${on ? "left-[1.35rem]" : "left-0.5"}`} />
+        </span>
+        {children}
+      </button>
+      {res && !res.ok && <Note res={res} />}
+    </div>
+  );
+}
+
+export function Copy({ text, children, className = "knop knop-klein" }: { text: string; children: React.ReactNode; className?: string }) {
+  const [done, setDone] = useState(false);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const [fallback, setFallback] = useState(false);
+  return (
+    <span className="inline-block">
+      <button type="button" className={className} onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setDone(true);
+          setTimeout(() => setDone(false), 1800);
+        } catch {
+          setFallback(true);
+          setTimeout(() => area.current?.select());
+        }
+      }}>{done ? "Gekopieerd" : children}</button>
+      {fallback && <textarea ref={area} readOnly value={text} rows={4} className="veld mt-2" aria-label="Tekst om te kopiëren" />}
+    </span>
+  );
+}

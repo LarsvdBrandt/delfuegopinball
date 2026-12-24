@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+@theme {
+  --color-roet: #070403;
+  --color-kool: #150b08;
+  --color-sintel: #24120c;
+  --color-rand: #43210f;
+  --color-as: #b3a49c;
+  --color-chroom: #f7f3ee;
+  --color-staal: #8b8a88;
+  --color-vlam: #ff6a00;
+  --color-goud: #ffb81c;
+  --color-gloed: #e11d0c;
+  --color-bloed: #6d0a0a;
+  --font-sans: var(--font-open-sans), system-ui, sans-serif;
+  --breakpoint-xs: 26rem;
+}
+
+@layer base {
+  html { background: var(--color-roet); color: var(--color-chroom); scroll-behavior: smooth; scroll-padding-top: 6rem; }
+  body { font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.6; overflow-x: clip; }
+  h1, h2, h3 { font-stretch: 75%; font-weight: 800; font-style: italic; line-height: 1; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  :focus-visible { outline: 3px solid var(--color-goud); outline-offset: 3px; }
+  ::selection { background: var(--color-vlam); color: var(--color-roet); }
+  button, select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+@layer components {
+/* Letters zoals in het logo: wit boven, staal onder, met een harde knip. */
+.chroom {
+  background: linear-gradient(to bottom, #fff 0 56%, #8f8f8e 56% 94%, #d9d7d4 94%) 0 0 / 100% 1lh content-box;
+  background-clip: text;
+  color: transparent;
+  line-height: 1.1;
+  padding: 0 0.14em 0.12em 0.02em;
+  margin-left: -0.02em;
+  filter: drop-shadow(0 0.045em 0 #8d1010) drop-shadow(0 0.09em 0 #3b0505);
+  box-decoration-break: clone;
+}
+
+/* De afgeschuinde banner uit het logo, als vlak met een rand die meeloopt. */
+.plaat {
+  --hoek: 18px;
+  --lijn: var(--color-rand);
+  --vlak: var(--color-kool);
+  position: relative;
+  isolation: isolate;
+}
+.plaat::before, .plaat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--lijn);
+  clip-path: polygon(var(--hoek) 0, 100% 0, 100% calc(100% - var(--hoek)), calc(100% - var(--hoek)) 100%, 0 100%, 0 var(--hoek));
+}
+.plaat::after { inset: 2px; background: var(--vlak); }
+
+.knop {
+  --hoek: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.55rem 1.4rem;
+  font-weight: 800;
+  font-style: italic;
+  font-stretch: 85%;
+  font-size: 1.125rem;
+  line-height: 1.15;
+  text-align: center;
+  transition: transform 0.12s, filter 0.15s;
+  clip-path: polygon(var(--hoek) 0, 100% 0, calc(100% - var(--hoek)) 100%, 0 100%);
+  background: linear-gradient(to bottom, #5a2a17, #3c1a0e);
+  color: var(--color-chroom);
+}
+.knop:hover:not(:disabled) { filter: brightness(1.25); }
+.knop:active:not(:disabled) { transform: translateY(2px) scale(0.98); }
+.knop:disabled { opacity: 0.5; }
+.knop-vuur { background: linear-gradient(to bottom, var(--color-goud), var(--color-vlam) 62%, #f04a00); color: #1a0700; }
+.knop-klein { min-height: 2.5rem; padding: 0.35rem 1rem; font-size: 1rem; --hoek: 9px; }
+
+.veld {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.6rem 0.9rem;
+  background: #0d0705;
+  border: 2px solid var(--color-rand);
+  color: var(--color-chroom);
+  font-size: 1.0625rem;
+  color-scheme: dark;
+  accent-color: var(--color-vlam);
+}
+.veld:focus { outline: none; border-color: var(--color-goud); }
+.veld::placeholder { color: #8d7d75; }
+
+.link { color: var(--color-goud); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 2px; }
+.link:hover { color: var(--color-chroom); }
+
+.cijfers { font-variant-numeric: tabular-nums; }
+
+/* Vuurlijn: scheiding die gloeit zoals een lichtstrip in de kast. */
+.vuurlijn { height: 3px; background: linear-gradient(90deg, transparent, var(--color-gloed) 15%, var(--color-goud) 50%, var(--color-gloed) 85%, transparent); }
+}
+
+@keyframes gloei { from { filter: drop-shadow(0 0 18px #ff5a0055); } to { filter: drop-shadow(0 0 46px #ff7a00aa); } }
+@keyframes binnen { from { opacity: 0; transform: translateY(14px); } }
+.gloei { animation: gloei 2.4s ease-in-out infinite alternate; }
+.binnen { animation: binnen 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}
