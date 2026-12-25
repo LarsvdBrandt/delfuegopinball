@@ -116,7 +116,7 @@ export default async function Home() {
           </Section>
         )}
         <Section title="Wereldtop" icon="wereld" letter={ranking.length ? undefined : "G"}>
-          <ol className="text-xl">{world.rows.map((r) => <Row key={r.key} place={r.rank} value={Math.round(r.low)}>{r.name}</Row>)}</ol>
+          <ol className="text-xl">{world.rows.map((r) => <Row key={r.key} place={r.rank} value={String(Math.round(r.low))}>{r.name}</Row>)}</ol>
           <Link href="/ranglijst?lijst=wereld" className="knop mt-6"><Icon name="zoek" />Zoek jezelf{world.total > 0 && `, ${number(world.total)} spelers`}</Link>
         </Section>
       </div>
@@ -128,10 +128,10 @@ export default async function Home() {
   );
 }
 
-const Row = ({ place, value, children }: { place: number; value: number; children: React.ReactNode }) => (
+const Row = ({ place, value, children }: { place: number; value: number | string; children: React.ReactNode }) => (
   <li className="flex items-baseline gap-4 border-b-2 border-rand py-2.5">
     <span className="cijfers w-8 shrink-0 font-extrabold text-goud">{place}</span>
     <span className="min-w-0 flex-1 truncate font-bold">{children}</span>
-    <span className="cijfers font-extrabold">{number(value)}</span>
+    <span className="cijfers font-extrabold">{typeof value === "number" ? number(value) : value}</span>
   </li>
 );

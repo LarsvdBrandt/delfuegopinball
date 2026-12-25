@@ -9,7 +9,7 @@ import { MatchCard } from "@/components/MatchCard";
 import { MyMatch, MyScore, Share, Withdraw } from "@/components/Mine";
 import { Notify } from "@/components/Notify";
 import { Queue, Results } from "@/components/Queue";
-import { FORMAT_ICON } from "@/components/Rules";
+import { FORMAT_ICON, RuleCard } from "@/components/Rules";
 import { SignupForm } from "@/components/SignupForm";
 import { Standings } from "@/components/Standings";
 import { Timer } from "@/components/Timer";
@@ -177,6 +177,7 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
               {waiting.length > 0 && <p className="mt-5 text-as"><Fact icon="klok" label="Wachtlijst">{waiting.map((e) => e.name).join(", ")}</Fact></p>}
             </section>
           )}
+          {!started && !external && <div className="max-w-xl"><RuleCard format={t.format} level={2} /></div>}
           {machines.length > 0 && !external && (
             <section>
               <h2 className="text-3xl">Kasten</h2>

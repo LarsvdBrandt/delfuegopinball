@@ -8,6 +8,17 @@ const RESULT: Record<Format, (string | "ok" | "kruis")[]> = {
 };
 const SHOWN: Format[] = ["matchplay", "strikes", "highscore"];
 
+/** Uitleg van een spelvorm in een of twee zinnen. */
+export function RuleCard({ format, level = 3 }: { format: Format; level?: 2 | 3 }) {
+  const Title = level === 2 ? "h2" : "h3";
+  return (
+    <article className="kaart p-5">
+      <Title className="flex items-center gap-3 text-3xl"><Icon name={FORMAT_ICON[format]} className="size-9 text-gloed" />{FORMATS[format].name}</Title>
+      <p className="mt-2 font-semibold">{FORMATS[format].text}</p>
+    </article>
+  );
+}
+
 /** De drie meest gespeelde spelvormen als instructiekaarten. */
 export function RuleCards() {
   return (

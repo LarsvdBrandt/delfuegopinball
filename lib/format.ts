@@ -75,12 +75,12 @@ export const FORMATS = {
   frenzy: {
     name: "Flip Frenzy",
     short: "Doorspelen tot de tijd om is",
-    text: "Een tegen een, en na elk potje sluit je achteraan in de rij. Wie de meeste potjes meer wint dan verliest, staat bovenaan.",
+    text: "Eén tegen één, tot de tijd om is. Na elk potje sluit je achteraan in de rij. Winst is plus één, verlies min één.",
   },
   afval: {
     name: "Afvalschema",
     short: "Verliezen is eruit",
-    text: "Een tegen een. Wie wint gaat door, tot er een winnaar over is.",
+    text: "Eén tegen één. Wie wint gaat door, tot er één winnaar over is.",
   },
 } as const;
 

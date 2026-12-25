@@ -107,7 +107,7 @@ export function TournamentForm({ values, machines, locked = false }: { values: F
           <label className="font-bold">Spelers per potje
             <select name="group_size" className="veld mt-1" value={group} onChange={(e) => setGroup(Number(e.target.value))} disabled={locked}>
               <option value={4}>Groepjes van 4 (of 3)</option>
-              <option value={2}>Een tegen een</option>
+              <option value={2}>Eén tegen één</option>
             </select>
           </label>
         )}
@@ -139,7 +139,7 @@ export function TournamentForm({ values, machines, locked = false }: { values: F
         {canFinale && finals > 0 && (
           <label className="font-bold">Vorm van de finale
             <select name="finalForm" className="veld mt-1" defaultValue={o.finalForm} disabled={locked}>
-              <option value="duel">Een tegen een</option><option value="groep">Groepjes van 4, beste 2 door</option>
+              <option value="duel">Eén tegen één</option><option value="groep">Groepjes van 4, beste 2 door</option>
             </select>
           </label>
         )}
