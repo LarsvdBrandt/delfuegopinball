@@ -59,7 +59,7 @@ Volgorde is door de opdrachtgever bepaald: echte toernooien op de echte kasten e
 - [x] Klikbare uitleg: elk onderdeel heeft een voorbeeld op de tafel zelf
 - [x] Verhaal per kast (verzonnen, dat staat erbij) en alles in het Engels
 - [x] De 32 kasten uit de zaal staan in de lijst, gekoppeld aan het register
-- [ ] Elke kast uit de zaal nagebouwd met klikbare uitleg op zijn eigen pagina: `components/game/echt`, recept in `LEESMIJ.md` (Mousin' Around is af)
+- [x] Elke kast uit de zaal nagebouwd op zijn echte speelveld, met klikbare uitleg op zijn eigen pagina: `components/game/echt`, recept in `LEESMIJ.md`
 - [ ] Spelen op een echte telefoon proberen (alleen nagebootst)
 ## 4. Virtuele flipperkast voor Visual Pinball X, zijproject
 - [x] Formaat, standaardmaten, regels van bekende kasten

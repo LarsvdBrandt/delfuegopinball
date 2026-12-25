@@ -9,7 +9,7 @@ import type { Regel } from "../regels";
 import type { Punt } from "../toon";
 import type { Rules } from "../types";
 import { Kit, type Punten, type Tekst } from "./kit";
-import { bakVan, type EchtInfo } from "./lijst";
+import { type EchtInfo, vindEcht } from "./lijst";
 import type { EchtLayout, Mik } from "./stukken";
 
 /** Een stap in een voorbeeld op de tafel. */
@@ -85,8 +85,8 @@ export const mikOp = (mik: Mik, schot: string): readonly [flipper: number, at: n
 };
 
 /** `kaal`: zonder voorbeelden, zolang de mikpunten nog uitgerekend moeten worden. */
-export function maakTafel<S>(kast: Kast<S>, kaal = false): { table: Table; info: EchtInfo<string> } & Hulp {
-  const info = bakVan(kast.slug)!, layout = { ...kast.indeling };
+export function maakTafel<S>(kast: Kast<S>, kaal = false): { table: Table; info: EchtInfo } & Hulp {
+  const info = vindEcht(kast.slug)!, layout = { ...kast.indeling };
   const table: Table = { slug: kast.slug, name: info.name, balls: kast.ballen ?? 3, layout, save: kast.redding ?? 8, warnings: kast.waarschuwingen ?? 2, rules: (g) => new EchteRegels(g, kast) };
   const wijs = (g: Machine): Wijs | null => {
     const { kit } = regelsVan<S>(g), doel = kit.wants().find((w) => kast.namen[w]);

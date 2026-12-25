@@ -27,6 +27,18 @@ const LADERS: Record<EchtSlug, Lader> = {
   bigbuck: { kast: () => import("./bigbuck/tafel"), kunst: () => import("./bigbuck/kunst") },
   pirates: { kast: () => import("./pirates/tafel"), kunst: () => import("./pirates/kunst") },
   ripleys: { kast: () => import("./ripleys/tafel"), kunst: () => import("./ripleys/kunst") },
+  gilligan: { kast: () => import("./gilligan/tafel"), kunst: () => import("./gilligan/kunst") },
+  whodunnit: { kast: () => import("./whodunnit/tafel"), kunst: () => import("./whodunnit/kunst") },
+  fastbreak: { kast: () => import("./fastbreak/tafel"), kunst: () => import("./fastbreak/kunst") },
+  nba: { kast: () => import("./nba/tafel"), kunst: () => import("./nba/kunst") },
+  theatre: { kast: () => import("./theatre/tafel"), kunst: () => import("./theatre/kunst") },
+  twilight: { kast: () => import("./twilight/tafel"), kunst: () => import("./twilight/kunst") },
+  funhouse: { kast: () => import("./funhouse/tafel"), kunst: () => import("./funhouse/kunst") },
+  addams: { kast: () => import("./addams/tafel"), kunst: () => import("./addams/kunst") },
+  indiana: { kast: () => import("./indiana/tafel"), kunst: () => import("./indiana/kunst") },
+  whitewater: { kast: () => import("./whitewater/tafel"), kunst: () => import("./whitewater/kunst") },
+  worldcup: { kast: () => import("./worldcup/tafel"), kunst: () => import("./worldcup/kunst") },
+  junkyard: { kast: () => import("./junkyard/tafel"), kunst: () => import("./junkyard/kunst") },
 };
 export const haalKast = async (slug: Slug) => (await LADERS[slug as EchtSlug].kast()).kast;
 export const haalKunst = async (slug: Slug) => (await LADERS[slug as EchtSlug].kunst()).kunst;

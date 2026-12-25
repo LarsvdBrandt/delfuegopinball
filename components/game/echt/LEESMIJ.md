@@ -12,7 +12,7 @@ Elke kast uit de zaal krijgt een speelbare versie met een klikbare uitleg. De sc
 | `<kast>/mik.json` | wordt gemaakt door `mik.mjs`, begin met `{}` |
 | `vpx/web/echt/<kast>.mjs` | het 3D-speelgoed (`export function speelgoed({...})`) |
 
-`mousin/` is het voorbeeld: lees die vier bestanden eerst, en daarna `stukken.ts`, `kit.ts`, `kunst.ts` en `tafel.ts`. Naam, jaar en scherm staan in `lijst.ts`. Een kast staat pas op de site als hij in `AF` (lijst.ts) en in `laad.ts` staat.
+`mousin/` is het voorbeeld: lees die vier bestanden eerst, en daarna `stukken.ts`, `kit.ts`, `kunst.ts` en `tafel.ts`. Naam, jaar en scherm staan in `lijst.ts`. Een kast staat op de site zodra hij in `lijst.ts` en in `laad.ts` staat.
 
 ## Werkwijze
 
@@ -53,6 +53,7 @@ Het veld is 600 bij 1100, y loopt naar de speler. Speelruimte x 22 tot 546, het 
 - `naar: "l"` of `"r"` brengt de bal naar de binnenbaan. Komen er meer banen aan dezelfde kant uit, dan delen ze het laatste stuk (zie `TERUG` in mousin) of liggen ze boven elkaar, met een iets andere hoogte. Houd bochten ruimer dan de halve breedte van de baan, anders komt er een vouw in (zie `keer` in cactus en `bocht` in mousin).
 - Bovenin (y onder 130) komt de afgeschoten bal van rechts over de boog. Gebruik `bovenbanen(...)` of `klep(x)`, anders rolt hij links weer omlaag.
 - Doodlopende hoeken waar een bal kan blijven liggen: maak ze schuin of dicht met `muur`. Vooral achter schoten, tussen twee hellingen in. Duurt `proef.mjs` veel langer dan een halve minuut, dan ligt er ergens een bal klem. `proef.mjs` meldt waar een bal vastlag.
+- Een helling van draad: `wireFrom` minstens 0.05, bij 0 loopt het bakken vast.
 - Lampjes met letters: maat 12 tot 16, zo ver uit elkaar dat ze niet raken, niet onder draadbanen. Pijlen met `pijl(stukken, schot)` voor elk hoofdschot. Hoogstens 96 lampjes.
 - In het midden onderin (y 560 tot 860) hoort het hart van de kast: een tekening met daaromheen de lampjes van de opdrachten. Kijk hoe de echte kast dat doet.
 
@@ -66,6 +67,8 @@ Het veld is 600 bij 1100, y loopt naar de speler. Speelruimte x 22 tot 546, het 
 - Valdoelen die alleen soms opspringen: `g.gate(id, false)` bij `bijSpel` en `bijBal`, `g.raise(id)` als ze nodig zijn. Zet ze bij `vrij` omhoog, anders vindt `mik.mjs` ze niet. Voorbeeld: `cactus/`.
 - Komen de regels niet uit de Pinball Primer of een rulesheet uit het register, zet de bron dan bij `bron` in `lijst.ts`.
 - `k.begin` (het openingsschot) staat bij elke stap van een voorbeeld weer uit. Gaat een voorbeeld over het afschieten, zet hem dan in elke stap aan met `doe`.
+- `uitleg.ts` haalt uit `tafel.ts` alleen types (`import type`). Deelt hij een maat of lijst met de tafel, zet die dan in een eigen bestand of in `uitleg.ts`. Anders wachten ze bij het laden op elkaar en is de waarde leeg.
+- `punt` in de uitleg is een schot, een lampje of een plek (`{ x, y, r }`), geen gat.
 - Alleen `g.rng()` of `k.kies(...)` voor geluk, nooit `Math.random`.
 
 ## Tekening
@@ -77,3 +80,4 @@ De stijl is strak en helder, zoals een nette illustratie: grote vlakken, dikke l
 - Teksten op het veld kort, met `naam(...)`. Niets onder een lampje.
 - Een of twee stukken 3D-speelgoed die de kast maken wat hij is, op de plek van de echte. Bouw ze uit `Vorm` (`draai`, `blok`, `buis`, `plaat`) of als uitgesneden plaat met `staand(...)`: die leunt achterover en krijgt je eigen tekening. De camera kijkt van boven met 30 graden schuin, dus de bovenkant telt het meest. Laat speelgoed op `PLAAT` (hoogte 30) staan als de bal eronderdoor moet, en dek geen lampjes, gaten of doelen af.
 - `lamp("gi", x, y, z, kleur, kracht)` is gewoon licht, groep `"vuur"` flakkert.
+- Moet er iets los bewegen, zoals een schip dat zinkt of een hert dat rijdt, geef dat dan met `drie` mee in `kunst.ts`. Voorbeelden: `pirates/schip.ts` en `bigbuck/hert.ts`.

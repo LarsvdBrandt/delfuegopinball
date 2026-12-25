@@ -7,7 +7,7 @@ import { DT, rngFrom, simulate } from "../simulate";
 import type { Table } from "../engine";
 import type { EchtInfo } from "./lijst";
 
-type Klaar = { table: Table; info: EchtInfo<string> } & Hulp;
+type Klaar = { table: Table; info: EchtInfo } & Hulp;
 const midden = (l: number[]) => [...l].sort((a, b) => a - b)[l.length >> 1];
 
 /** `reeksen`: vanaf welk nummer, hoeveel potjes, en hoe goed de speler is. `alles`: elk onderdeel moet geraakt zijn. */
