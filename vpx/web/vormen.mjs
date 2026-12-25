@@ -51,7 +51,11 @@ function zijrand(p, punt) {
   for (let i = 1; i < uit.length; i++) {
     const [tx, ty] = richting(p, i), [a, b] = [uit[vast], uit[i]];
     if ((b[0] - a[0]) * tx + (b[1] - a[1]) * ty < 0.3 * Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])) { if (i === uit.length - 1) for (let k = vast + 1; k <= i; k++) uit[k] = [a[0], a[1], uit[k][2]]; continue; }
-    if (i - vast > 1) { const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; for (let k = vast; k <= i; k++) uit[k] = [x, y, uit[k][2]]; }
+    if (i - vast > 1) {
+      const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; for (let k = vast; k <= i; k++) uit[k] = [x, y, uit[k][2]];
+      // Punten vlak voor de knik die al voorbij de hoek liggen gaan ook naar de hoek
+      for (let k = vast - 1; k > 0; k--) { const [ux, uy] = richting(p, k); if ((x - uit[k][0]) * ux + (y - uit[k][1]) * uy >= 0.2) break; uit[k] = [x, y, uit[k][2]]; }
+    }
     vast = i;
   }
   return uit;
