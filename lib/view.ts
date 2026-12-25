@@ -1,5 +1,5 @@
 import type { Play } from "./data";
-import { isFinalRound, type Match, type Standing, standings } from "./engine";
+import { frenzyQueue, isFinalRound, type Match, type Standing, standings } from "./engine";
 import type { MatchView } from "@/components/MatchCard";
 
 /** De stand. Kwam de uitslag van Match Play, dan zijn er geen potjes en gelden de opgeslagen plekken. */
@@ -9,6 +9,15 @@ export function ranking(play: Play): Standing[] {
   return saved.map((e) => ({ entryId: e.id, name: e.name, position: e.finalPosition!, points: 0, wins: 0, played: 0, out: false }))
     .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
 }
+
+/** Flip Frenzy zonder finale: geen rondes, er lopen steeds losse potjes. */
+export const inFrenzy = (play: Play) => play.config.format === "frenzy" && !play.matches.some((m) => m.phase === "finale");
+
+/** Hoeveel seconden er nog gespeeld wordt. */
+export const secondsLeft = (t: { ends_at: string | null }) => Math.max(0, Math.round((new Date(t.ends_at ?? 0).getTime() - Date.now()) / 1000));
+
+/** Namen in de rij, langst wachtende eerst. */
+export const waiting = (play: Play) => frenzyQueue(play.entries, play.matches).map((id) => ({ id, name: play.entries.find((e) => e.id === id)?.name ?? "?" }));
 
 export const lastRound = (matches: Match[]) => Math.max(0, ...matches.map((m) => m.round));
 
@@ -21,10 +30,13 @@ export function roundTitle(matches: Match[], round: number): string {
   return STAGE[now.length] ?? `Laatste ${now.length * 2}`;
 }
 
-export function matchViews(play: Play, round: number): MatchView[] {
+/** De potjes van een ronde. Bij Flip Frenzy alleen wat nu loopt, of met `done` juist wat klaar is (nieuwste eerst). */
+export function matchViews(play: Play, round: number, done = false): MatchView[] {
   const names = new Map(play.entries.map((e) => [e.id, e.name]));
   const machines = new Map(play.machines.map((m) => [m.id, m.name]));
-  const now = play.matches.filter((m) => m.round === round);
+  const free = inFrenzy(play);
+  const now = play.matches.filter((m) => m.round === round && (!free || m.done === done));
+  if (free && done) now.sort((a, b) => (a.finished! < b.finished! ? 1 : -1));
   const final = now[0]?.phase === "finale" && isFinalRound(play.matches.filter((m) => m.phase === "finale"), round);
   return now.map((m) => ({
     id: m.id, position: m.position, done: m.done, machine: m.machineId ? (machines.get(m.machineId) ?? null) : null,

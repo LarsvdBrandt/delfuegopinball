@@ -9,6 +9,7 @@ import { db, must } from "@/lib/db";
 import { type Format, isSolo } from "@/lib/engine";
 import { attempt, type Result, UserError } from "@/lib/errors";
 import { FAULTS } from "@/lib/format";
+import { refill } from "@/lib/frenzy";
 import { readMe, rememberEntry, writeMe } from "@/lib/me";
 import { readSubscription, watchWaitlist } from "@/lib/push";
 import { limit } from "@/lib/secrets";
@@ -79,6 +80,7 @@ export async function saveMyMatch(entryId: string, matchId: string, order: strin
     const { data: seat } = await db().from("match_players").select("match_id").eq("match_id", uuid(matchId)).eq("entry_id", entry.id).maybeSingle();
     if (!seat || !Array.isArray(order) || !order.length) throw new UserError("Dit is niet jouw potje.");
     must(await db().rpc("save_match", { p_match: matchId, p_order: order.map(uuid), p_only_open: true }).select());
+    if (entry.tournaments.format === "frenzy") after(await refill(entry.tournaments.id));
     revalidatePath(`/toernooien/${entry.tournaments.slug}`);
   });
 }
@@ -109,6 +111,7 @@ export async function saveMatchByKey(key: string, matchId: string, order: string
     const { data: match } = await db().from("matches").select("tournament_id").eq("id", uuid(matchId)).maybeSingle();
     if (match?.tournament_id !== t.id || !Array.isArray(order) || !order.length) throw new UserError("Dit potje hoort niet bij dit toernooi.");
     must(await db().rpc("save_match", { p_match: matchId, p_order: order.map(uuid), p_only_open: true }).select());
+    if (t.format === "frenzy") after(await refill(t.id));
     revalidatePath(`/toernooien/${t.slug}`);
   });
 }

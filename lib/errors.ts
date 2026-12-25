@@ -8,6 +8,7 @@ const TEXT: Record<string, string> = {
   RONDE_NOG_OPEN: "Vul eerst alle potjes van deze ronde in.",
   RONDE_BESTAAT_AL: "Deze ronde is net al gestart. Ververs de pagina.",
   RONDE_GESLOTEN: "De volgende ronde is al begonnen. Draai die eerst terug.",
+  NET_GELOOT: "Er is net geloot. Probeer het nog een keer.",
   RONDE_GESPEELD: "Er is al een uitslag ingevuld. Wis die eerst.",
   EERSTE_RONDE: "De eerste ronde kun je alleen opnieuw loten.",
   SCHEMA_LOOPT: "Het schema loopt al. Er kan niemand meer bij.",

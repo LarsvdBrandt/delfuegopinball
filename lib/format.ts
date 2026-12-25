@@ -48,6 +48,9 @@ export function ago(iso: string | Date): string {
 const countries = new Intl.DisplayNames(["nl"], { type: "region" });
 export const countryName = (code: string) => { try { return countries.of(code) ?? code; } catch { return code; } };
 
+/** Speeltijd: 45 minuten, 1,5 uur. */
+export const duration = (minutes: number) => (minutes < 60 ? `${minutes} minuten` : `${(minutes / 60).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} uur`);
+
 export const FORMATS = {
   matchplay: {
     name: "Matchplay",
@@ -68,6 +71,11 @@ export const FORMATS = {
     name: "Pingolf",
     short: "Haal het doel met zo min mogelijk ballen",
     text: "Elke kast is een hole met een doelscore. Haal je hem met bal 2, dan is dat 2 slagen. De minste slagen wint.",
+  },
+  frenzy: {
+    name: "Flip Frenzy",
+    short: "Doorspelen tot de tijd om is",
+    text: "Een tegen een, en na elk potje sluit je achteraan in de rij. Wie de meeste potjes meer wint dan verliest, staat bovenaan.",
   },
   afval: {
     name: "Afvalschema",

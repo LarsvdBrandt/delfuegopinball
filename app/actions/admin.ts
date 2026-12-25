@@ -12,6 +12,8 @@ import {
 import { attempt, type Result, UserError } from "@/lib/errors";
 import { FEEDS, runFeed } from "@/lib/feeds";
 import { FORMATS, fromLocalInput, weekLater } from "@/lib/format";
+import { frenzyOpen, refill } from "@/lib/frenzy";
+import { inFrenzy } from "@/lib/view";
 import { type IfpaPlayer, searchIfpa, testIfpa } from "@/lib/ifpa";
 import { fetchMatchplay, parseMatchplayId, saveResults, syncMatchplay, testMatchplay } from "@/lib/matchplay";
 import { cleanList } from "@/lib/pick";
@@ -59,7 +61,7 @@ function readTournament(form: FormData) {
     machine_ids: form.getAll("machine_ids").map(uuid),
     fee: multiline(form.get("fee"), 40),
     options: readOptions({
-      ...Object.fromEntries(["points", "strikeRule", "scoring", "best", "pairing", "finalists", "finalForm"].map((k) => [k, form.get(k)])),
+      ...Object.fromEntries(["points", "strikeRule", "scoring", "best", "pairing", "finalists", "finalForm", "minutes"].map((k) => [k, form.get(k)])),
       targets: Object.fromEntries([...form].filter(([k]) => k.startsWith("doel:")).map(([k, v]) => [k.slice(5), String(v).replace(/\D/g, "")])),
     }) as unknown as NonNullable<Json>,
   };
@@ -105,6 +107,7 @@ export async function updateTournament(_: Result | null, form: FormData): Promis
     must(await db().from("tournaments").update({ ...values, ...fixed }).eq("id", t.id).select("id"));
     const moved = must(await db().rpc("fill_up", { p_tournament: t.id }));
     after(tell);
+    after(await refill(t.id)); // er kan een kast bij zijn
     return moved.length ? `Opgeslagen. Van de wachtlijst: ${moved.join(", ")}.` : "Opgeslagen.";
   });
 }
@@ -177,13 +180,14 @@ export async function addEntry(id: string, input: { name: string; ifpa: number |
     }));
     if (row.already) return `${name} stond al op de lijst.`;
     if (row.entry_status === "wachtlijst") return `${name} staat op de wachtlijst.`;
+    after(await refill(t.id));
     return t.status === "bezig" && t.format === "afval" ? `${name} doet mee. Loot de ronde opnieuw.` : `${name} doet mee.`;
   });
 }
 
 export async function changeEntry(entryId: string, action: "verwijder" | "stop" | "doet-mee"): Promise<Result> {
   return staff(async (me) => {
-    const { data: entry } = await db().from("entries").select("id, tournament_id, player_id, tournaments!inner(status, club_id)").eq("id", uuid(entryId)).maybeSingle();
+    const { data: entry } = await db().from("entries").select("id, tournament_id, player_id, tournaments!inner(status, club_id, format)").eq("id", uuid(entryId)).maybeSingle();
     if (!entry) throw new UserError("Deze speler staat niet meer op de lijst.");
     own(me, entry.tournaments.club_id);
     if (entry.tournaments.status === "afgelopen") throw new UserError("Dit toernooi is al afgelopen.");
@@ -206,8 +210,15 @@ export async function changeEntry(entryId: string, action: "verwijder" | "stop" 
       const { data: last } = await db().from("matches").select("round").eq("tournament_id", entry.tournament_id)
         .order("round", { ascending: false }).limit(1).maybeSingle();
       must(await db().from("entries").update({ status: "gestopt", dropped_round: last?.round ?? 0 }).eq("id", entry.id).select("id"));
+      if (entry.tournaments.format === "frenzy") {
+        // Het lopende potje vervalt, de tegenstander gaat terug in de rij
+        const mine = must(await db().from("match_players").select("match_id, matches!inner(done, phase)").eq("entry_id", entry.id).eq("matches.done", false).eq("matches.phase", "voorronde"));
+        if (mine.length) must(await db().from("matches").delete().in("id", mine.map((m) => m.match_id)).select("id"));
+        after(await refill(entry.tournament_id));
+      }
     } else {
       must(await db().from("entries").update({ status: "aangemeld", dropped_round: null }).eq("id", entry.id).select("id"));
+      after(await refill(entry.tournament_id));
     }
   });
 }
@@ -310,6 +321,11 @@ export async function startNextRound(id: string, onlyPresent = false): Promise<R
   return staff(async (me) => {
     const t = await load(id, me);
     if (onlyPresent && t.status === "gepland") await keepPresent(t);
+    if (t.format === "frenzy") {
+      const tell = await refill(t.id, t.status === "gepland");
+      if (t.status === "bezig" && (await getPlay(t)).matches.some((m) => m.phase === "finale")) return drawRound(t);
+      return after(tell);
+    }
     if (!isSolo(t.format)) return drawRound(t);
     const play = await getPlay(t);
     if (play.matches.length) return drawRound(t); // de finale is al bezig
@@ -327,6 +343,7 @@ export async function startFinale(id: string, chosen: string[] = []): Promise<Re
     const t = await load(id, me);
     const play = await getPlay(t);
     if (t.status !== "bezig" || !t.options.finalists) throw new UserError("Dit toernooi heeft geen finale.");
+    if (frenzyOpen(t)) throw new UserError("De speeltijd loopt nog.");
     if (play.matches.some((m) => m.phase === "finale")) throw new UserError("De finale is al begonnen.");
     if (play.matches.some((m) => !m.done)) throw new UserError("Vul eerst alle potjes van deze ronde in.");
     const { sure, tied, places } = finaleCut(play.config, play.entries, play.matches, play.scores);
@@ -344,6 +361,7 @@ export async function redrawRound(id: string): Promise<Result> {
     const round = lastRound(matches);
     const last = matches.filter((m) => m.round === round);
     if (!last.length || t.status !== "bezig") throw new UserError("Er is geen ronde om opnieuw te loten.");
+    if (t.format === "frenzy") throw new UserError("Bij Flip Frenzy wordt per potje geloot.");
     if (last[0].phase === "finale" && t.format !== "afval") throw new UserError("De finale volgt de stand en wordt niet geloot.");
     if (t.format === "afval" && round > 1) throw new UserError("Alleen de eerste ronde wordt geloot.");
     if (last.some((m) => m.done && m.players.length > 1)) throw new UserError("Er is al een uitslag ingevuld. Wis die eerst.");
@@ -382,8 +400,33 @@ async function matchOf(me: Staff, matchId: string) {
 
 export async function saveMatch(matchId: string, order: string[]): Promise<Result> {
   return staff(async (me) => {
-    const { id } = await matchOf(me, matchId);
+    const { id, tournament } = await matchOf(me, matchId);
+    // Een gewist potje zou beide spelers dubbel laten spelen: ze zijn al aan het volgende begonnen.
+    if (!order.length && tournament.format === "frenzy" && !(await getPlay(tournament)).matches.some((m) => m.phase === "finale")) throw new UserError("Tik de winnaar aan.");
     must(await db().rpc("save_match", { p_match: id, p_order: order.map(uuid), p_only_open: false }).select());
+    after(await refill(tournament.id));
+  });
+}
+
+/** Flip Frenzy: een potje dat niet doorgaat. Beide spelers staan daarna weer in de rij. */
+export async function dropMatch(matchId: string): Promise<Result> {
+  return staff(async (me) => {
+    const { id, tournament } = await matchOf(me, matchId);
+    if (tournament.format !== "frenzy") throw new UserError("Dit kan alleen bij Flip Frenzy.");
+    must(await db().from("matches").delete().eq("id", id).eq("done", false).eq("phase", "voorronde").select("id"));
+    after(await refill(tournament.id));
+  });
+}
+
+/** Flip Frenzy: langer of korter doorspelen. Met 0 minuten stopt het loten nu; lopende potjes maak je af. */
+export async function moveEnd(id: string, minutes: number): Promise<Result> {
+  return staff(async (me) => {
+    const t = await load(id, me);
+    if (t.format !== "frenzy" || t.status !== "bezig") throw new UserError("Dit toernooi is niet bezig.");
+    const from = Math.max(Date.now(), new Date(t.ends_at ?? 0).getTime());
+    const ends = minutes === 0 ? Date.now() : from + int(minutes, "minuten", 1, 240) * 60e3;
+    must(await db().from("tournaments").update({ ends_at: new Date(ends).toISOString() }).eq("id", t.id).select("id"));
+    after(await refill(t.id));
   });
 }
 
@@ -395,7 +438,8 @@ export async function setMatchMachine(matchId: string, machineId: string): Promi
       if (data?.club_id !== match.club) throw new UserError("Deze kast staat niet bij deze club.");
     }
     must(await db().from("matches").update({ machine_id: machineId || null }).eq("id", match.id).select("id"));
-    after(() => announceRound(match.tournament, match.id)); // ze moeten naar een andere kast
+    after(() => announceRound(match.tournament, (m) => m.id === match.id)); // ze moeten naar een andere kast
+    after(await refill(match.tournament.id)); // de oude kast is weer vrij
   });
 }
 
@@ -427,6 +471,7 @@ export async function finishTournament(id: string): Promise<Result> {
     const t = await load(id, me);
     const play = await getPlay(t);
     if (play.matches.some((m) => !m.done)) throw new UserError("Vul eerst alle potjes van deze ronde in.");
+    if (inFrenzy(play) && frenzyOpen(t)) throw new UserError("De speeltijd loopt nog.");
     if (play.matches.some((m) => m.phase === "finale") && !finaleDone(play.matches)) throw new UserError("Speel eerst de finale uit.");
     const table = standings(play.config, play.entries, play.matches, play.scores);
     must(await db().rpc("finish_tournament", { p_tournament: t.id, p_result: clubPoints(table) }).select());

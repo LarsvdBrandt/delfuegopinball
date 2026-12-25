@@ -1,8 +1,8 @@
 // Toernooi-engine: puur rekenwerk, zonder database. Zie engine.test.ts.
 
-export type Format = "matchplay" | "strikes" | "highscore" | "pingolf" | "afval";
+export type Format = "matchplay" | "strikes" | "highscore" | "pingolf" | "afval" | "frenzy";
 export type Phase = "voorronde" | "finale";
-export type Entry = { id: string; name: string; status: "aangemeld" | "wachtlijst" | "gestopt"; droppedRound: number | null };
+export type Entry = { id: string; name: string; status: "aangemeld" | "wachtlijst" | "gestopt"; droppedRound: number | null; joined?: string };
 export type Match = {
   id: string;
   round: number;
@@ -10,6 +10,7 @@ export type Match = {
   position: number;
   machineId: string | null;
   done: boolean;
+  finished?: string | null;
   players: { entryId: string; seat: number; place: number | null }[];
 };
 export type Score = { entryId: string; machineId: string; score: number };
@@ -22,6 +23,7 @@ export type Options = {
   finalists: 0 | 4 | 8 | 16;
   finalForm: "duel" | "groep";
   targets: Record<string, number>; // pingolf: doelscore per kast
+  minutes: number; // flip frenzy: speeltijd
 };
 export type Config = { format: Format; groupSize: 2 | 4; strikes: number; machineIds: string[]; options: Options };
 export type Standing = {
@@ -67,7 +69,7 @@ export const SCORING = {
 } as const;
 
 export const DEFAULTS: Options = {
-  points: "ifpa", strikeRule: "onderste2", scoring: "papa", best: null, pairing: "niveau", finalists: 0, finalForm: "duel", targets: {},
+  points: "ifpa", strikeRule: "onderste2", scoring: "papa", best: null, pairing: "niveau", finalists: 0, finalForm: "duel", targets: {}, minutes: 120,
 };
 
 /** Maakt van opgeslagen opties altijd een geldige set. */
@@ -75,8 +77,9 @@ export function readOptions(raw: unknown): Options {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const pick = <T extends string>(value: unknown, allowed: object, fallback: T): T =>
     (typeof value === "string" && Object.hasOwn(allowed, value) ? (value as T) : fallback);
-  const best = Number(o.best);
+  const best = Number(o.best), minutes = Number(o.minutes);
   return {
+    minutes: Number.isInteger(minutes) && minutes >= 10 && minutes <= 600 ? minutes : DEFAULTS.minutes,
     points: pick(o.points, POINTS, DEFAULTS.points),
     strikeRule: pick(o.strikeRule, STRIKES, DEFAULTS.strikeRule),
     scoring: pick(o.scoring, SCORING, DEFAULTS.scoring),
@@ -187,6 +190,7 @@ export function qualifying(config: Config, entries: Entry[], matches: Match[], s
         if (!bye) st.played += 1;
         if (!bye && p.place === 1) st.wins += 1;
         if (config.format === "matchplay") st.points += placePoints(config, m.players.length, p.place);
+        if (config.format === "frenzy") st.points += p.place === 1 ? 1 : -1; // saldo
       }
     }
   }
@@ -425,6 +429,50 @@ export function nextRound(config: Config, entries: Entry[], matches: Match[], rn
     if (machine) used.set(machine, (used.get(machine) ?? 0) + 1);
     return { machine, entries: shuffle(ids, rng), bye: false };
   });
+}
+
+/** Wie er bij Flip Frenzy op een potje wacht, langst wachtende eerst. */
+export function frenzyQueue(entries: Entry[], matches: Match[]): string[] {
+  const busy = new Set<string>(), since = new Map<string, string>();
+  for (const m of matches) for (const p of m.players) {
+    if (!m.done) busy.add(p.entryId);
+    else if ((m.finished ?? "") > (since.get(p.entryId) ?? "")) since.set(p.entryId, m.finished!);
+  }
+  const wait = (e: Entry) => since.get(e.id) ?? e.joined ?? "";
+  return entries.filter((e) => e.status === "aangemeld" && !busy.has(e.id)).sort((a, b) => (wait(a) < wait(b) ? -1 : wait(a) > wait(b) ? 1 : 0)).map((e) => e.id);
+}
+
+/** Vult bij Flip Frenzy de vrije kasten. Wie het langst wacht speelt eerst, tegen iemand uit de kop van de rij die hij het minst trof. */
+export function nextFrenzy(config: Config, entries: Entry[], matches: Match[], rng: Rng = Math.random): NewMatch[] {
+  const queue = matches.length ? frenzyQueue(entries, matches) : shuffle(activeEntries(config, entries, matches).map((e) => e.id), rng);
+  const taken = new Set(matches.filter((m) => !m.done).map((m) => m.machineId));
+  const free = shuffle(config.machineIds.filter((id) => !taken.has(id)), rng);
+  const met = new Map<string, number>(), playedOn = new Map<string, number>(), used = new Map<string, number>();
+  const last = new Map<string, { with: string; on: string | null }>(); // vorige potje van elke speler
+  const add = (map: Map<string, number>, key: string) => map.set(key, (map.get(key) ?? 0) + 1);
+  for (const m of [...matches].sort((a, b) => a.position - b.position)) {
+    const [a, b] = m.players.map((p) => p.entryId);
+    if (!a || !b) continue;
+    add(met, pair(a, b));
+    if (m.machineId) for (const x of [a, b]) add(playedOn, `${x}|${m.machineId}`);
+    if (m.machineId) add(used, m.machineId);
+    last.set(a, { with: b, on: m.machineId });
+    last.set(b, { with: a, on: m.machineId });
+  }
+  const only = activeEntries(config, entries, matches).length === 2; // met zijn tweeen speel je gewoon nog een keer
+  const out: NewMatch[] = [];
+  while (queue.length > 1 && free.length) {
+    const a = queue[0];
+    const rival = queue.slice(1, 5).filter((b) => only || last.get(a)?.with !== b || last.get(b)?.with !== a)
+      .map((b, i) => ({ b, c: 10 * (met.get(pair(a, b)) ?? 0) + i })).sort((x, y) => x.c - y.c)[0]?.b;
+    if (!rival) break; // net tegen elkaar gespeeld: even wachten op het volgende potje dat klaar is
+    const on = (id: string) => [a, rival].reduce((s, x) => s + (last.get(x)?.on === id ? 100 : 0) + 10 * (playedOn.get(`${x}|${id}`) ?? 0), used.get(id) ?? 0);
+    const machine = free.sort((x, y) => on(x) - on(y)).shift()!;
+    queue.splice(queue.indexOf(rival), 1);
+    queue.shift();
+    out.push({ machine, entries: rng() < 0.5 ? [a, rival] : [rival, a], bye: false });
+  }
+  return out;
 }
 
 /** Clubpunten: 1 voor meedoen en 1 voor iedere speler die onder je eindigt. */

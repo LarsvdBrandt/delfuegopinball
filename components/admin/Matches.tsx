@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
-import { deleteScore, saveMatch, setMatchMachine } from "@/app/actions/admin";
+import { deleteScore, dropMatch, saveMatch, setMatchMachine } from "@/app/actions/admin";
 import { MatchCard, type MatchView } from "@/components/MatchCard";
 import { number } from "@/lib/format";
 import { Icon } from "@/components/Icon";
 import { ActionButton, Note, useAct } from "../ui";
 
-export function AdminMatch({ match, machineId, machines, old = false }: { match: MatchView; machineId: string | null; machines: { id: string; name: string }[]; old?: boolean }) {
+export function AdminMatch({ match, machineId, machines, old = false, canDrop = false }: { match: MatchView; machineId: string | null; machines: { id: string; name: string }[]; old?: boolean; canDrop?: boolean }) {
   const { busy, res, act } = useAct();
   return (
     <MatchCard match={match} save={saveMatch} canClear={!old} canFix>
@@ -18,8 +18,25 @@ export function AdminMatch({ match, machineId, machines, old = false }: { match:
           </select>
         </label>
       )}
+      {canDrop && <ActionButton className="link mt-3 text-sm" action={dropMatch.bind(null, match.id)} confirm="Zeker weten?"><Icon name="kruis" /> Gaat niet door</ActionButton>}
       {res && !res.ok && <Note res={res} />}
     </MatchCard>
+  );
+}
+
+/** Gespeelde potjes van Flip Frenzy. Tik de andere speler aan om de uitslag om te draaien. */
+export function MatchLog({ matches }: { matches: MatchView[] }) {
+  const [q, setQ] = useState("");
+  const [max, setMax] = useState(9);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = matches.filter((m) => { const text = [m.machine, ...m.players.map((p) => p.name)].join(" ").toLowerCase(); return words.every((w) => text.includes(w)); });
+  return (
+    <>
+      {matches.length > 6 && <input type="search" className="veld mb-4 max-w-md" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Zoek op speler of kast" aria-label="Zoek op speler of kast" />}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{found.slice(0, max).map((m) => <AdminMatch key={m.id} match={m} machines={[]} machineId={null} old />)}</div>
+      {!found.length && <p className="text-as">Niets gevonden.</p>}
+      {found.length > max && <button type="button" className="knop knop-klein mt-4" onClick={() => setMax(max + 30)}>Meer</button>}
+    </>
   );
 }
 

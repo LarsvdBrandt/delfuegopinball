@@ -65,7 +65,7 @@ export type Play = { config: Config; entries: EntryRow[]; matches: Match[]; scor
 export async function getPlay(t: Tournament): Promise<Play> {
   const [entries, matches, scores, machines] = await Promise.all([
     db().from("entries").select("*, players(slug, ifpa_id, hidden)").eq("tournament_id", t.id).order("created_at"),
-    db().from("matches").select("*, match_players(entry_id, seat, place)").eq("tournament_id", t.id).order("round").order("position"),
+    every((from, to) => db().from("matches").select("*, match_players(entry_id, seat, place)").eq("tournament_id", t.id).order("round").order("position").range(from, to)),
     isSolo(t.format) ? every((from, to) => db().from("scores").select("*").eq("tournament_id", t.id).order("created_at", { ascending: false }).order("id").range(from, to)) : [],
     listMachines(t.club_id),
   ]);
@@ -77,13 +77,13 @@ export async function getPlay(t: Tournament): Promise<Play> {
       machineIds: chosen.length ? chosen : machines.filter((m) => m.active).map((m) => m.id),
     },
     entries: must(entries).map((e) => ({
-      id: e.id, name: e.name, status: e.status as Entry["status"], droppedRound: e.dropped_round, playerId: e.player_id,
+      id: e.id, name: e.name, status: e.status as Entry["status"], droppedRound: e.dropped_round, joined: e.created_at, playerId: e.player_id,
       slug: e.players?.hidden ? null : (e.players?.slug ?? null), ifpaId: e.players?.ifpa_id ?? null, here: e.here, paid: e.paid,
       finalPosition: e.final_position, clubPoints: e.club_points,
       claim: e.claim_ifpa || e.claim_mp ? { ifpa: e.claim_ifpa, mp: e.claim_mp } : null,
     })),
-    matches: must(matches).map((m) => ({
-      id: m.id, round: m.round, phase: m.phase as Match["phase"], position: m.position, machineId: m.machine_id, done: m.done,
+    matches: matches.map((m) => ({
+      id: m.id, round: m.round, phase: m.phase as Match["phase"], position: m.position, machineId: m.machine_id, done: m.done, finished: m.finished_at,
       players: m.match_players.map((p) => ({ entryId: p.entry_id, seat: p.seat, place: p.place })).sort((a, b) => a.seat - b.seat),
     })),
     // Een kast die de host tijdens het toernooi uitvinkt, telt voor niemand meer mee.

@@ -8,16 +8,18 @@ import { Live } from "@/components/Live";
 import { MatchCard } from "@/components/MatchCard";
 import { MyMatch, MyScore, Share, Withdraw } from "@/components/Mine";
 import { Notify } from "@/components/Notify";
+import { Queue, Results } from "@/components/Queue";
 import { FORMAT_ICON } from "@/components/Rules";
 import { SignupForm } from "@/components/SignupForm";
 import { Standings } from "@/components/Standings";
+import { Timer } from "@/components/Timer";
 import { getPlay, getTournament, matchplayStandings, mayPreview } from "@/lib/data";
 import { isSolo } from "@/lib/engine";
-import { clock, FORMATS, longDate, number } from "@/lib/format";
+import { clock, duration, FORMATS, longDate, number } from "@/lib/format";
 import { matchplayUrl } from "@/lib/matchplay";
 import { readMe } from "@/lib/me";
 import { pushKey } from "@/lib/push";
-import { boards, bracket, lastRound, matchViews, ranking, roundTitle } from "@/lib/view";
+import { boards, bracket, inFrenzy, lastRound, matchViews, ranking, roundTitle, secondsLeft, waiting as inLine } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +51,9 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
   const rounds = bracket(play);
   const solo = isSolo(t.format);
   const scoring = t.status === "bezig" && solo && !round;
+  const free = inFrenzy(play);
+  const time = free && t.status === "bezig" ? secondsLeft(t) : 0;
+  const queue = time ? inLine(play) : [];
   const lists = solo && play.scores.length ? boards(play).filter((b) => b.rows.length) : [];
 
   return (
@@ -60,6 +65,7 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
         <Fact icon="klok">{clock(t.starts_at)}</Fact>
         {!external && <Fact icon={FORMAT_ICON[t.format]}>{FORMATS[t.format].name}</Fact>}
         {!external && t.format === "strikes" && <Fact icon="kruis">{t.strikes} = eruit</Fact>}
+        {!external && t.format === "frenzy" && <Fact icon="stopwatch" label="Speeltijd">{duration(t.options.minutes)}</Fact>}
         {!external && t.format === "matchplay" && <Fact icon="opnieuw">{t.rounds_planned} {t.rounds_planned === 1 ? "ronde" : "rondes"}</Fact>}
         {!external && t.options.finalists > 0 && t.format !== "afval" && t.format !== "strikes" && <Fact icon="kroon">Finale met {t.options.finalists}</Fact>}
         {!external && <Fact icon="spelers" label="Spelers">{joined.length}{t.max_players && ` / ${t.max_players}`}</Fact>}
@@ -78,7 +84,8 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
           {mine.map((e) => {
             const place = table.find((s) => s.entryId === e.id);
             const match = views.find((m) => m.players.length > 1 && m.players.some((p) => p.id === e.id));
-            const free = views.some((m) => m.players.length === 1 && m.players[0].id === e.id); // vrije ronde
+            const line = queue.findIndex((q) => q.id === e.id);
+            const pause = views.some((m) => m.players.length === 1 && m.players[0].id === e.id); // vrije ronde
             return (
               <section key={e.id} className="space-y-3">
                 <h2 className="flex items-center gap-3 text-3xl"><Icon name="speler" className="size-8 text-vlam" /><span className="min-w-0 [overflow-wrap:anywhere]">{e.name}</span></h2>
@@ -94,9 +101,9 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
                 {started && place && (place.played > 0 || !scoring) && (
                   <p className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xl font-bold">
                     {(place.played > 0 || t.status === "afgelopen") && <Fact icon={place.position === 1 ? "kroon" : "beker"}>Plek {place.position}</Fact>}
-                    {t.status === "bezig" && !match && !scoring && (free
+                    {t.status === "bezig" && !match && !scoring && (line >= 0 ? <span className="text-goud"><Fact icon="klok">In de rij, plek {line + 1}</Fact></span> : pause
                       ? <span className="text-goud"><Fact icon="ok">{rounds.length ? "Vrije ronde, je bent door" : "Vrije ronde"}</Fact></span>
-                      : <span className="text-as">{place.out || rounds.length ? "Je bent uitgespeeld" : "Wacht op de volgende ronde"}</span>)}
+                      : <span className="text-as">{place.out || rounds.length || free ? "Je bent uitgespeeld" : "Wacht op de volgende ronde"}</span>)}
                   </p>
                 )}
               </section>
@@ -104,10 +111,11 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
           })}
           {!started && !mine.length && (t.signup_open ? <SignupForm tournament={t.id} full={full} me={{ name: me.name, ifpa: me.ifpa, mp: me.mp }} />
             : !external && <p className="flex items-center gap-3 text-xl font-bold"><Icon name="slot" />Inschrijving gesloten</p>)}
-          {t.status === "bezig" && round > 0 && (
+          {t.status === "bezig" && round > 0 && (!free || time > 0 || views.length > 0) && (
             <>
-              <h2 className="pt-2 text-3xl">{roundTitle(play.matches, round)}</h2>
+              <h2 className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-2 text-3xl">{free ? "Nu bezig" : roundTitle(play.matches, round)}{free && <Timer left={time} className="text-2xl" />}</h2>
               {views.filter((m) => !mine.some((e) => m.players.some((p) => p.id === e.id))).map((m) => <MatchCard key={m.id} match={m} locked />)}
+              <Queue rows={queue} mine={mine.map((e) => e.id)} />
             </>
           )}
         </aside>
@@ -132,6 +140,7 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
             <section>
               <h2 className="mb-4 text-4xl">{t.status === "afgelopen" ? "Eindstand" : "Stand"}</h2>
               <Standings rows={table} format={t.format} strikes={t.strikes} links={links} mine={mine.map((e) => e.id)} />
+              {free && <div className="mt-6"><Results matches={matchViews(play, round, true)} /></div>}
             </section>
           )}
           {lists.length > 0 && (

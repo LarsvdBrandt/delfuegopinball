@@ -404,6 +404,7 @@ export type Database = {
       matches: {
         Row: {
           done: boolean
+          finished_at: string | null
           id: string
           machine_id: string | null
           phase: string
@@ -415,6 +416,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           done?: boolean
+          finished_at?: string | null
           id?: string
           machine_id?: string | null
           phase?: string
@@ -425,6 +427,7 @@ export type Database = {
         }
         Update: {
           done?: boolean
+          finished_at?: string | null
           id?: string
           machine_id?: string | null
           phase?: string
@@ -777,6 +780,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string
+          ends_at: string | null
           fee: string
           finished_at: string | null
           format: string
@@ -806,6 +810,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string
+          ends_at?: string | null
           fee?: string
           finished_at?: string | null
           format: string
@@ -834,6 +839,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string
+          ends_at?: string | null
           fee?: string
           finished_at?: string | null
           format?: string
@@ -1044,6 +1050,15 @@ export type Database = {
         Returns: undefined
       }
       forget_player: { Args: { p_player: string }; Returns: undefined }
+      frenzy_add: {
+        Args: {
+          p_ends?: string
+          p_last: number
+          p_matches: Json
+          p_tournament: string
+        }
+        Returns: undefined
+      }
       hit: {
         Args: { p_key: string; p_max: number; p_seconds: number }
         Returns: boolean

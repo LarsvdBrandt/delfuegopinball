@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  activeEntries, clubPoints, type Config, DEFAULTS, type Entry, finaleDone, finalists, groupSizes, type Match, nextFinale, nextRound,
+  activeEntries, clubPoints, type Config, DEFAULTS, type Entry, finaleDone, finalists, frenzyQueue, groupSizes, type Match, nextFinale, nextFrenzy, nextRound,
   type Options, placePoints, placeStrikes, POINTS, qualifying, readOptions, standings,
 } from "./engine";
 
@@ -211,5 +211,66 @@ describe("standings", () => {
   it("geeft clubpunten voor meedoen plus iedere speler onder je", () => {
     const table = standings(config({ format: "highscore" }), players(3), [], [{ entryId: "p0", machineId: "a", score: 1 }]);
     expect(clubPoints(table).map((c) => c.points)).toEqual([3, 1, 1]);
+  });
+});
+
+describe("flip frenzy", () => {
+  /** Speelt een avond na: potjes duren wisselend lang en na elk potje wordt er bijgeloot. */
+  function evening(n: number, machines: number, minutes: number, seed: number) {
+    const rng = rngFrom(seed), cfg = config({ format: "frenzy", groupSize: 2, machineIds: Array.from({ length: machines }, (_, i) => `k${i}`) });
+    const entries = players(n).map((e) => ({ ...e, joined: "0000" })), matches: Match[] = [], ends = new Map<string, number>();
+    const stamp = (t: number) => String(Math.round(t * 1000)).padStart(9, "0");
+    const draw = (now: number) => { for (const m of nextFrenzy(cfg, entries, matches, rng)) {
+      const id = `m${matches.length}`;
+      matches.push({ id, round: 1, phase: "voorronde", position: matches.length + 1, machineId: m.machine, done: false, finished: null, players: m.entries.map((entryId, seat) => ({ entryId, seat, place: null })) });
+      ends.set(id, now + 5 + rng() * 10);
+    } };
+    let now = 0;
+    draw(0);
+    for (;;) {
+      const open = matches.filter((m) => !m.done);
+      const busy = open.flatMap((m) => m.players.map((p) => p.entryId)), on = open.map((m) => m.machineId);
+      expect(new Set(busy).size).toBe(busy.length); // niemand speelt twee potjes tegelijk
+      expect(new Set(on).size).toBe(on.length); // geen kast is dubbel bezet
+      if (!open.length) break;
+      const m = open.sort((a, b) => ends.get(a.id)! - ends.get(b.id)!)[0];
+      now = ends.get(m.id)!;
+      m.done = true; m.finished = stamp(now);
+      const first = rng() < 0.5 ? 0 : 1;
+      m.players.forEach((p, i) => { p.place = i === first ? 1 : 2; });
+      if (now < minutes) draw(now);
+    }
+    return { cfg, entries, matches };
+  }
+  it("houdt iedereen ongeveer even vaak aan het spelen", () => {
+    for (const [n, k] of [[8, 3], [9, 4], [20, 8], [21, 30], [40, 12]]) for (let seed = 1; seed <= 4; seed++) {
+      const { entries, matches } = evening(n, k, 180, seed);
+      const count = entries.map((e) => matches.filter((m) => m.players.some((p) => p.entryId === e.id)).length);
+      expect(Math.max(...count) - Math.min(...count), `${n} spelers, ${k} kasten: ${count}`).toBeLessThanOrEqual(5);
+      expect(Math.min(...count)).toBeGreaterThan(3);
+    }
+  });
+  it("laat niemand twee keer achter elkaar tegen dezelfde spelen", () => {
+    const { entries, matches } = evening(20, 8, 180, 7);
+    for (const e of entries) {
+      const rivals = matches.filter((m) => m.players.some((p) => p.entryId === e.id)).map((m) => m.players.find((p) => p.entryId !== e.id)!.entryId);
+      rivals.slice(1).forEach((r, i) => expect(r).not.toBe(rivals[i]));
+    }
+  });
+  it("speelt met zijn tweeen gewoon door", () => {
+    expect(evening(2, 3, 60, 1).matches.length).toBeGreaterThan(3);
+  });
+  it("rekent op saldo, daarna op gewonnen potjes", () => {
+    const { cfg, entries, matches } = evening(9, 4, 120, 3);
+    const table = standings(cfg, entries, matches, []);
+    expect(table.reduce((s, r) => s + r.points, 0)).toBe(0);
+    for (const r of table) expect(r.points).toBe(2 * r.wins - r.played);
+    table.slice(1).forEach((r, i) => expect(r.points < table[i].points || (r.points === table[i].points && r.wins <= table[i].wins)).toBe(true));
+  });
+  it("zet wie later binnenkomt achteraan en wie stopt uit de rij", () => {
+    const at = (id: string, joined: string, status: Entry["status"] = "aangemeld"): Entry => ({ id, name: id, status, droppedRound: null, joined });
+    const m = (position: number, a: string, b: string, finished: string | null): Match => ({ id: String(position), round: 1, phase: "voorronde", position, machineId: "a", done: Boolean(finished), finished, players: [{ entryId: a, seat: 1, place: finished ? 1 : null }, { entryId: b, seat: 2, place: finished ? 2 : null }] });
+    const list = [at("a", "10"), at("b", "10"), at("c", "10"), at("laat", "25"), at("weg", "10", "gestopt"), at("d", "10"), at("e", "10")];
+    expect(frenzyQueue(list, [m(1, "a", "b", "20"), m(2, "d", "e", null)])).toEqual(["c", "a", "b", "laat"]);
   });
 });

@@ -8,6 +8,7 @@ const COLUMNS: Record<Format, [string, Cell, string, Cell]> = {
   strikes: ["Strikes", (r) => r.points, "Gewonnen", (r) => r.wins],
   highscore: ["Punten", (r) => number(r.points), "Kasten", (r) => r.played],
   pingolf: ["Slagen", (r) => r.points, "Holes", (r) => r.played],
+  frenzy: ["Saldo", (r) => (r.points > 0 ? `+${r.points}` : r.points), "Gewonnen", (r) => `${r.wins} van ${r.played}`],
   afval: ["Gewonnen", (r) => r.wins, "Gespeeld", (r) => r.played],
 };
 

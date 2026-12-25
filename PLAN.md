@@ -18,6 +18,7 @@ Volgorde is door de opdrachtgever bepaald: echte toernooien op de echte kasten e
 - [x] Aanmelden: telefoon onthoudt wie je bent, afmelden kan, jouw potje bovenaan
 - [x] Delen en in agenda zetten
 - [x] Meer spelvormen en een finale na de voorronde
+- [x] Flip Frenzy: doorspelen op tijd, met rij, aftelklok en meteen een nieuw potje
 - [x] Echte kasten: pagina per kast met records, score insturen via QR op de kast, host keurt goed
 - [x] Spelersprofielen met uitslagen en records
 - [x] Clubs, zodat andere clubs ook kunnen meedoen

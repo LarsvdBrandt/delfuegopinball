@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { createTournament, updateTournament } from "@/app/actions/admin";
 import { type Format, isSolo, type Options, POINTS, SCORING, STRIKES } from "@/lib/engine";
-import { FORMATS } from "@/lib/format";
+import { duration, FORMATS } from "@/lib/format";
 import type { Pick } from "@/lib/pick";
 import { Backglass } from "../Backglass";
 import { Icon } from "../Icon";
@@ -116,6 +116,13 @@ export function TournamentForm({ values, machines, locked = false }: { values: F
             <input name="rounds_planned" type="number" min={1} max={30} className="veld mt-1" defaultValue={values.rounds_planned} required />
           </label>
         )}
+        {format === "frenzy" && (
+          <label className="font-bold">Speeltijd
+            <select name="minutes" className="veld mt-1" defaultValue={o.minutes} disabled={locked}>
+              {[30, 60, 90, 120, 150, 180, 240, 300].map((n) => <option key={n} value={n}>{duration(n)}</option>)}
+            </select>
+          </label>
+        )}
         {format === "strikes" && (
           <label className="font-bold">Eruit bij hoeveel strikes?
             <input name="strikes" type="number" min={1} max={12} className="veld mt-1" defaultValue={values.strikes} disabled={locked} required />
@@ -138,7 +145,7 @@ export function TournamentForm({ values, machines, locked = false }: { values: F
         )}
       </div>
 
-      {format !== "afval" && format !== "pingolf" && (
+      {format !== "afval" && format !== "pingolf" && format !== "frenzy" && (
         <details className="group">
           <summary className="flex w-fit items-center gap-2 font-bold text-goud marker:content-none"><Icon name="regel" />Puntentelling</summary>
           <fieldset disabled={locked} className="mt-4 grid gap-5 sm:grid-cols-2">

@@ -3,14 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Claim, MyMatch, MyScore } from "@/components/Mine";
 import { addScoreByKey, saveMatchByKey } from "@/app/actions/public";
-import { Icon } from "@/components/Icon";
+import { Fact, Icon } from "@/components/Icon";
 import { Live } from "@/components/Live";
 import { MatchPicker } from "@/components/MatchPicker";
 import { ScoreForm } from "@/components/ScoreForm";
+import { Timer } from "@/components/Timer";
 import { getPlay, getTournament } from "@/lib/data";
 import { isSolo } from "@/lib/engine";
 import { readMe } from "@/lib/me";
-import { lastRound, matchViews, roundTitle } from "@/lib/view";
+import { inFrenzy, lastRound, matchViews, roundTitle, secondsLeft, waiting } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Uitslag invullen", robots: { index: false }, referrer: "no-referrer" };
@@ -25,6 +26,8 @@ export default async function Scoring({ params }: PageProps<"/scoor/[key]">) {
   const mine = play.entries.filter((e) => me.entries.includes(e.id) && e.status === "aangemeld");
   const players = play.entries.filter((e) => e.status === "aangemeld").map((e) => ({ id: e.id, name: e.name })).sort((a, b) => a.name.localeCompare(b.name));
   const machines = play.machines.filter((m) => play.config.machineIds.includes(m.id)).map((m) => ({ id: m.id, name: m.name }));
+  const free = inFrenzy(play), time = free ? secondsLeft(t) : 0;
+  const queue = time ? waiting(play) : [];
   const golf = t.format === "pingolf";
   return (
     <div className="mx-auto max-w-xl px-4 pt-14">
@@ -46,9 +49,10 @@ export default async function Scoring({ params }: PageProps<"/scoor/[key]">) {
         <div className="space-y-8">
           {!mine.length && <Claim scoreKey={key} players={players} />}
           <section>
-            <h2 className="mb-4 text-3xl">{roundTitle(play.matches, round)}</h2>
+            <h2 className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-3xl">{free ? "Nu bezig" : roundTitle(play.matches, round)}{free && <Timer left={time} className="text-2xl" />}</h2>
             <div className="space-y-4">
-              {mine.map((e) => { const m = views.find((v) => v.players.length > 1 && v.players.some((p) => p.id === e.id)); return m && <MyMatch key={e.id} entry={e.id} match={m} />; })}
+              {mine.map((e) => { const m = views.find((v) => v.players.length > 1 && v.players.some((p) => p.id === e.id)); const line = queue.findIndex((q) => q.id === e.id);
+                return m ? <MyMatch key={e.id} entry={e.id} match={m} /> : line >= 0 && <p key={e.id} className="plaat p-5 text-xl font-bold text-goud"><Fact icon="klok">{e.name}, plek {line + 1} in de rij</Fact></p>; })}
               <MatchPicker matches={views.filter((v) => !v.players.some((p) => mine.some((e) => e.id === p.id)))} save={saveMatchByKey.bind(null, key)} />
             </div>
           </section>

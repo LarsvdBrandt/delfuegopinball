@@ -9,13 +9,15 @@ import { Icon } from "@/components/Icon";
 import { Live } from "@/components/Live";
 import { MatchCard } from "@/components/MatchCard";
 import { Qr } from "@/components/Qr";
+import { Queue } from "@/components/Queue";
 import { Standings } from "@/components/Standings";
+import { Timer } from "@/components/Timer";
 import { getPlay, getTournament, matchplayStandings, mayPreview } from "@/lib/data";
 import { isSolo, type Standing } from "@/lib/engine";
 import { matchplayUrl } from "@/lib/matchplay";
 import { siteUrl } from "@/lib/site";
 import { number } from "@/lib/format";
-import { boards, bracket, lastRound, matchViews, ranking, roundTitle } from "@/lib/view";
+import { boards, bracket, inFrenzy, lastRound, matchViews, ranking, roundTitle, secondsLeft, waiting } from "@/lib/view";
 import logo from "@/public/brand/logo-klein.webp";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +41,8 @@ export default async function Tv({ params, searchParams }: PageProps<"/toernooie
   const size = Math.ceil(table.length / cols);
   const onlyBracket = t.format === "afval" && rounds.length > 0 && t.status !== "afgelopen"; // het schema zegt dan alles
   const first = table.filter((s) => s.position === 1).map((s) => s.name);
-  const lines = [t.name, t.status === "afgelopen" && first.length ? `${first.length > 1 ? "WINNAARS" : "WINNAAR"}: ${first.slice(0, 4).join(" & ")}` : round ? roundTitle(play.matches, round).toUpperCase() : "WELKOM", ...(table[0] && round > 1 ? [`OP KOP: ${table[0].name}`] : [])];
+  const free = inFrenzy(play), time = free && t.status === "bezig" ? secondsLeft(t) : 0;
+  const lines = [t.name, t.status === "afgelopen" && first.length ? `${first.length > 1 ? "WINNAARS" : "WINNAAR"}: ${first.slice(0, 4).join(" & ")}` : round ? (free ? "FLIP FRENZY" : roundTitle(play.matches, round).toUpperCase()) : "WELKOM", ...(table[0] && (round > 1 || (free && table[0].points > 0)) ? [`OP KOP: ${table[0].name}`] : [])];
   const link = external ? matchplayUrl(t.matchplay_id!) : `${site}/toernooien/${t.slug}`;
 
   return (
@@ -75,9 +78,13 @@ export default async function Tv({ params, searchParams }: PageProps<"/toernooie
             </section>
           )}
           {t.status === "bezig" && round > 0 && !rounds.length && (
-            <section className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] items-start gap-4">
-              {matchViews(play, round).sort((a, b) => Number(a.done) - Number(b.done)).map((m) => <MatchCard key={m.id} match={m} locked />)}
-            </section>
+            <div className="space-y-6">
+              {free && <Timer left={time} className="text-7xl" />}
+              <section className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] items-start gap-4">
+                {matchViews(play, round).sort((a, b) => Number(a.done) - Number(b.done)).map((m) => <MatchCard key={m.id} match={m} locked />)}
+              </section>
+              {time > 0 && <Queue rows={waiting(play)} big />}
+            </div>
           )}
         </div>
       </Fit>

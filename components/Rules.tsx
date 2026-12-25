@@ -2,9 +2,9 @@ import type { Format } from "@/lib/engine";
 import { FORMATS } from "@/lib/format";
 import { Icon, type IconName } from "./Icon";
 
-export const FORMAT_ICON: Record<Format, IconName> = { matchplay: "schud", strikes: "vuur", highscore: "doel", pingolf: "golf", afval: "schema" };
+export const FORMAT_ICON: Record<Format, IconName> = { matchplay: "schud", strikes: "vuur", highscore: "doel", pingolf: "golf", afval: "schema", frenzy: "opnieuw" };
 const RESULT: Record<Format, (string | "ok" | "kruis")[]> = {
-  matchplay: ["7", "5", "3", "1"], strikes: ["ok", "ok", "kruis", "kruis"], highscore: ["100", "90", "85", "84"], pingolf: ["1", "2", "3", "4"], afval: ["ok", "kruis"],
+  matchplay: ["7", "5", "3", "1"], strikes: ["ok", "ok", "kruis", "kruis"], highscore: ["100", "90", "85", "84"], pingolf: ["1", "2", "3", "4"], afval: ["ok", "kruis"], frenzy: ["ok", "kruis"],
 };
 const SHOWN: Format[] = ["matchplay", "strikes", "highscore"];
 

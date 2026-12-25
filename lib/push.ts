@@ -1,10 +1,11 @@
 import "server-only";
 import { generateVAPIDKeys, sendNotification } from "web-push";
 import { getPlay, type Tournament } from "./data";
+import type { MatchView } from "@/components/MatchCard";
 import { db, must } from "./db";
 import { UserError } from "./errors";
 import { readSecret, saveSecret } from "./secrets";
-import { lastRound, matchViews, roundTitle } from "./view";
+import { inFrenzy, lastRound, matchViews, roundTitle } from "./view";
 
 // Meldingen gaan rechtstreeks naar de dienst van de browser (Google, Mozilla, Apple of Microsoft). Gratis en zonder account.
 
@@ -56,17 +57,18 @@ export async function notify(notes: Map<string, Note>) {
 const page = (t: Tournament) => ({ tag: `toernooi-${t.id}`, url: `/toernooien/${t.slug}` });
 const and = new Intl.ListFormat("nl");
 
-/** De ronde is geloot: iedereen hoort op welke kast en tegen wie. Met `only` alleen dat ene potje. */
-export async function announceRound(t: Tournament, only?: string) {
+/** De ronde is geloot: iedereen hoort op welke kast en tegen wie. Met `only` alleen de potjes die erbij horen. */
+export async function announceRound(t: Tournament, only?: (m: MatchView) => boolean) {
   const play = await getPlay(t), round = lastRound(play.matches);
   if (!round) return;
   const title = roundTitle(play.matches, round);
+  const free = inFrenzy(play);
   const notes = new Map<string, Note>();
   const finale = play.matches.some((m) => m.phase === "finale");
   if (!only) for (const m of matchViews(play, round)) if (m.players.length === 1)
     notes.set(m.players[0].id, { ...page(t), title: finale ? "Vrije ronde, je bent door" : "Vrije ronde", body: `${title}. Je speelt de volgende ronde weer.` });
-  for (const m of matchViews(play, round)) if (!m.done && m.players.length > 1 && (!only || m.id === only)) for (const p of m.players) {
-    notes.set(p.id, { ...page(t), title: m.machine ? `Speel op ${m.machine}` : "Je moet spelen", body: `${title}, tegen ${and.format(m.players.filter((o) => o.id !== p.id).map((o) => o.name))}` });
+  for (const m of matchViews(play, round)) if (!m.done && m.players.length > 1 && (!only || only(m))) for (const p of m.players) {
+    notes.set(p.id, { ...page(t), title: m.machine ? `Speel op ${m.machine}` : "Je moet spelen", body: `${free ? "Tegen" : `${title}, tegen`} ${and.format(m.players.filter((o) => o.id !== p.id).map((o) => o.name))}` });
   }
   await notify(notes);
 }
