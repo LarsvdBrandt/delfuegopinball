@@ -47,7 +47,7 @@ export const layout: Layout = {
     // Blaasbalg: lange baan links met spinner
     ...line([[74, 450], [74, 268]]),
     // Baan naar de Oven, met het dak erboven
-    ...line([oven(8, -23), oven(196, -23)]), ...line([[74, 268], [150, 300], oven(150, 23), oven(8, 23)]),
+    ...line([oven(-12, -37), oven(18, -24), oven(196, -23)]), ...line([[74, 268], [150, 300], oven(150, 23), oven(18, 24), oven(-12, 37)]),
     slab("blok-1", 24), slab("blok-2", 70), slab("blok-3", 116),
     // Aambeeld
     ...line([[270, 432], [270, 398], [295, 380], [320, 398], [320, 432]]),

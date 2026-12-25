@@ -43,6 +43,7 @@ export class VuurtorenRules implements Rules {
 
   newGame() {
     this.ships = 0;
+    this.wind = 0;
     this.fleet.fill(false);
     this.sos.fill(false);
     this.goals = { storm: false, kolk: false, licht: false, sos: false };
@@ -53,7 +54,7 @@ export class VuurtorenRules implements Rules {
 
   newBall() {
     const { g } = this;
-    this.wind = 0;
+    if (this.force < 12) this.wind = Math.min(9, this.wind); // de storm blijft hangen tussen twee ballen
     this.lanes.fill(false);
     this.bonusX = 1;
     this.multi = "";
@@ -93,10 +94,10 @@ export class VuurtorenRules implements Rules {
         else this.lanes.unshift(this.lanes.pop()!);
         return 0;
       case "bumper":
-        this.blow(0.6);
+        this.blow(0.8);
         return 20_000 + 5_000 * this.force;
       case "spin":
-        this.blow(0.14);
+        this.blow(0.17);
         return 10_000;
       case "sling": return 1_500;
       case "target": return id.startsWith("sos") ? this.help(id.slice(4)) : this.light();

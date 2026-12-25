@@ -3,7 +3,7 @@ import type { Machine } from "../../engine";
 import type { Ball, Rules, What } from "../../types";
 
 const LETTERS = ["i", "j", "z", "e", "r"], BLOKKEN = ["blok-1", "blok-2", "blok-3"];
-const SPIN = [200, 400, 1_000, 2_000, 3_000], KEER = [1, 2, 3, 5];
+const SPIN = [200, 400, 800, 1_200, 1_600], KEER = [1, 2, 3, 5];
 const nl = (n: number) => n.toLocaleString("nl-NL");
 
 export class SmederijRules implements Rules {
@@ -96,7 +96,7 @@ export class SmederijRules implements Rules {
     this.bars++;
     this.back.ijzer = 0.9;
     this.at = 0;
-    const worth = Math.min(5, this.bars) * 10_000 * (this.hot ? 3 : 1) * this.times;
+    const worth = Math.min(5, this.bars) * 5_000 * (this.hot ? 3 : 1) * this.times;
     g.add(worth);
     g.cue("letters");
     g.show("IJZER", nl(worth), true);

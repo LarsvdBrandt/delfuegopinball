@@ -68,17 +68,17 @@ export const layout: Layout = {
     // ---- Lichtkamer (verhoogd) ----
     ...line([[96, 330], [96, 190]], "wall", { layer: 1 }), ...arc(150, 190, 54, 52, 180, 270, "wall", { layer: 1 }),
     ...line([[150, 138], [336, 138], [336, 296]], "wall", { layer: 1 }),
-    ...bank(["licht-l", "licht-i", "licht-c", "licht-h", "licht-t"], [124, 156], [314, 156], false, 5, { layer: 1 }),
-    ...line([[142, 322], [142, 300], [206, 336]], "wall", { layer: 1 }),
-    seg(96, 280, 142, 300, "gate", { layer: 1, pass: [0.4, -0.92] }),
-    ...line([[336, 296], [322, 306]], "wall", { layer: 1 }),
+    ...bank(["licht-l", "licht-i", "licht-c", "licht-h", "licht-t"], [124, 156], [314, 156], true, 5, { layer: 1 }),
+    ...line([[142, 322], [142, 296], [211, 313]], "wall", { layer: 1 }),
+    seg(96, 278, 142, 296, "gate", { layer: 1, pass: [0.4, -0.92] }),
+    ...line([[336, 296], [336, 362]], "wall", { layer: 1 }),
   ],
   bumpers: [{ id: "b1", x: 408, y: 250, r: 25 }, { id: "b2", x: 484, y: 240, r: 25 }, { id: "b3", x: 446, y: 314, r: 25 }],
   flippers: [
     { x: 240, y: 975, side: 1, length: 74, button: 0 },
     { x: 428, y: 975, side: -1, length: 74, button: 1 },
     { x: 598, y: 562, side: -1, length: 60, button: 1, rest: 0.72, up: -0.3 },
-    { x: 314, y: 316, side: -1, length: 48, button: 1, layer: 1, rest: 0.5, up: -0.45 },
+    { x: 221, y: 328, side: 1, length: 45, button: 0, layer: 1, rest: 0.27, up: -0.75 },
   ],
   spinners: [{ id: "molen", ax: 594, ay: 338, bx: R, by: 338 }],
   sensors: [
@@ -93,7 +93,7 @@ export const layout: Layout = {
     { id: "draaikolk", x: KOLK.x, y: KOLK.y, r: 15, max: 900, eject: [60, 330], spread: 0.15 },
     { id: "haven", x: 375, y: 430, r: 17, max: 2400, eject: [-60, 330], spread: 0.1 },
     // De bal valt van de lichtkamer terug op het speelveld
-    { id: "val", x: 238, y: 352, r: 34, max: 9999, layer: 1, eject: [60, 60], spread: 0.2, out: [238, 316], outLayer: 0 },
+    { id: "val", x: 300, y: 360, r: 34, max: 9999, layer: 1, eject: [60, 60], spread: 0.2, out: [298, 328], outLayer: 0 },
   ],
   fields: [{ id: "kolk", x: KOLK.x, y: KOLK.y, r: KOLK.r + 4, pull: 9000, swirl: 4200 }],
   ramps: [
@@ -112,6 +112,6 @@ export const layout: Layout = {
     { shot: "draaikolk", flipper: 0, at: 40 }, { shot: "haven", flipper: 0, at: 48 }, { shot: "golfbreker", flipper: 0, at: 62 }, { shot: "zeegat", flipper: 0, at: 70 },
     { shot: "haven", flipper: 1, at: 37 }, { shot: "draaikolk", flipper: 1, at: 51 }, { shot: "wenteltrap", flipper: 1, at: 65 }, { shot: "vaargeul", flipper: 1, at: 70 }, { shot: "sos", flipper: 1, at: 73 },
     { shot: "golfbreker", flipper: 2, at: 44 }, { shot: "haven", flipper: 2, at: 57 }, { shot: "zeegat", flipper: 2, at: 29 },
-    { shot: "licht", flipper: 3, at: 22 }, { shot: "licht", flipper: 3, at: 32 }, { shot: "licht", flipper: 3, at: 42 },
+    { shot: "licht", flipper: 3, at: 6 }, { shot: "licht", flipper: 3, at: 10 }, { shot: "licht", flipper: 3, at: 16 }, { shot: "licht", flipper: 3, at: 26 }, { shot: "licht", flipper: 3, at: 38 },
   ],
 };

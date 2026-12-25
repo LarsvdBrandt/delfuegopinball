@@ -199,16 +199,16 @@ function deckShape(ctx: Ctx, dx = 0, dy = 0) {
   ctx.beginPath();
   ctx.moveTo(88 + dx, 336 + dy); ctx.lineTo(88 + dx, 190 + dy);
   ctx.ellipse(150 + dx, 190 + dy, 62, 60, 0, Math.PI, Math.PI * 1.5);
-  ctx.lineTo(344 + dx, 130 + dy); ctx.lineTo(344 + dx, 300 + dy);
-  ctx.bezierCurveTo(330 + dx, 330 + dy, 300 + dx, 340 + dy, 288 + dx, 356 + dy);
-  ctx.arc(238 + dx, 352 + dy, 47, 0.1, Math.PI * 0.94);
-  ctx.bezierCurveTo(186 + dx, 344 + dy, 168 + dx, 336 + dy, 148 + dx, 336 + dy);
+  ctx.lineTo(344 + dx, 130 + dy); ctx.lineTo(344 + dx, 358 + dy);
+  ctx.arc(298 + dx, 358 + dy, 46, 0, Math.PI * 0.8);
+  ctx.bezierCurveTo(238 + dx, 372 + dy, 214 + dx, 352 + dy, 196 + dx, 346 + dy);
+  ctx.lineTo(148 + dx, 336 + dy);
   ctx.closePath();
 }
 
 function upper(ctx: Ctx) {
   const lift = DECK * LIFT;
-  for (const [x, y] of [[96, 326], [336, 292], [286, 366]]) { // poten
+  for (const [x, y] of [[96, 326], [336, 380], [252, 380]]) { // poten
     ctx.strokeStyle = "#2a1c10"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + lift); ctx.stroke();
     ctx.strokeStyle = "#d9a441"; ctx.lineWidth = 4; ctx.stroke();
   }
@@ -216,8 +216,8 @@ function upper(ctx: Ctx) {
   deckShape(ctx); ctx.fillStyle = "#24100b"; ctx.fill();
   ctx.save(); deckShape(ctx); ctx.clip();
   // Lichtstralen vanaf de flipper naar de doelen
-  const ox = 262, oy = 372;
-  for (let i = 0; i < 15; i++) {
+  const ox = 222, oy = 372;
+  for (let i = 0; i < 21; i++) {
     const a = -Math.PI * 0.985 + i * 0.145, p = (d: number) => [ox + Math.cos(a + d) * 420, oy + Math.sin(a + d) * 420] as const;
     ctx.fillStyle = i % 2 ? C.goud : ROOD; poly(ctx, [[ox, oy], p(0), p(0.146)]); ctx.fill();
   }

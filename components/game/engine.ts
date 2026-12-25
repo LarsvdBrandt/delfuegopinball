@@ -524,6 +524,9 @@ export class Machine {
       b.vx += (nx / d) * (kick - out);
       b.vy += (ny / d) * (kick - out);
     }
+    const aside = (this.rng() - 0.5) * 60; // nooit twee keer precies hetzelfde, anders kan een bal eeuwig op en neer gaan
+    b.vx -= (ny / d) * aside;
+    b.vy += (nx / d) * aside;
     this.contact("bumper", c.id, b, 1, force);
   }
 

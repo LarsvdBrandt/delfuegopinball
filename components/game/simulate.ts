@@ -14,12 +14,14 @@ export type Report = {
   hits: Record<string, number>; shows: Record<string, number>;
   /** Hoogste aantal punten per seconde, gemeten over een halve minuut. */
   peak: number;
+  /** Langste regel onder de score. */
+  longest: string;
 };
 
 /** Laat de automatische speler een heel potje spelen en controleert elk beeld of de ballen binnen de kast blijven. */
 export function simulate(table: Table, seed: number, skill = 0.6, limit = 1500): Report {
   const g = new Machine(table, rngFrom(seed)), { w } = table.layout;
-  const r: Report = { score: 0, seconds: 0, over: false, escaped: "", stuck: [], hits: {}, shows: {}, peak: 0 };
+  const r: Report = { score: 0, seconds: 0, over: false, escaped: "", stuck: [], hits: {}, shows: {}, peak: 0, longest: "" };
   const marks: number[] = [];
   let rescues = 0;
   g.start();
@@ -30,7 +32,8 @@ export function simulate(table: Table, seed: number, skill = 0.6, limit = 1500):
       if (!(b.x > BALL_R && b.x < w - BALL_R && b.y > BALL_R && Number.isFinite(b.vx + b.vy + b.x + b.y))) r.escaped ||= `${b.x},${b.y} na ${r.seconds}s`;
     if (g.rescues > rescues) r.stuck.push(g.balls.map((b) => `${Math.round(b.restX)},${Math.round(b.restY)}${b.ramp >= 0 ? `h${b.ramp}` : ""}`).join(" "));
     rescues = g.rescues;
-    const second = Math.floor(r.seconds);
+    const second = Math.floor(r.seconds), line = g.rules.line();
+    if (line.length > r.longest.length) r.longest = line;
     if (marks.length <= second) {
       marks.push(g.score);
       if (second >= 30) r.peak = Math.max(r.peak, (g.score - marks[second - 30]) / 30);
