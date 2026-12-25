@@ -31,6 +31,8 @@ Volgorde is door de opdrachtgever bepaald: echte toernooien op de echte kasten e
 - [x] Seintje op je telefoon als je moet spelen, ook als de site dicht is
 - [x] Deelplaatje per toernooi, na afloop met de top 3
 - [x] Posters om te printen: een uitnodiging en een vel voor bij de kasten
+- [x] Korte uitleg per spelvorm op de toernooienpagina
+- [x] Tweede keer nagelopen: 8 punten hersteld rond Flip Frenzy, verversen en terugzetten
 - [x] Slechte wifi: nette melding, telefoons en schermen blijven staan
 - [x] Zuinig verversen: telefoons halen de pagina alleen opnieuw als er iets verandert, zodat een volle zaal gratis blijft
 - [x] Elke dag een reservekopie, downloaden in Beheer, terugzetten met een script
