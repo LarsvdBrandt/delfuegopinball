@@ -7,6 +7,7 @@ import { Fact, Icon } from "@/components/Icon";
 import { Live } from "@/components/Live";
 import { MatchCard } from "@/components/MatchCard";
 import { MyMatch, MyScore, Share, Withdraw } from "@/components/Mine";
+import { Notify } from "@/components/Notify";
 import { FORMAT_ICON } from "@/components/Rules";
 import { SignupForm } from "@/components/SignupForm";
 import { Standings } from "@/components/Standings";
@@ -16,6 +17,7 @@ import { isSolo, standings } from "@/lib/engine";
 import { clock, FORMATS, longDate, number } from "@/lib/format";
 import { matchplayUrl } from "@/lib/matchplay";
 import { readMe } from "@/lib/me";
+import { pushKey } from "@/lib/push";
 import { boards, bracket, lastRound, matchViews, roundTitle } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +45,7 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
   const external = Boolean(t.matchplay_id && mp && !play.matches.length && !play.scores.length);
   const machines = play.machines.filter((m) => play.config.machineIds.includes(m.id));
   const mine = play.entries.filter((e) => me.entries.includes(e.id));
+  const key = mine.length && t.status !== "afgelopen" ? await pushKey() : "";
   const links = Object.fromEntries(play.entries.flatMap((e) => (e.slug ? [[e.id, e.slug]] : [])));
   const rounds = bracket(play);
   const solo = isSolo(t.format);
@@ -85,6 +88,7 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
                     <div className="mt-3"><Withdraw entry={e.id} /></div>
                   </div>
                 )}
+                {key && <Notify entry={e.id} pushKey={key} />}
                 {t.status === "bezig" && match && <MyMatch entry={e.id} match={match} />}
                 {scoring && e.status === "aangemeld" && <MyScore entry={{ id: e.id, name: e.name }} strokes={t.format === "pingolf"} machines={machines.map((m) => ({ id: m.id, name: m.name }))} />}
                 {started && place && (place.played > 0 || !scoring) && (

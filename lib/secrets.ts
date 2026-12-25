@@ -7,17 +7,20 @@ import { UserError } from "./errors";
 export type SecretName = "ifpa" | "matchplay" | "pinballmap";
 const key = () => createHash("sha256").update(process.env.APP_SECRET!).digest();
 
-export async function saveSecret(name: SecretName, plain: string) {
+/** Bewaart een sleutel versleuteld. Met `keep` blijft een sleutel die er al staat gewoon staan. */
+export async function saveSecret(name: SecretName | "push", plain: string, keep = false): Promise<boolean> {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key(), iv);
   const body = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
   const value = Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64");
-  must(await db().from("secrets").upsert(
-    { key: name, value, hint: plain.slice(-4), updated_at: new Date().toISOString() },
+  const saved = must(await db().from("secrets").upsert(
+    { key: name, value, hint: name === "push" ? "" : plain.slice(-4), updated_at: new Date().toISOString() },
+    { ignoreDuplicates: keep },
   ).select("key"));
+  return saved.length > 0;
 }
 
-export async function readSecret(name: SecretName): Promise<string | null> {
+export async function readSecret(name: SecretName | "push"): Promise<string | null> {
   const { data } = await db().from("secrets").select("value").eq("key", name).maybeSingle();
   if (!data) return null;
   const raw = Buffer.from(data.value, "base64");

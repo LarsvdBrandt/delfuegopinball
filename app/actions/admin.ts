@@ -2,6 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { authClient, loginEmail, own, requireManager, requireOwner, requireStaff, type Staff } from "@/lib/auth";
 import { getCatalog, getPlay, getTournament, type MachineView, searchCatalog, type Tournament, withInfo } from "@/lib/data";
 import { db, must } from "@/lib/db";
@@ -15,6 +16,7 @@ import { type IfpaPlayer, searchIfpa, testIfpa } from "@/lib/ifpa";
 import { fetchMatchplay, parseMatchplayId, saveResults, syncMatchplay, testMatchplay } from "@/lib/matchplay";
 import { cleanList } from "@/lib/pick";
 import { testPinballmap } from "@/lib/pinballmap";
+import { announceResult, announceRound, announceStart, watchWaitlist } from "@/lib/push";
 import { limit, readSecret, type SecretName, saveSecret } from "@/lib/secrets";
 import { int, multiline, optionalInt, playerName, str, uuid } from "@/lib/validate";
 import type { Json } from "@/lib/database.types";
@@ -189,8 +191,10 @@ export async function changeEntry(entryId: string, action: "verwijder" | "stop" 
       ]);
       if (a.count || b.count) throw new UserError("Deze speler heeft al gespeeld. Kies 'Stopt ermee'.");
       if (entry.tournaments.status === "gepland") {
+        const tell = await watchWaitlist(entry.tournament_id);
         const promoted = must(await db().rpc("withdraw", { p_entry: entry.id }).select()) as unknown as string | null;
         await tidyPlayers([entry.player_id]);
+        after(tell);
         return promoted ? `${promoted} schuift door van de wachtlijst.` : undefined;
       }
       must(await db().from("entries").delete().eq("id", entry.id).select("id"));
@@ -246,6 +250,7 @@ const lastRound = (matches: { round: number }[]) => Math.max(0, ...matches.map((
 async function saveRound(t: Tournament, round: number, phase: "voorronde" | "finale", matches: NewMatch[]) {
   if (!matches.length) throw new UserError("Er zijn minstens 2 spelers nodig.");
   must(await db().rpc("add_round", { p_tournament: t.id, p_round: round, p_phase: phase, p_matches: matches as unknown as Json }).select());
+  after(() => announceRound(t));
 }
 
 async function drawRound(t: Tournament) {
@@ -281,6 +286,7 @@ export async function startNextRound(id: string, onlyPresent = false): Promise<R
     if (activeEntries(play.config, play.entries, []).length < 2) throw new UserError("Er zijn minstens 2 spelers nodig.");
     if (!play.config.machineIds.length) throw new UserError("Kies eerst minstens een kast.");
     must(await db().from("tournaments").update({ status: "bezig", signup_open: false }).eq("id", t.id).eq("status", "gepland").select("id"));
+    after(() => announceStart(t));
   });
 }
 
@@ -317,10 +323,10 @@ export async function redrawRound(id: string): Promise<Result> {
 }
 
 async function matchOf(me: Staff, matchId: string) {
-  const { data } = await db().from("matches").select("id, tournaments!inner(club_id)").eq("id", uuid(matchId)).maybeSingle();
+  const { data } = await db().from("matches").select("id, tournaments!inner(*)").eq("id", uuid(matchId)).maybeSingle();
   if (!data) throw new UserError("Dit potje bestaat niet meer. Ververs de pagina.");
   own(me, data.tournaments.club_id);
-  return { id: data.id, club: data.tournaments.club_id };
+  return { id: data.id, club: data.tournaments.club_id, tournament: data.tournaments as unknown as Tournament };
 }
 
 export async function saveMatch(matchId: string, order: string[]): Promise<Result> {
@@ -338,6 +344,7 @@ export async function setMatchMachine(matchId: string, machineId: string): Promi
       if (data?.club_id !== match.club) throw new UserError("Deze kast staat niet bij deze club.");
     }
     must(await db().from("matches").update({ machine_id: machineId || null }).eq("id", match.id).select("id"));
+    after(() => announceRound(match.tournament, match.id)); // ze moeten naar een andere kast
   });
 }
 
@@ -372,6 +379,7 @@ export async function finishTournament(id: string): Promise<Result> {
     if (play.matches.some((m) => m.phase === "finale") && !finaleDone(play.matches)) throw new UserError("Speel eerst de finale uit.");
     const table = standings(play.config, play.entries, play.matches, play.scores);
     must(await db().rpc("finish_tournament", { p_tournament: t.id, p_result: clubPoints(table) }).select());
+    after(() => announceResult(t));
     return "De eindstand staat online.";
   });
 }

@@ -518,6 +518,39 @@ export type Database = {
         }
         Relationships: []
       }
+      push_subs: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          entry_id: string
+          p256dh: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          entry_id: string
+          p256dh: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          entry_id?: string
+          p256dh?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subs_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rate_hits: {
         Row: {
           at: string

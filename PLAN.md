@@ -25,6 +25,8 @@ Volgorde is door de opdrachtgever bepaald: echte toernooien op de echte kasten e
 - [x] Kast valt uit: storing melden vanaf de kast, host zet hem uit, hij wordt niet meer geloot
 - [x] Hele kastenlijst in een keer plakken
 - [x] Groot scherm past zich aan het aantal spelers aan
+- [x] Seintje op je telefoon als je moet spelen, ook als de site dicht is
+- [x] Deelplaatje per toernooi, na afloop met de top 3
 ## 2. Externe data, elke dag
 - [ ] IFPA: wereldranglijst, Nederland, agenda, spelers (gebouwd, ongetest tot er een sleutel is)
 - [ ] Match Play: toernooien en standen (gebouwd, ongetest tot er een token is)

@@ -2,6 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { findTable } from "@/components/game/tables/catalog";
 import { getTournament } from "@/lib/data";
 import { db, must } from "@/lib/db";
@@ -9,6 +10,7 @@ import { type Format, isSolo } from "@/lib/engine";
 import { attempt, type Result, UserError } from "@/lib/errors";
 import { FAULTS } from "@/lib/format";
 import { readMe, rememberEntry, writeMe } from "@/lib/me";
+import { readSubscription, watchWaitlist } from "@/lib/push";
 import { limit } from "@/lib/secrets";
 import { int, multiline, optionalInt, playerName, str, uuid } from "@/lib/validate";
 
@@ -42,9 +44,30 @@ async function mine(entryId: string) {
 export async function withdraw(entryId: string): Promise<Result> {
   return attempt(async () => {
     const entry = await mine(entryId);
+    const tell = await watchWaitlist(entry.tournaments.id);
     must(await db().rpc("withdraw", { p_entry: entry.id }).select());
+    after(tell);
     await writeMe({ entries: (await readMe()).entries.filter((e) => e !== entry.id) });
     revalidatePath("/", "layout");
+  });
+}
+
+/** Seintje aan: deze telefoon hoort bij deze aanmelding, tot het toernooi klaar is. */
+export async function savePush(entryId: string, subscription: unknown): Promise<Result> {
+  return attempt(async () => {
+    const entry = await mine(entryId);
+    const sub = readSubscription(subscription);
+    await limit("seintje", 200, 600);
+    if (entry.tournaments.status === "afgelopen") throw new UserError("Dit toernooi is al afgelopen.");
+    must(await db().from("push_subs").upsert({ entry_id: entry.id, ...sub }).select("entry_id"));
+  });
+}
+
+export async function dropPush(entryId: string, endpoint: string): Promise<Result> {
+  return attempt(async () => {
+    const entry = await mine(entryId);
+    const { error } = await db().from("push_subs").delete().eq("entry_id", entry.id).eq("endpoint", String(endpoint));
+    if (error) throw new Error(error.message);
   });
 }
 
