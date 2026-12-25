@@ -21,7 +21,7 @@ export default async function Play() {
           <div>
             <h2 className="kop">De hele kast op je pc</h2>
             <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-semibold">
-              <Fact icon="vuur">5 branden</Fact><Fact icon="bal">3 multiballs</Fact><Fact icon="spelers">1 tot 4 spelers</Fact>
+              <Fact icon="vuur">5 branden</Fact><Fact icon="bal">3 multiballs</Fact><Fact icon="spelers">1 tot 4 spelers</Fact><Fact icon="boek">Uitleg zit erbij</Fact>
             </p>
             <Image src={achterglas} alt="Het achterglas van Blus het vuur" sizes="(min-width: 768px) 30rem, 90vw" className="mt-7 w-full max-w-md rounded-xl" />
             <div className="mt-8 flex flex-wrap gap-3">
