@@ -18,7 +18,7 @@ export async function signup(_: Result | null, form: FormData): Promise<Result> 
     const name = playerName(form.get("name"));
     const ifpa = optionalInt(form.get("ifpa"), "je IFPA-nummer", 1, 9_999_999);
     const mp = optionalInt(form.get("mp"), "je Match Play-nummer", 1, 99_999_999);
-    await limit("aanmelden", 12, 600);
+    await limit("aanmelden", 100, 600);
     const [row] = must(await db().rpc("enroll", {
       p_tournament: tournament, p_name: name, p_ifpa: ifpa as number, p_mp: mp as number, p_by_staff: false,
     }));
@@ -50,7 +50,7 @@ export async function withdraw(entryId: string): Promise<Result> {
 /** Je eigen potje invullen vanaf je eigen telefoon, zonder QR-code. */
 export async function saveMyMatch(entryId: string, matchId: string, order: string[]): Promise<Result> {
   return attempt(async () => {
-    await limit("scoor", 240, 600);
+    await limit("scoor", 1000, 600);
     const entry = await mine(entryId);
     const { data: seat } = await db().from("match_players").select("match_id").eq("match_id", uuid(matchId)).eq("entry_id", entry.id).maybeSingle();
     if (!seat || !Array.isArray(order) || !order.length) throw new UserError("Dit is niet jouw potje.");
@@ -61,7 +61,7 @@ export async function saveMyMatch(entryId: string, matchId: string, order: strin
 
 export async function addMyScore(entryId: string, input: { entry: string; machine: string; score: string }): Promise<Result> {
   return attempt(async () => {
-    await limit("scoor", 240, 600);
+    await limit("scoor", 1000, 600);
     const entry = await mine(entryId);
     if (entry.tournaments.status !== "bezig") throw new UserError("Dit toernooi is niet bezig.");
     await insertScore(entry.tournaments, { ...input, entry: entry.id });
@@ -71,7 +71,7 @@ export async function addMyScore(entryId: string, input: { entry: string; machin
 }
 
 async function byKey(key: string) {
-  await limit("scoor", 240, 600);
+  await limit("scoor", 1000, 600);
   const t = typeof key === "string" && key.length >= 10 ? await getTournament({ score_key: key }) : null;
   if (!t) throw new UserError("Deze scorelink werkt niet meer. Scan de QR-code opnieuw.");
   if (t.status !== "bezig") throw new UserError("Dit toernooi is niet bezig.");
@@ -131,7 +131,7 @@ export async function sendRecord(_: Result | null, form: FormData): Promise<Resu
     const score = int(form.get("score"), "de score", 1, 999_999_999_999);
     const { data: machine } = await db().from("machines").select("id, clubs!inner(status)").eq("id", uuid(form.get("machine"))).eq("clubs.status", "actief").maybeSingle();
     if (!machine) throw new UserError("Deze kast staat er niet meer.");
-    await limit("record", 10, 3600);
+    await limit("record", 60, 3600);
     const file = form.get("photo");
     let photo: string | null = null;
     if (file instanceof File && file.size) {
@@ -170,7 +170,7 @@ export async function registerClub(_: Result | null, form: FormData): Promise<Re
 
 export async function startGame(): Promise<string | null> {
   try {
-    await limit("spel", 60, 600);
+    await limit("spel", 200, 600);
     return must(await db().from("game_sessions").insert({}).select("id").single()).id;
   } catch {
     return null; // spelen kan altijd, alleen de ranglijst doet dan niet mee
@@ -182,7 +182,7 @@ export async function submitGameScore(session: string, rawName: string, rawScore
     const name = str(rawName, "je naam", 2, 14).toUpperCase();
     if (!/^[\p{L}\d .'-]+$/u.test(name)) throw new UserError("Gebruik alleen letters en cijfers.");
     const score = int(rawScore, "score", 1, 999_999_999);
-    await limit("highscore", 20, 600);
+    await limit("highscore", 60, 600);
     const now = new Date();
     const [game] = must(await db().from("game_sessions").update({ used_at: now.toISOString() })
       .eq("id", uuid(session)).is("used_at", null).select("started_at"));

@@ -26,10 +26,15 @@ export async function readSecret(name: SecretName): Promise<string | null> {
   return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString("utf8");
 }
 
-/** Remt misbruik per bezoeker. Bewaart alleen een versleutelde afdruk van het IP-adres, maximaal een dag. */
-export async function limit(name: string, max: number, seconds: number, extra = "") {
+/**
+ * Remt misbruik per bezoeker. Bewaart alleen een versleutelde afdruk van het IP-adres, maximaal een dag.
+ * Let op: in de hal zit iedereen op dezelfde wifi en dus achter hetzelfde adres. Reken op een volle zaal.
+ */
+export async function limit(name: string, max: number, seconds: number, extra = ""): Promise<() => Promise<void>> {
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() ?? "onbekend";
   const id = createHmac("sha256", process.env.APP_SECRET!).update(`${ip}|${extra}`).digest("base64url").slice(0, 22);
-  const ok = must(await db().rpc("hit", { p_key: `${name}:${id}`, p_max: max, p_seconds: seconds }));
+  const key = `${name}:${id}`;
+  const ok = must(await db().rpc("hit", { p_key: key, p_max: max, p_seconds: seconds }));
   if (!ok) throw new UserError("Even rustig aan, probeer het over een paar minuten opnieuw.");
+  return async () => { await db().from("rate_hits").delete().eq("key", key); };
 }

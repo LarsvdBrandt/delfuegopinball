@@ -799,7 +799,7 @@ export type Database = {
           },
         ]
       }
-      world: {
+      world_a: {
         Row: {
           ifpa_id: number | null
           key: string
@@ -839,7 +839,7 @@ export type Database = {
         }
         Relationships: []
       }
-      world_next: {
+      world_b: {
         Row: {
           ifpa_id: number | null
           key: string
@@ -891,6 +891,46 @@ export type Database = {
           source: string | null
         }
         ComputedFields: never
+        Relationships: []
+      }
+      world: {
+        Row: {
+          ifpa_id: number | null
+          key: string | null
+          last_on: string | null
+          low: number | null
+          mp_id: number | null
+          name: string | null
+          rank: number | null
+          rating: number | null
+          search: string | null
+          seen: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ifpa_id?: number | null
+          key?: string | null
+          last_on?: string | null
+          low?: number | null
+          mp_id?: number | null
+          name?: string | null
+          rank?: number | null
+          rating?: number | null
+          search?: string | null
+          seen?: string | null
+        }
+        Update: {
+          ifpa_id?: number | null
+          key?: string | null
+          last_on?: string | null
+          low?: number | null
+          mp_id?: number | null
+          name?: string | null
+          rank?: number | null
+          rating?: number | null
+          search?: string | null
+          seen?: string | null
+        }
         Relationships: []
       }
     }
@@ -979,15 +1019,15 @@ export type Database = {
         Args: { p_limit?: number; p_q: string }
         Returns: {
           ifpa_id: number | null
-          key: string
+          key: string | null
           last_on: string | null
-          low: number
+          low: number | null
           mp_id: number | null
-          name: string
-          rank: number
-          rating: number
-          search: string
-          seen: string
+          name: string | null
+          rank: number | null
+          rating: number | null
+          search: string | null
+          seen: string | null
         }[]
         SetofOptions: {
           from: "*"
@@ -1013,6 +1053,7 @@ export type Database = {
       withdraw: { Args: { p_entry: string }; Returns: string }
       world_add: { Args: { p_rows: Json }; Returns: undefined }
       world_begin: { Args: Record<PropertyKey, never>; Returns: undefined }
+      world_spare: { Args: Record<PropertyKey, never>; Returns: string }
       world_swap: { Args: Record<PropertyKey, never>; Returns: number }
     }
     Enums: {

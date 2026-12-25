@@ -207,7 +207,7 @@ export async function playerResults(id: string) {
   })).sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export type WorldRow = Tables<"world">;
+export type WorldRow = Tables<"world_a">; // de view world wijst naar world_a of world_b
 
 export async function worldPage(page: number, size = 50): Promise<{ rows: WorldRow[]; total: number; at: string | null }> {
   const from = (page - 1) * size;
@@ -215,11 +215,11 @@ export async function worldPage(page: number, size = 50): Promise<{ rows: WorldR
     db().from("world").select("*").order("rank").order("key").range(from, from + size - 1),
     db().from("feeds").select("count, ok_at").eq("key", "wereld").maybeSingle(),
   ]);
-  return { rows: must(res), total: feed.data?.count ?? 0, at: feed.data?.ok_at ?? null };
+  return { rows: must(res) as WorldRow[], total: feed.data?.count ?? 0, at: feed.data?.ok_at ?? null };
 }
 
 export async function searchWorld(q: string, limit = 8): Promise<WorldRow[]> {
-  return q.trim().length > 2 ? must(await db().rpc("search_world", { p_q: q.slice(0, 60), p_limit: limit })) : [];
+  return q.trim().length > 2 ? must(await db().rpc("search_world", { p_q: q.slice(0, 60), p_limit: limit })) as WorldRow[] : [];
 }
 
 /** Wereldplek van onze eigen spelers, op speler-id. */
@@ -229,7 +229,7 @@ export async function worldRanks(players: { id: string; mp_id: number | null; if
     mp.length ? db().from("world").select("*").in("mp_id", mp.slice(0, 500)) : { data: [], error: null },
     ifpa.length ? db().from("world").select("*").in("ifpa_id", ifpa.slice(0, 500)) : { data: [], error: null },
   ]);
-  const byMp = new Map(must(a).map((w) => [w.mp_id, w])), byIfpa = new Map(must(b).map((w) => [w.ifpa_id, w]));
+  const byMp = new Map((must(a) as WorldRow[]).map((w) => [w.mp_id, w])), byIfpa = new Map((must(b) as WorldRow[]).map((w) => [w.ifpa_id, w]));
   return new Map(players.flatMap((p) => {
     const w = (p.mp_id && byMp.get(p.mp_id)) || (p.ifpa_id && byIfpa.get(p.ifpa_id));
     return w ? [[p.id, w] as const] : [];

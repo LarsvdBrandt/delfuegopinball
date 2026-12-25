@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   const staff = await getStaff();
   if (!staff) {
     if (q.length < 4) return Response.json([]);
-    try { await limit("zoeken", 150, 600); } catch { return Response.json([]); }
+    try { await limit("zoeken", 1000, 600); } catch { return Response.json([]); }
   }
   const [world, own] = await Promise.all([
     searchWorld(q, staff ? 5 : 4),

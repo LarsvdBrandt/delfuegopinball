@@ -157,18 +157,18 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
         </section>
       )}
 
+      <section>
+        <h2 className="mb-4 text-3xl">Spelers</h2>
+        {t.status === "bezig" && <div className="mb-5 max-w-2xl"><AddPlayer tournament={t.id} /></div>}
+        <PlayerList status={t.status} fee={t.fee !== ""} rows={play.entries.map((e) => ({ id: e.id, name: e.name, status: e.status, ifpaId: e.ifpaId, played: playedIds.has(e.id), here: e.here, paid: e.paid }))} />
+      </section>
+
       {t.status !== "afgelopen" && (
         <section className="grid gap-6 sm:grid-cols-2">
           <ShareCard title="Uitnodigen" icon="spelers" text="Scan en meld je aan" url={url} />
           <ShareCard title="Zelf invullen" icon="telefoon" text="Hang op bij de kasten" url={scoreUrl} />
         </section>
       )}
-
-      <section>
-        <h2 className="mb-4 text-3xl">Spelers</h2>
-        {t.status === "bezig" && <div className="mb-5 max-w-2xl"><AddPlayer tournament={t.id} /></div>}
-        <PlayerList status={t.status} fee={t.fee !== ""} rows={play.entries.map((e) => ({ id: e.id, name: e.name, status: e.status, ifpaId: e.ifpaId, played: playedIds.has(e.id), here: e.here, paid: e.paid }))} />
-      </section>
 
       <section className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <div className="plaat space-y-5 p-6">

@@ -99,10 +99,11 @@ async function loadWorld(): Promise<Outcome> {
   // De plek telt iedereen mee, maar we bewaren alleen spelers met een nummer.
   const id = (v: string) => (/^\d{1,9}$/.test(v) ? v : "");
   let rank = 0;
+  const seen = new Set<unknown>();
   const list = all.sort((a, b) => Number(b[low]) - Number(a[low])).map((r, i) => {
     if (i === 0 || r[low] !== all[i - 1][low]) rank = i + 1;
     return [id(r[mp]) ? `m${r[mp]}` : id(r[ifpa]) ? `i${r[ifpa]}` : "", id(r[mp]), id(r[ifpa]), r[name].trim().slice(0, 80), rank, r[rating], r[low], r[last].trim()];
-  }).filter((r) => r[0]);
+  }).filter((r) => r[0] && !seen.has(r[0]) && seen.add(r[0]));
   const check = ({ error }: { error: { message: string } | null }) => { if (error) throw new Error(error.message); };
   check(await db().rpc("world_begin"));
   await inBatches(list, 4000, 2, async (batch) => check(await db().rpc("world_add", { p_rows: batch as unknown as Json })));

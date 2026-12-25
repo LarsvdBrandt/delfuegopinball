@@ -9,10 +9,11 @@ export async function login(_: Result | null, form: FormData): Promise<Result> {
     const username = String(form.get("username") ?? "").trim().toLowerCase();
     const password = String(form.get("password") ?? "");
     if (!username || !password) throw new UserError("Vul je gebruikersnaam en wachtwoord in.");
-    await limit("login", 10, 600, username);
+    const forget = await limit("login", 10, 600, username);
     const supabase = await authClient();
     const { error } = await supabase.auth.signInWithPassword({ email: loginEmail(username), password });
     if (error) throw new UserError("Deze gebruikersnaam en dit wachtwoord horen niet bij elkaar.");
+    await forget(); // alleen mislukte pogingen tellen
     redirect("/beheer");
   });
 }
