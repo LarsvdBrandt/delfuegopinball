@@ -1172,6 +1172,7 @@ export type Database = {
       }
       slugify: { Args: { p: string }; Returns: string }
       stamp: { Args: { p_tournament: string }; Returns: string }
+      stamp_for: { Args: { p_key: string }; Returns: string }
       undo_round: { Args: { p_tournament: string }; Returns: number }
       withdraw: { Args: { p_entry: string }; Returns: string }
       world_add: { Args: { p_rows: Json }; Returns: undefined }

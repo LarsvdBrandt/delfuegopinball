@@ -19,7 +19,7 @@ import { Standings } from "@/components/Standings";
 import { Timer } from "@/components/Timer";
 import { ActionButton, Copy, Toggle } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
-import { getTournament, showPlay } from "@/lib/data";
+import { openTournament, showPlay } from "@/lib/data";
 import { db, must } from "@/lib/db";
 import { activeEntries, finaleCut, finaleDone, isSolo } from "@/lib/engine";
 import { clock, FORMATS, longDate, shortDate, STATUS, toLocalInput } from "@/lib/format";
@@ -32,9 +32,9 @@ export const maxDuration = 30;
 
 export default async function ManageTournament({ params }: PageProps<"/beheer/toernooi/[id]">) {
   const me = await requireStaff();
-  const t = await getTournament({ id: (await params).id });
+  const { t, stamp } = await openTournament({ id: (await params).id });
   if (!t || (me.role !== "eigenaar" && t.club_id !== me.club_id)) notFound();
-  const [{ play, stamp }, site] = await Promise.all([showPlay(t), siteUrl()]);
+  const [play, site] = await Promise.all([showPlay(t, stamp), siteUrl()]);
   const table = ranking(play);
   const round = lastRound(play.matches);
   const views = matchViews(play, round);

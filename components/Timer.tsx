@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
+import { refresh } from "./refresh";
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -16,7 +17,9 @@ export function Timer({ left, className = "" }: { left: number; className?: stri
   }, [left]);
   useEffect(() => {
     if (!left) return;
-    const end = setTimeout(() => router.refresh(), left * 1000 + 700); // tijd om: de rij verdwijnt
+    let end = setTimeout(async function over() { // tijd om: de rij verdwijnt
+      if (!(await refresh(router))) end = setTimeout(over, 5000);
+    }, left * 1000 + 700);
     return () => clearTimeout(end);
   }, [left, router]);
   const s = Math.max(0, Math.ceil(left - (gone.left === left ? gone.seconds : 0)));

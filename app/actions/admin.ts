@@ -413,8 +413,9 @@ export async function dropMatch(matchId: string): Promise<Result> {
   return staff(async (me) => {
     const { id, tournament } = await matchOf(me, matchId);
     if (tournament.format !== "frenzy") throw new UserError("Dit kan alleen bij Flip Frenzy.");
-    must(await db().from("matches").delete().eq("id", id).eq("done", false).eq("phase", "voorronde").select("id"));
-    after(await refill(tournament.id));
+    const [gone] = must(await db().from("matches").delete().eq("id", id).eq("done", false).eq("phase", "voorronde").select("machine_id, match_players(entry_id)"));
+    // Niet meteen weer dezelfde twee, en liever een andere kast
+    after(await refill(tournament.id, false, gone && { players: gone.match_players.map((p) => p.entry_id), machine: gone.machine_id }));
   });
 }
 
@@ -644,6 +645,8 @@ export async function changeMachine(id: string, action: "aan" | "uit" | "verwijd
     own(me, m.club_id);
     if (action === "aan" || action === "uit") {
       must(await db().from("machines").update({ active: action === "aan" }).eq("id", m.id).select("id"));
+      const running = must(await db().from("tournaments").select("id").eq("club_id", m.club_id).eq("format", "frenzy").eq("status", "bezig"));
+      for (const t of running) after(await refill(t.id)); // een kast die terugkomt kan meteen meedoen
       return;
     }
     if (action === "dubbel") {

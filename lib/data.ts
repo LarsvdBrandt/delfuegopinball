@@ -104,12 +104,18 @@ export async function getStamp(id: string): Promise<string | null> {
 
 const recent = new Map<string, { key: string; play: Promise<Play> }>();
 
+/** Een toernooi met zijn stempel. De stempel komt eerst: verandert er daarna iets, dan ververst de pagina zichzelf nog een keer. */
+export async function openTournament(by: { slug: string } | { id: string } | { score_key: string }): Promise<{ t: Tournament | null; stamp: string }> {
+  const { data, error } = await db().rpc("stamp_for", { p_key: Object.values(by)[0] });
+  if (error) throw new Error(error.message);
+  return { t: data ? await getTournament(by) : null, stamp: data ?? "" };
+}
+
 /** Als getPlay, maar voor pagina's: is er niets veranderd, dan delen alle bezoekers wat al is opgehaald. */
-export async function showPlay(t: Tournament): Promise<{ play: Play; stamp: string }> {
-  const stamp = (await getStamp(t.id)) ?? "";
+export async function showPlay(t: Tournament, stamp: string): Promise<Play> {
   const key = JSON.stringify([stamp, t.status, t.format, t.group_size, t.strikes, t.options, t.machine_ids]);
   const old = recent.get(t.id);
-  if (old?.key === key) return { play: await old.play, stamp };
+  if (old?.key === key) return old.play;
   const play = getPlay(t).then(async (p) => {
     // Veranderde er iets tijdens het ophalen, dan hoort dit niet bij deze stempel.
     if ((await getStamp(t.id)) !== stamp && recent.get(t.id)?.key === key) recent.delete(t.id);
@@ -120,7 +126,7 @@ export async function showPlay(t: Tournament): Promise<{ play: Play; stamp: stri
   recent.delete(t.id);
   recent.set(t.id, { key, play });
   if (recent.size > 30) recent.delete(recent.keys().next().value!);
-  return { play: await play, stamp };
+  return play;
 }
 
 /** Stand van een gekoppeld Match Play-toernooi, zo vers als hun API toestaat. */

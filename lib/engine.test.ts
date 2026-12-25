@@ -273,4 +273,25 @@ describe("flip frenzy", () => {
     const list = [at("a", "10"), at("b", "10"), at("c", "10"), at("laat", "25"), at("weg", "10", "gestopt"), at("d", "10"), at("e", "10")];
     expect(frenzyQueue(list, [m(1, "a", "b", "20"), m(2, "d", "e", null)])).toEqual(["c", "a", "b", "laat"]);
   });
+  it("loot een potje dat niet doorging niet meteen opnieuw", () => {
+    const cfg = config({ format: "frenzy", groupSize: 2, machineIds: ["a", "b"] });
+    const list = players(6).map((e) => ({ ...e, joined: "10" })), [p, q] = list.map((e) => e.id);
+    for (let seed = 1; seed <= 50; seed++) {
+      const [m] = nextFrenzy(cfg, list, [{ id: "x", round: 1, phase: "voorronde", position: 1, machineId: "c", done: true, finished: "20", players: list.slice(4).map((e, seat) => ({ entryId: e.id, seat, place: seat + 1 })) }], rngFrom(seed), { players: [p, q], machine: "a" });
+      expect(m.entries).toContain(p);
+      expect(m.entries).not.toContain(q);
+      expect(m.machine).toBe("b");
+    }
+    const two = list.slice(0, 2); // met zijn tweeen is er geen keus
+    expect(nextFrenzy(cfg, two, [], rngFrom(1), { players: [p, q], machine: "a" })).toHaveLength(1);
+  });
+  it("zet wie niet speelde onderaan en nooit in de finale", () => {
+    const cfg = config({ format: "frenzy", groupSize: 2, machineIds: ["a"], options: { ...DEFAULTS, finalists: 4 } });
+    const list = players(5), [a, b, c, d, e] = list.map((x) => x.id);
+    const m = (position: number, win: string, lose: string): Match => ({ id: String(position), round: 1, phase: "voorronde", position, machineId: "a", done: true, players: [{ entryId: win, seat: 1, place: 1 }, { entryId: lose, seat: 2, place: 2 }] });
+    const matches = [m(1, a, b), m(2, a, c), m(3, a, d)];
+    const table = standings(cfg, list, matches, []);
+    expect(table.at(-1)).toMatchObject({ entryId: e, position: 5, points: 0 });
+    expect(finalists(cfg, list, matches, [])).not.toContain(e);
+  });
 });

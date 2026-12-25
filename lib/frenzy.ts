@@ -1,7 +1,7 @@
 import "server-only";
 import { getPlay, getTournament } from "./data";
 import { db } from "./db";
-import { nextFrenzy } from "./engine";
+import { type Dropped, nextFrenzy } from "./engine";
 import { UserError } from "./errors";
 import { announceRound } from "./push";
 import type { Json } from "./database.types";
@@ -12,15 +12,15 @@ export const frenzyOpen = (t: { format: string; status: string; ends_at: string 
 
 /**
  * Zet op elke vrije kast het volgende potje klaar. Vullen twee mensen tegelijk iets in, dan wint er een
- * en kijkt de ander opnieuw. Geeft een functie terug die de spelers een seintje stuurt.
+ * en kijkt de ander opnieuw. `avoid` is het potje dat net verviel. Geeft een functie terug die de spelers een seintje stuurt.
  */
-export async function refill(id: string, start = false): Promise<() => Promise<void>> {
+export async function refill(id: string, start = false, avoid?: Dropped): Promise<() => Promise<void>> {
   for (let i = 0; i < 6; i++) {
     const t = await getTournament({ id });
     if (!t || t.format !== "frenzy" || (start ? t.status !== "gepland" : !frenzyOpen(t))) return async () => {};
     const play = await getPlay(t);
     if (play.matches.some((m) => m.phase === "finale")) return async () => {};
-    const next = nextFrenzy(play.config, play.entries, play.matches);
+    const next = nextFrenzy(play.config, play.entries, play.matches, Math.random, avoid);
     if (!next.length) {
       if (start) throw new UserError(play.config.machineIds.length ? "Er zijn minstens 2 spelers nodig." : "Kies eerst minstens een kast.");
       return async () => {};

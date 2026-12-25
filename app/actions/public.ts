@@ -26,7 +26,7 @@ export async function signup(_: Result | null, form: FormData): Promise<Result> 
     const [row] = must(await db().rpc("enroll", {
       p_tournament: tournament, p_name: name, p_ifpa: ifpa as number, p_mp: mp as number, p_by_staff: false,
     }));
-    if (row.already) return `${name} staat al op de lijst. Ben je iemand anders? Zet dan je achternaam erbij.`;
+    if (row.already) return `${name} staat al op de lijst. Ben jij dat? Dan doe je mee. Iemand anders? Zet je achternaam erbij.`;
     await rememberEntry(row.entry_id, { name, ifpa, mp });
     revalidatePath("/", "layout");
     return row.entry_status === "wachtlijst" ? "Je staat op de wachtlijst." : "Je doet mee!";

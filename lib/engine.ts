@@ -213,8 +213,16 @@ export function qualifying(config: Config, entries: Entry[], matches: Match[], s
   const rows = joined.map((e) => ({
     entryId: e.id, name: e.name, position: 0, ...stats.get(e.id)!, out: e.status === "gestopt",
   }));
-  rows.sort((a, b) => b.points - a.points || b.wins - a.wins || a.name.localeCompare(b.name));
-  return rank(rows, (a, b) => a.points === b.points && a.wins === b.wins);
+  // Bij Flip Frenzy kan je onder nul staan. Wie niet speelde, hoort daar niet boven.
+  const absent = (s: Standing) => config.format === "frenzy" && !s.played;
+  rows.sort((a, b) => Number(absent(a)) - Number(absent(b)) || b.points - a.points || b.wins - a.wins || a.name.localeCompare(b.name));
+  return rank(rows, (a, b) => a.points === b.points && a.wins === b.wins && absent(a) === absent(b));
+}
+
+/** De stand van wie er nog is en dus de finale in kan. */
+function contenders(config: Config, entries: Entry[], matches: Match[], scores: Score[]): Standing[] {
+  const playing = new Set(entries.filter((e) => e.status === "aangemeld").map((e) => e.id));
+  return qualifying(config, entries, matches, scores).filter((s) => playing.has(s.entryId) && (config.format !== "frenzy" || s.played));
 }
 
 /** De stand zoals iedereen hem ziet: finalisten staan op volgorde van de finale bovenaan. */
@@ -331,15 +339,13 @@ function snake(ids: string[]): string[][] {
 
 /** De deelnemers aan de finale, sterkste eerst. */
 export function finalists(config: Config, entries: Entry[], matches: Match[], scores: Score[]): string[] {
-  const playing = new Set(entries.filter((e) => e.status === "aangemeld").map((e) => e.id));
-  const ids = qualifying(config, entries, matches, scores).map((s) => s.entryId).filter((id) => playing.has(id));
+  const ids = contenders(config, entries, matches, scores).map((s) => s.entryId);
   return config.options.finalists ? ids.slice(0, config.options.finalists) : ids;
 }
 
 /** Wie er zeker in de finale zit, en wie er om de laatste plekken gelijk staan. */
 export function finaleCut(config: Config, entries: Entry[], matches: Match[], scores: Score[]): { sure: string[]; tied: Standing[]; places: number } {
-  const playing = new Set(entries.filter((e) => e.status === "aangemeld").map((e) => e.id));
-  const table = qualifying(config, entries, matches, scores).filter((s) => playing.has(s.entryId));
+  const table = contenders(config, entries, matches, scores);
   const n = config.options.finalists;
   if (!n || table.length <= n || table[n - 1].position !== table[n].position) return { sure: finalists(config, entries, matches, scores), tied: [], places: 0 };
   const at = table[n].position;
@@ -442,8 +448,11 @@ export function frenzyQueue(entries: Entry[], matches: Match[]): string[] {
   return entries.filter((e) => e.status === "aangemeld" && !busy.has(e.id)).sort((a, b) => (wait(a) < wait(b) ? -1 : wait(a) > wait(b) ? 1 : 0)).map((e) => e.id);
 }
 
+/** Een potje dat niet doorging. */
+export type Dropped = { players: string[]; machine: string | null };
+
 /** Vult bij Flip Frenzy de vrije kasten. Wie het langst wacht speelt eerst, tegen iemand uit de kop van de rij die hij het minst trof. */
-export function nextFrenzy(config: Config, entries: Entry[], matches: Match[], rng: Rng = Math.random): NewMatch[] {
+export function nextFrenzy(config: Config, entries: Entry[], matches: Match[], rng: Rng = Math.random, avoid?: Dropped): NewMatch[] {
   const queue = matches.length ? frenzyQueue(entries, matches) : shuffle(activeEntries(config, entries, matches).map((e) => e.id), rng);
   const taken = new Set(matches.filter((m) => !m.done).map((m) => m.machineId));
   const free = shuffle(config.machineIds.filter((id) => !taken.has(id)), rng);
@@ -463,10 +472,10 @@ export function nextFrenzy(config: Config, entries: Entry[], matches: Match[], r
   const out: NewMatch[] = [];
   while (queue.length > 1 && free.length) {
     const a = queue[0];
-    const rival = queue.slice(1, 5).filter((b) => only || last.get(a)?.with !== b || last.get(b)?.with !== a)
+    const rival = queue.slice(1, 5).filter((b) => only || ((last.get(a)?.with !== b || last.get(b)?.with !== a) && !(avoid?.players.includes(a) && avoid.players.includes(b))))
       .map((b, i) => ({ b, c: 10 * (met.get(pair(a, b)) ?? 0) + i })).sort((x, y) => x.c - y.c)[0]?.b;
     if (!rival) break; // net tegen elkaar gespeeld: even wachten op het volgende potje dat klaar is
-    const on = (id: string) => [a, rival].reduce((s, x) => s + (last.get(x)?.on === id ? 100 : 0) + 10 * (playedOn.get(`${x}|${id}`) ?? 0), used.get(id) ?? 0);
+    const on = (id: string) => [a, rival].reduce((s, x) => s + (last.get(x)?.on === id ? 100 : 0) + 10 * (playedOn.get(`${x}|${id}`) ?? 0), (used.get(id) ?? 0) + (avoid?.machine === id ? 1000 : 0));
     const machine = free.sort((x, y) => on(x) - on(y)).shift()!;
     queue.splice(queue.indexOf(rival), 1);
     queue.shift();

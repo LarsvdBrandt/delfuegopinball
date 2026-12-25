@@ -12,7 +12,7 @@ import { Qr } from "@/components/Qr";
 import { Queue } from "@/components/Queue";
 import { Standings } from "@/components/Standings";
 import { Timer } from "@/components/Timer";
-import { getTournament, matchplayStandings, mayPreview, showPlay } from "@/lib/data";
+import { matchplayStandings, mayPreview, openTournament, showPlay } from "@/lib/data";
 import { isSolo, type Standing } from "@/lib/engine";
 import { matchplayUrl } from "@/lib/matchplay";
 import { siteUrl } from "@/lib/site";
@@ -24,12 +24,12 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Groot scherm", robots: { index: false } };
 
 export default async function Tv({ params, searchParams }: PageProps<"/toernooien/[slug]/tv">) {
-  const [t, { hal }] = await Promise.all([params.then(({ slug }) => getTournament({ slug })), searchParams]);
+  const [{ t, stamp }, { hal }] = await Promise.all([params.then(({ slug }) => openTournament({ slug })), searchParams]);
   // Het vaste scherm in de hal laat de eindstand nog 20 minuten staan en gaat dan terug.
   if (typeof hal === "string" && (!t?.visible || t.status === "gepland" || (t.status === "afgelopen" && Date.now() - new Date(t.finished_at ?? 0).getTime() > 20 * 60e3)))
     redirect(`/tv?club=${encodeURIComponent(hal)}`);
   if (!t || (!t.visible && !(await mayPreview(t)))) notFound();
-  const [{ play, stamp }, mp, site] = await Promise.all([showPlay(t), matchplayStandings(t), siteUrl()]);
+  const [play, mp, site] = await Promise.all([showPlay(t, stamp), matchplayStandings(t), siteUrl()]);
   const external = Boolean(t.matchplay_id && mp && !play.matches.length && !play.scores.length);
   const table: Standing[] = external
     ? mp!.standings.map((s, i) => ({ entryId: String(i), name: s.name, position: s.position, points: s.points ?? 0, wins: 0, played: 1, out: false }))

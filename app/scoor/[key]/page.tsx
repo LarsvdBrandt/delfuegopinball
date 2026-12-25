@@ -8,7 +8,7 @@ import { Live } from "@/components/Live";
 import { MatchPicker } from "@/components/MatchPicker";
 import { ScoreForm } from "@/components/ScoreForm";
 import { Timer } from "@/components/Timer";
-import { getTournament, showPlay } from "@/lib/data";
+import { openTournament, showPlay } from "@/lib/data";
 import { isSolo } from "@/lib/engine";
 import { readMe } from "@/lib/me";
 import { inFrenzy, lastRound, matchViews, roundTitle, secondsLeft, waiting } from "@/lib/view";
@@ -18,9 +18,9 @@ export const metadata: Metadata = { title: "Uitslag invullen", robots: { index: 
 
 export default async function Scoring({ params }: PageProps<"/scoor/[key]">) {
   const { key } = await params;
-  const t = await getTournament({ score_key: key });
+  const { t, stamp } = await openTournament({ score_key: key });
   if (!t) notFound();
-  const [{ play, stamp }, me] = await Promise.all([showPlay(t), readMe()]);
+  const [play, me] = await Promise.all([showPlay(t, stamp), readMe()]);
   const round = lastRound(play.matches);
   const views = matchViews(play, round);
   const mine = play.entries.filter((e) => me.entries.includes(e.id) && e.status === "aangemeld");

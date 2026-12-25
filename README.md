@@ -40,10 +40,11 @@ De gratis database maakt er zelf geen. `/api/cron` bewaart daarom elke dag een k
 
 ```bash
 node --env-file=.env.local scripts/terugzetten.mjs <bestand>          # kijken wat er ontbreekt
-node --env-file=.env.local scripts/terugzetten.mjs <bestand> --echt   # terugzetten
+node --env-file=.env.local scripts/terugzetten.mjs <bestand> --echt   # alles terugzetten wat ontbreekt
+node --env-file=.env.local scripts/terugzetten.mjs <bestand> --toernooi=vrijdagavond --echt   # alleen dit toernooi
 ```
 
-Wachtwoorden, sleutels en foto's zitten niet in de kopie.
+Zonder `--toernooi` komt ook terug wat je zelf had weggegooid, zoals een foute score. Wachtwoorden, sleutels en foto's zitten niet in de kopie.
 
 ## Eerste beheerder
 

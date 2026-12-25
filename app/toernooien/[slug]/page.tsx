@@ -13,7 +13,7 @@ import { FORMAT_ICON, RuleCard } from "@/components/Rules";
 import { SignupForm } from "@/components/SignupForm";
 import { Standings } from "@/components/Standings";
 import { Timer } from "@/components/Timer";
-import { getTournament, matchplayStandings, mayPreview, showPlay } from "@/lib/data";
+import { getTournament, matchplayStandings, mayPreview, openTournament, showPlay } from "@/lib/data";
 import { isSolo } from "@/lib/engine";
 import { clock, duration, FORMATS, longDate, number } from "@/lib/format";
 import { matchplayUrl } from "@/lib/matchplay";
@@ -33,9 +33,9 @@ export async function generateMetadata({ params }: PageProps<"/toernooien/[slug]
 }
 
 export default async function TournamentPage({ params }: PageProps<"/toernooien/[slug]">) {
-  const t = await getTournament({ slug: (await params).slug });
+  const { t, stamp } = await openTournament({ slug: (await params).slug });
   if (!t || (!t.visible && !(await mayPreview(t)))) notFound();
-  const [{ play, stamp }, mp, me] = await Promise.all([showPlay(t), matchplayStandings(t), readMe()]);
+  const [play, mp, me] = await Promise.all([showPlay(t, stamp), matchplayStandings(t), readMe()]);
   const joined = play.entries.filter((e) => e.status !== "wachtlijst");
   const waiting = play.entries.filter((e) => e.status === "wachtlijst");
   const table = ranking(play);
@@ -103,7 +103,7 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
                     {(place.played > 0 || t.status === "afgelopen") && <Fact icon={place.position === 1 ? "kroon" : "beker"}>Plek {place.position}</Fact>}
                     {t.status === "bezig" && !match && !scoring && (line >= 0 ? <span className="text-goud"><Fact icon="klok">In de rij, plek {line + 1}</Fact></span> : pause
                       ? <span className="text-goud"><Fact icon="ok">{rounds.length ? "Vrije ronde, je bent door" : "Vrije ronde"}</Fact></span>
-                      : <span className="text-as">{place.out || rounds.length || free ? "Je bent uitgespeeld" : "Wacht op de volgende ronde"}</span>)}
+                      : <span className="text-as">{place.out || rounds.length || (free && !t.options.finalists) ? "Je bent uitgespeeld" : free ? "Wacht op de finale" : "Wacht op de volgende ronde"}</span>)}
                   </p>
                 )}
               </section>
