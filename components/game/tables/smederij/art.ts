@@ -101,7 +101,7 @@ function field(ctx: Ctx) {
   ctx.fillStyle = lane; ctx.fillRect(547, 262, 40, H);
   const name = (t: string, x: number, y: number, angle: number, size: number) => text(ctx, t, x, y, size, CREME, { angle, italic: false, line: ZWART, width: 4, stretch: "semi-condensed", spacing: 1 });
   name("BLAASBALG", 48, 308, -Math.PI / 2, 13);
-  name("SCHOORSTEEN", 424, 306, -Math.PI / 2, 12);
+  name("SCHOUW", 424, 294, -Math.PI / 2, 13);
   "IJZER".split("").forEach((c, i) => text(ctx, c, 462, 299 + i * 36, 25, C.goud, { italic: false, line: ZWART, width: 6 }));
   text(ctx, "DEL FUEGO", 566, 700, 20, CREME, { angle: -Math.PI / 2, stretch: "semi-condensed" });
   ctx.restore();
@@ -163,8 +163,8 @@ function apron(ctx: Ctx, logo: HTMLImageElement | null) {
     poly(ctx, shape.slice(0, 6).map(([x, y]) => [x, y + d] as const), false); ctx.stroke();
   }
   ctx.restore();
-  text(ctx, "DE SMEDERIJ", 142, 1076, 23, CREME, { italic: false });
-  text(ctx, "WEERT  1981", 424, 1076, 23, CREME, { italic: false });
+  text(ctx, "DE SMEDERIJ", 118, 1083, 19, CREME, { italic: false });
+  text(ctx, "WEERT  1981", 450, 1083, 19, CREME, { italic: false });
   if (logo) ctx.drawImage(logo, MID - 41, 1019, 82, (82 * logo.naturalHeight) / logo.naturalWidth);
 }
 

@@ -43,6 +43,7 @@ export const layout: Layout = {
     seg(L, 250, L, H + 40), seg(OUT, 250, OUT, H + 40), seg(R, 268, R, H + 40),
     ...arc(304, 250, 282, 225, 180, 360),
     seg(OUT, 226, R, 268, "gate", { pass: [-0.72, -0.69], id: "baan" }),
+    seg(189, 46, 217, 92, "gate", { id: "klep", pass: [0.8, -0.6] }), // vanaf de plunjer dicht, vanaf de blaasbalg open
     ...[217, 269, 321, 373].map((x) => seg(x, 92, x, 134, "rubber")),
     // Blaasbalg: lange baan links met spinner
     ...line([[74, 450], [74, 268]]),

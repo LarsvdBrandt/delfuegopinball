@@ -34,6 +34,7 @@ export const layout: Layout = {
     seg(R, 798, R, 856, "wall", { id: "poort", switched: true }),
     ...arc(304, 250, 282, 225, 180, 360),
     seg(OUT, 226, R, 268, "gate", { pass: [-0.72, -0.69], id: "baan" }),
+    seg(178, 50, 206, 96, "rubber"), // houdt het schot van de plunjer boven de banen
     ...[206, 258, 310, 362].map((x) => seg(x, 96, x, 140, "rubber")),
     // Zijbanen D en E
     ...bank(["doel-d"], [32, 380], [32, 450], false), ...bank(["doel-e"], [536, 380], [536, 450], false),
