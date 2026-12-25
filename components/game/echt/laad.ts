@@ -10,6 +10,8 @@ const LADERS: Record<EchtSlug, Lader> = {
   mousin: { kast: () => import("./mousin/tafel"), kunst: () => import("./mousin/kunst") },
   cactus: { kast: () => import("./cactus/tafel"), kunst: () => import("./cactus/kunst") },
   continued: { kast: () => import("./continued/tafel"), kunst: () => import("./continued/kunst") },
+  godzilla: { kast: () => import("./godzilla/tafel"), kunst: () => import("./godzilla/kunst") },
+  ghostbusters: { kast: () => import("./ghostbusters/tafel"), kunst: () => import("./ghostbusters/kunst") },
 };
 export const haalKast = async (slug: Slug) => (await LADERS[slug as EchtSlug].kast()).kast;
 export const haalKunst = async (slug: Slug) => (await LADERS[slug as EchtSlug].kunst()).kunst;

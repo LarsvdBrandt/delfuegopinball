@@ -4,8 +4,8 @@ import { VERSIE } from "./components/game/echt/versie";
 const config: NextConfig = {
   images: {
     qualities: [75, 88],
-    // De plaatjes van de kasten krijgen een nummer mee, zodat een nieuwe opname meteen te zien is
-    localPatterns: [{ pathname: "/spel/**", search: `?v=${VERSIE}` }, { pathname: "/**", search: "" }],
+    // De plaatjes van de kasten krijgen een nummer mee, zodat een nieuwe opname meteen te zien is. Tijdens het bouwen verandert dat nummer steeds.
+    localPatterns: [{ pathname: "/spel/**", ...(process.env.NODE_ENV === "production" ? { search: `?v=${VERSIE}` } : {}) }, { pathname: "/**", search: "" }],
     remotePatterns: process.env.SUPABASE_URL
       ? [{ protocol: "https", hostname: new URL(process.env.SUPABASE_URL).hostname, pathname: "/storage/v1/object/public/fotos/**" }]
       : [],

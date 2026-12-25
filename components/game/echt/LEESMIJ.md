@@ -65,6 +65,7 @@ Het veld is 600 bij 1100, y loopt naar de speler. Speelruimte x 22 tot 546, het 
 - `k.houd` is hoe lang een gat de bal vasthoudt; `-1` legt hem op slot. Daarna `g.serve(1)` voor een nieuwe bal. De laatste bal op slot start de multiball met `multi.start(gaten)`, zet dan `houd` niet op -1.
 - Valdoelen die alleen soms opspringen: `g.gate(id, false)` bij `bijSpel` en `bijBal`, `g.raise(id)` als ze nodig zijn. Zet ze bij `vrij` omhoog, anders vindt `mik.mjs` ze niet. Voorbeeld: `cactus/`.
 - Komen de regels niet uit de Pinball Primer of een rulesheet uit het register, zet de bron dan bij `bron` in `lijst.ts`.
+- `k.begin` (het openingsschot) staat bij elke stap van een voorbeeld weer uit. Gaat een voorbeeld over het afschieten, zet hem dan in elke stap aan met `doe`.
 - Alleen `g.rng()` of `k.kies(...)` voor geluk, nooit `Math.random`.
 
 ## Tekening

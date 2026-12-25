@@ -29,16 +29,16 @@ const KASTEN = [
   { slug: "tommy", name: "The Who's Tommy Pinball Wizard", id: "GR6do-MLBq4", year: 1994, display: "dots", max: 100_000_000 },
   { slug: "diner", name: "Diner", id: "GRWBd-MLy5p", year: 1990, display: "segmenten", max: 5_000_000 },
   { slug: "ripleys", name: "Ripley's Believe It or Not!", id: "GRWyB-MLz6Z", year: 2004, display: "dots", max: 20_000_000 },
-  { slug: "ghostbusters", name: "Ghostbusters", id: "GR9Nr-Mz2dY", year: 2016, display: "dots", max: 50_000_000 },
+  { slug: "ghostbusters", name: "Ghostbusters", id: "GR9Nr-Mz2dY", year: 2016, display: "dots", max: 50_000_000, bron: ["Stern Pinball", "https://sternpinball.com/wp-content/uploads/2018/10/GB-Basic-guide.pdf"] },
   { slug: "pirates", name: "Pirates of the Caribbean", id: "GR7ZX-MQ23b", year: 2006, display: "dots", max: 20_000_000 },
   { slug: "addams", name: "The Addams Family", id: "G4ODR-MDXEy", year: 1992, display: "dots", max: 50_000_000 },
-  { slug: "godzilla", name: "Godzilla", id: "GweeP-MW95j", year: 2021, display: "dots", max: 50_000_000 },
+  { slug: "godzilla", name: "Godzilla", id: "GweeP-MW95j", year: 2021, display: "dots", max: 50_000_000, bron: ["Stern Pinball", "https://sternpinball.com/wp-content/uploads/2022/06/Godzilla-Rulesheet.pdf"] },
   { slug: "maverick", name: "Maverick", id: "GrN9V-ML8nw", year: 1994, display: "dots", max: 50_000_000 },
   { slug: "actionhero", name: "Last Action Hero", id: "GRwyq-MW9lN", year: 1993, display: "dots", max: 50_000_000 },
   { slug: "indiana", name: "Indiana Jones", id: "G4xZy-MLno6", year: 1993, display: "dots", max: 50_000_000 },
 ] as const satisfies readonly Bak[];
 /** Deze zijn af. Staat een kast hier, dan moet hij ook in laad.ts staan. */
-const AF = ["mousin", "cactus", "continued"] as const satisfies readonly (typeof KASTEN)[number]["slug"][];
+const AF = ["mousin", "cactus", "continued", "godzilla", "ghostbusters"] as const satisfies readonly (typeof KASTEN)[number]["slug"][];
 
 export type EchtSlug = (typeof AF)[number];
 export type EchtInfo<S extends string = EchtSlug> = Bak & { slug: S; w: number; h: number };
