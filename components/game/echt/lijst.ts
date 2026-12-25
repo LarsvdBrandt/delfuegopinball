@@ -1,5 +1,5 @@
 // De kasten uit onze zaal, elk met een eigen uitleg en online te proberen. Licht: ook de server en elke pagina mag dit laden.
-type Bak = { slug: string; name: string; id: string; year: number; display: "dots" | "segmenten"; max: number };
+type Bak = { slug: string; name: string; id: string; year: number; display: "dots" | "segmenten"; max: number; /** Waar de regels vandaan komen, als dat niet in de links van het register staat. */ bron?: readonly [naam: string, adres: string] };
 /** `id` is de kast in het register: van de maker en uit het jaar die wij hebben. `max` is hoeveel punten per seconde de ranglijst gelooft. */
 const KASTEN = [
   { slug: "mousin", name: "Mousin' Around!", id: "G43oq-MJp02", year: 1989, display: "segmenten", max: 1_000_000 },
@@ -9,7 +9,7 @@ const KASTEN = [
   { slug: "funhouse", name: "FunHouse", id: "G5Dz7-Mq139", year: 1990, display: "segmenten", max: 5_000_000 },
   { slug: "hook", name: "Hook", id: "G42EQ-MJYpj", year: 1992, display: "dots", max: 20_000_000 },
   { slug: "startrek", name: "Star Trek", id: "G42qQ-MLn3y", year: 1991, display: "dots", max: 20_000_000 },
-  { slug: "continued", name: "Cactus Canyon Continued", id: "G4835-M2YEn", year: 2012, display: "dots", max: 20_000_000 },
+  { slug: "continued", name: "Cactus Canyon Continued", id: "G4835-M2YEn", year: 2012, display: "dots", max: 20_000_000, bron: ["epthegeek/cactuscanyon", "https://github.com/epthegeek/cactuscanyon"] },
   { slug: "junkyard", name: "Junk Yard", id: "GRLlj-MQZN8", year: 1996, display: "dots", max: 20_000_000 },
   { slug: "bigbuck", name: "Big Buck Hunter Pro", id: "G4N6n-MLxER", year: 2010, display: "dots", max: 20_000_000 },
   { slug: "nba", name: "NBA", id: "G5K19-MBRlz", year: 2009, display: "dots", max: 20_000_000 },
@@ -36,7 +36,7 @@ const KASTEN = [
   { slug: "indiana", name: "Indiana Jones", id: "G4xZy-MLno6", year: 1993, display: "dots", max: 50_000_000 },
 ] as const satisfies readonly Bak[];
 /** Deze zijn af. Staat een kast hier, dan moet hij ook in laad.ts staan. */
-const AF = ["mousin"] as const satisfies readonly (typeof KASTEN)[number]["slug"][];
+const AF = ["mousin", "cactus", "continued"] as const satisfies readonly (typeof KASTEN)[number]["slug"][];
 
 export type EchtSlug = (typeof AF)[number];
 export type EchtInfo<S extends string = EchtSlug> = Bak & { slug: S; w: number; h: number };

@@ -8,6 +8,8 @@ import type { Kast } from "./tafel";
 type Lader = { kast: () => Promise<{ kast: Kast<any> }>; kunst: () => Promise<{ kunst: Kunst }> };
 const LADERS: Record<EchtSlug, Lader> = {
   mousin: { kast: () => import("./mousin/tafel"), kunst: () => import("./mousin/kunst") },
+  cactus: { kast: () => import("./cactus/tafel"), kunst: () => import("./cactus/kunst") },
+  continued: { kast: () => import("./continued/tafel"), kunst: () => import("./continued/kunst") },
 };
 export const haalKast = async (slug: Slug) => (await LADERS[slug as EchtSlug].kast()).kast;
 export const haalKunst = async (slug: Slug) => (await LADERS[slug as EchtSlug].kunst()).kunst;

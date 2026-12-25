@@ -24,7 +24,7 @@ npx tsc --noEmit | grep echt/<kast>     # typefouten
 ```
 
 1. **Indeling.** Zet de schoten neer waar ze op de echte kast zitten: links is links. Draai `mik.mjs` en bekijk de schets. Elk hoofdschot moet rechtstreeks te raken zijn, liefst met een raam van 2 of meer. Zijdoelen mogen smaller.
-2. **Regels.** Neem de kern van de echte kast: het eerste schot, de hoofdopdracht, de multiball(s), de jackpots, de extra bal en wat hem bijzonder maakt. Vijf tot acht dingen, liever goed dan veel. Bedragen zoals op de echte kast. `proef.mjs` laat zien wat vaak en nooit gebeurt: elke multiball en modus moet voorkomen.
+2. **Regels.** Neem de kern van de echte kast: het eerste schot, de hoofdopdracht, de multiball(s), de jackpots, de extra bal en wat hem bijzonder maakt. Vijf tot acht dingen, liever goed dan veel. Aantallen en bedragen zoals op de echte kast: bezoekers lezen de uitleg en lopen daarna naar de kast in de zaal. Een zeldzaam eindspel hoeft in de potjes niet voor te komen, als een voorbeeld het maar laat zien. `proef.mjs` laat zien wat vaak en nooit gebeurt: elke gewone multiball en modus moet voorkomen.
 3. **Uitleg.** Zes tot negen onderdelen. Korte zinnen, gewone woorden, in het Nederlands (je-vorm) en Engels. Hoogstens 200 tekens per tekst. Geen gedachtestreepjes. Leg uit wat je moet doen en wat het oplevert. Elk onderdeel heeft een voorbeeld van 1 tot 4 stappen: laat eerst zien waar het om gaat (`punt`, `doe` zet de stand klaar), dan het schot (`schot`), dan wat er gebeurt.
 4. **Tekening.** Bekijk het proefbeeld echt en verbeter tot het klopt.
 

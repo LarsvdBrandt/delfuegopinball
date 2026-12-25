@@ -12,6 +12,6 @@ export async function KastUitleg({ info, taal }: { info: Catalog | null; taal: T
   const echt = echtVan(info?.opdb_id);
   if (!echt) return null;
   const [kast, scores] = await Promise.all([haalKast(echt.slug), topScores(10, echt.slug)]);
-  const bronnen = Object.values((info!.links ?? {}) as Record<string, string>).flatMap((adres): [string, string][] => { const naam = NAAM[new URL(adres).hostname.replace(/^www\./, "")]; return naam ? [[naam, adres]] : []; });
+  const bronnen = echt.bron ? [[...echt.bron] as [string, string]] : Object.values((info!.links ?? {}) as Record<string, string>).flatMap((adres): [string, string][] => { const naam = NAAM[new URL(adres).hostname.replace(/^www\./, "")]; return naam ? [[naam, adres]] : []; });
   return <EchteKast kast={echt.slug} regels={uitlegVan(kast, taal)} scores={scores} bronnen={bronnen} />;
 }

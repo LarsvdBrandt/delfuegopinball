@@ -66,8 +66,8 @@ const VERHALEN: Record<string, Verhaal> = {
     bron: wiki("White_Water_(pinball)"),
   },
   GR9Bx: {
-    nl: "Gemaakt naast de film: ontwerper Steve Ritchie ging langs bij James Cameron en kreeg echte rekwisieten mee. Arnold Schwarzenegger sprak zelf zijn tekst in. De bal afschieten met een knop en de ball saver zaten voor het eerst in deze kast.\n\nDe schedel legt je bal in een kanon. Richt, schiet op het lampje dat brandt en je hebt twee ballen.",
-    en: "Made alongside the film: designer Steve Ritchie visited James Cameron and got real props to work with. Arnold Schwarzenegger recorded his own lines. The automatic plunger and the ball saver made their debut here.\n\nThe skull loads your ball into a cannon. Aim, hit the lit target and you have two balls.",
+    nl: "Gemaakt naast de film: ontwerper Steve Ritchie ging langs bij James Cameron en kreeg echte rekwisieten mee. Arnold Schwarzenegger sprak zelf zijn tekst in. De bal afschieten met een knop zat voor het eerst in deze kast.\n\nDe schedel legt je bal in een kanon. Richt, schiet op het lampje dat brandt en je hebt twee ballen.",
+    en: "Made alongside the film: designer Steve Ritchie visited James Cameron and got real props to work with. Arnold Schwarzenegger recorded his own lines. The automatic plunger made its debut here.\n\nThe skull loads your ball into a cannon. Aim, hit the lit target and you have two balls.",
     bron: wiki("Terminator_2:_Judgment_Day_(pinball)"),
   },
   GR6d8: {
@@ -94,6 +94,116 @@ const VERHALEN: Record<string, Verhaal> = {
     nl: "Pat Lawlor maakte een kast over stormjagers in Kansas. Drie draaiende schijven slingeren je bal weg, en bovenop zit een ventilator die echt in je gezicht blaast. Dat was nog nooit gedaan.\n\nDuw de storm over het kompas en je mag je ballen vastzetten voor de multiball.",
     en: "Pat Lawlor made a machine about storm chasers in Kansas. Three spinning discs throw your ball around, and a fan on top really blows in your face. That had never been done.\n\nPush the storm round the compass and you can lock your balls for multiball.",
     bron: wiki("Whirlwind_(pinball)"),
+  },
+  G4835: {
+    nl: "Er zijn er maar 903 gemaakt, in oktober 1998, en de software was niet af. Eric Priepke maakte hem in 2012 alsnog af met Cactus Canyon Continued, met het ontbrekende einde erbij.\n\nZet drie ballen vast in de goudmijn en versla de drie broers Bart. Vul de vijf punten van je ster en het is High Noon: schiet twintig schurken neer voor de tijd om is.",
+    en: "Only 903 were made, in October 1998, and the software was not finished. Eric Priepke completed it in 2012 with Cactus Canyon Continued, adding the missing ending.\n\nLock three balls in the gold mine and beat the three Bart brothers. Fill the five points of your star and it is High Noon: shoot twenty bad guys before time runs out.",
+    bron: ["World of Virtual Pinball", "https://worldofvirtualpinball.com/reads/5-landmarks-that-changed-pinball"],
+  },
+  G42EQ: {
+    nl: "Een kast bij de Peter Pan-film Hook. Tim Seckel ontwierp hem en Paul Faris maakte de tekeningen.\n\nRaak de doodskop en daarna het gat rechtsonder: dan start een van de zes opdrachten. Raak alle negen doelen in het midden en je mag je bal vastzetten voor de multiball.",
+    en: "A machine for the Peter Pan film Hook. Tim Seckel designed it and Paul Faris did the artwork.\n\nHit the skull, then the hole at the lower right: that starts one of six modes. Hit all nine targets in the middle and you can lock your ball for multiball.",
+    bron: ["The Pinball Archive", "https://pinballarchive.com/machines/hook"],
+  },
+  GRLlj: {
+    nl: "Een sloop met een sloopkogel aan een ketting en een wc die je bal doorspoelt. Hij ligt vlak bij Tony's Palace, het gebouw uit WHO dunnit. Er zijn er 3.013 gemaakt.\n\nJe bent een uitvinder en zit 's nachts opgesloten. Bouw machines van rommel: een tv en een windwijzer worden een radar. Aan het eind vecht je in de ruimte tegen de baas van de sloop.",
+    en: "A junkyard with a wrecking ball on a chain and a toilet that flushes your ball. It sits close to Tony's Palace, the building from WHO dunnit. 3,013 were made.\n\nYou are an inventor, locked in at night. Build machines from junk: a TV and a weathervane become a radar. At the end you fight the junkyard owner in outer space.",
+    bron: wiki("Junk_Yard_(pinball)"),
+  },
+  G4N6n: {
+    nl: "Gemaakt naar het jachtspel uit de speelhal, en de makers daarvan hielpen mee. John Youssi tekende ze allebei.\n\nEr rent een hert op een motortje over het speelveld. Raak het op alle vijf de plekken en je speelt met drie ballen. Raak de ram drie keer en alles telt 20 seconden dubbel.",
+    en: "Based on the hunting game from the arcades, and its makers helped out. John Youssi drew them both.\n\nA motorised buck runs across the playfield. Hit it in all five positions and you play with three balls. Hit the ram three times and everything counts double for 20 seconds.",
+    bron: ["Tilt.it", "https://www.tilt.it/flipper_pinball/2010/01/big-buck-hunter-stern/"],
+  },
+  G5K19: {
+    nl: "Uitgebracht tijdens de play-offs van 2009, met 20 spelers van 20 teams erop. Het commentaar is van Tim Kitzrow, bekend van de NBA-videospellen.\n\nHier gooi je echt op een basket. Een magneet in het bord houdt je bal even vast en laat hem dan los richting de basket. Bij een vrije worp vliegt hij 30 centimeter door de lucht.",
+    en: "Released during the 2009 playoffs, with 20 players from 20 teams on it. The commentary is by Tim Kitzrow, known from the NBA video games.\n\nHere you really shoot at a basket. A magnet in the backboard holds your ball for a moment, then drops it towards the basket. On a free throw it flies 12 inches through the air.",
+    bron: ["Stern Pinball", "https://www.sternpinball.com/game/nba-2/"],
+  },
+  GRBxQ: {
+    nl: "Bob Denver sprak zelf de tekst van Gilligan in. Tina Louise ontbreekt: op het glas staat een andere vrouw, met blond haar. Er zijn er zo'n 4.100 gemaakt.\n\nKona, de god van het eiland, moet rustig worden. Verzamel zeven ingrediënten voor het drankje van de professor en schiet in het gat rechts van het midden. Schiet daarna zes keer over de ramp voor de tijd om is.",
+    en: "Bob Denver recorded Gilligan's lines himself. Tina Louise is missing: the backglass shows a different woman, with blonde hair. About 4,100 were made.\n\nKona, the god of the island, needs calming down. Collect seven ingredients for the Professor's drink and shoot the hole right of the middle. Then shoot the ramp six times before time runs out.",
+    bron: wiki("Gilligan's_Island_(pinball)"),
+  },
+  GR6W8: {
+    nl: "George Gomez haalde de magnetische handschoen uit de film. Die liep slecht, en daardoor verkocht de kast ook minder: er zijn er 2.756 gemaakt. De handschoen had twee keer zo snel gemoeten, zei hij later.\n\nStuur de handschoen met de knoppen en laat je bal in een van de negen vakken vallen. Met drie ballen begint de multiball, en drie op een rij maakt de jackpots hoger.",
+    en: "George Gomez took the magnetic glove from the film. That did badly, and it hurt sales of the machine too: 2,756 were made. The glove should have been twice as fast, he said later.\n\nSteer the glove with the buttons and drop your ball in one of nine slots. Three balls start multiball, and three in a row raises the jackpots.",
+    bron: wiki("Johnny_Mnemonic_(pinball)"),
+  },
+  GRpee: {
+    nl: "Het begon met een gedicht van Python Anghelo over deze robotvrouw. Het was de laatste kast van Williams met het oude scherm van cijfers en letters. Er zijn er 8.100 gemaakt.\n\nMaak van de robot een mens. Schiet op de linkerramp voor haar stem en daarna voor haar ogen. Zet in de multiball beide ballen weer vast en ze verandert in een vrouw.",
+    en: "It began with a poem by Python Anghelo about this robot woman. It was the last Williams machine with the old display of digits and letters. 8,100 were made.\n\nTurn the robot into a human. Shoot the left ramp for her voice and then for her eyes. Lock both balls again during multiball and she changes into a woman.",
+    bron: wiki("The_Machine:_Bride_of_Pin-Bot"),
+  },
+  G50kj: {
+    nl: "Een moordmysterie in de stijl van de jaren 40, met een bewerking van Peter Gunn als muziek. Er zijn er 2.416 gemaakt.\n\nLos vijf moorden op. Spel TAXI voor een aanwijzing, ondervraag een verdachte via de telefoon en beschuldig iemand. Heb je het goed, dan eindigt de jacht op het dak, met vier ballen.",
+    en: "A murder mystery in 1940s style, with a version of Peter Gunn as its music. 2,416 were made.\n\nSolve five murders. Spell TAXI for a clue, question a suspect over the telephone and accuse someone. Get it right and the chase ends on the roof, with four balls.",
+    bron: wiki("Who_Dunnit"),
+  },
+  G5oBw: {
+    nl: "Een feest met figuren uit eerdere kasten: Party Animal, Elvira and the Party Monsters en Dr. Dude. Dennis Nordman ontwierp het en er zijn er 3.862 gemaakt.\n\nSchiet drie keer in het paarse huisje: dan zijn alle gasten binnen en begint de multiball. Raak de twee doelen in het midden en schiet in het gat om een ander nummer aan te vragen.",
+    en: "A party with characters from earlier machines: Party Animal, Elvira and the Party Monsters and Dr. Dude. Dennis Nordman designed it and 3,862 were made.\n\nShoot the purple cottage three times: all the guests are in and multiball starts. Hit the two targets in the middle and shoot the hole to request another song.",
+    bron: wiki("The_Party_Zone"),
+  },
+  G42E2: {
+    nl: "Gemaakt bij het WK van 1994, met de officiële mascotte erin: de hond Striker. Gottlieb kwam ook met een voetbalkast, maar zonder licentie. Er zijn er 8.743 gemaakt.\n\nSchiet de bal langs de bewegende keeper. Reis langs negen Amerikaanse steden naar de finale en scoor daar in 45 seconden vaker dan Duitsland.",
+    en: "Made for the 1994 World Cup, with the official mascot in it: Striker the dog. Gottlieb also made a football machine, but without a licence. 8,743 were made.\n\nShoot the ball past the moving goalkeeper. Travel through nine American cities to the final, and score more goals than Germany there in 45 seconds.",
+    bron: wiki("World_Cup_Soccer_(pinball)"),
+  },
+  G4ZVB: {
+    nl: "Eerst zou dit een kast over Cadillacs and Dinosaurs worden, maar die licentie ging naar Williams. Er zijn er 9.008 gemaakt.\n\nDe T-Rex pakt je bal op en slikt hem in. Raak de zes dinosaurussen, voer de T-Rex een bal en je speelt met drie ballen. Speel alle elf opdrachten en het systeem valt uit: 45 seconden met zes ballen.",
+    en: "This was first going to be a machine about Cadillacs and Dinosaurs, but that licence went to Williams. 9,008 were made.\n\nThe T-Rex picks up your ball and swallows it. Hit the six dinosaurs, feed the T-Rex a ball and you play with three. Play all eleven modes and the system fails: 45 seconds with six balls.",
+    bron: wiki("Jurassic_Park_(pinball)"),
+  },
+  GrO0D: {
+    nl: "George Gomez ontwierp hem in een recordtijd van ongeveer zes maanden. Je scoort zoals in een echte wedstrijd: één, twee of drie punten per keer. Er zijn er 4.414 gemaakt.\n\nKies een team en werk zes opdrachten af. Daarna speel je om de beker. Scoor meer dan de tegenstander en je wint een kampioensring.",
+    en: "George Gomez designed it in a record time of about six months. You score like in a real game: one, two or three points at a time. 4,414 were made.\n\nPick a team and complete six tasks. Then you play for the trophy. Outscore the other team and you win a championship ring.",
+    bron: wiki("NBA_Fastbreak_(pinball)"),
+  },
+  GRY2O: {
+    nl: "Steve Ritchie begon aan een kast met de naam F-111, maar na het zien van Top Gun werd het de F-14 Tomcat. De stem van de vijand, generaal Yagov, is van hemzelf. Er zijn er 14.502 gemaakt.\n\nSpel TOMCAT en zet drie ballen vast in de rechterbaan: dan speel je met vier. Schiet in de linkerbaan zeven vliegtuigen neer en daarna Yagov. Pas op, daar komt de bal razendsnel terug.",
+    en: "Steve Ritchie started on a machine called F-111, but after seeing Top Gun it became the F-14 Tomcat. The voice of the enemy, General Yagov, is his own. 14,502 were made.\n\nSpell TOMCAT and lock three balls in the right lane: then you play with four. Shoot down seven planes in the left lane, and then Yagov. Watch out, the ball comes back very fast there.",
+    bron: wiki("F-14_Tomcat_(pinball)"),
+  },
+  G50Wr: {
+    nl: "De eerste kast met Pinball 2000: videobeeld over het speelveld heen. De baas van Williams zei dat dit flipperen kon veranderen, of de volgende Edsel kon worden, een auto van Ford die mislukte. Daarom plet de Marsman op de kopkast een Edsel.\n\nVersla de Marsmannetjes in negen opdrachten. Doe je ze allemaal foutloos en speel je ook Martian en Mothership Multiball, dan mag je Mars aanvallen.",
+    en: "The first machine with Pinball 2000: video laid over the playfield. The head of Williams said it could change pinball, or be the next Edsel, a Ford car that failed. That is why the Martian on the backbox crushes an Edsel.\n\nBeat the Martians in nine modes. Finish them all flawlessly, play Martian and Mothership Multiball too, and you can attack Mars.",
+    bron: wiki("Revenge_from_Mars"),
+  },
+  GR6do: {
+    nl: "Met 21 nummers, gezongen door de spelers van de musical op Broadway. Een proefkast viel van de vrachtwagen en ging kapot, een andere deed mee in de optocht van Macy's. Er zijn er 4.700 gemaakt.\n\nSpeel de twaalf scènes in de Britse vlag en je krijgt Pinball Wizard, met zes ballen. Er schuift een schijf voor je flippers, zodat je net als Tommy blind speelt.",
+    en: "With 21 songs, sung by the Broadway cast of the musical. One prototype fell off the truck and was destroyed, another was in the Macy's parade. 4,700 were made.\n\nPlay the twelve scenes in the Union Jack and you get Pinball Wizard, with six balls. A disc slides over your flippers, so you play blind, just like Tommy.",
+    bron: wiki("The_Who's_Tommy_Pinball_Wizard"),
+  },
+  GRWBd: {
+    nl: "Mark Ritchie kreeg het idee bij een restauratiewagen in het Henry Ford-museum. De gasten koos hij door pijltjes op namen te gooien: Babs is Margaret Thatcher en Boris is Boris Jeltsin.\n\nBedien vijf gasten: raak de doelen met hun eten en drinken. Daarna heb je 15 seconden voor de jackpot. Spel DINER op de rechterramp en je mag je bal vastzetten voor de multiball.",
+    en: "Mark Ritchie got the idea from a railway dining car in the Henry Ford museum. He picked the customers by throwing darts at names: Babs is Margaret Thatcher and Boris is Boris Yeltsin.\n\nServe five customers: hit the targets with their food and drinks. Then you have 15 seconds for the jackpot. Spell DINER on the right ramp and you can lock your ball for multiball.",
+    bron: wiki("Diner_(pinball)"),
+  },
+  GRWyB: {
+    nl: "Pat Lawlor en zijn team maakten hem, met een flipper rechtsboven die met opzet zwak was. De verkoop viel tegen en de verkopers bleven met veel kasten zitten.\n\nReis langs zeven werelddelen en vind het geheime achtste: Atlantis. Raak het gekrompen hoofd en zet via de rechterramp twee ballen vast voor de multiball. Het hoofd geeft ook commentaar op je spel.",
+    en: "Pat Lawlor and his team made it, with an upper right flipper that was weak on purpose. Sales were poor and distributors were left with many machines.\n\nTravel the seven continents and find the secret eighth: Atlantis. Hit the shrunken head and lock two balls through the right ramp for multiball. The head also comments on how you play.",
+    bron: ["Pinball Aficionado", "https://pinballaficionado.blogspot.com/2014/08/pinball-showcase-ripleys-believe-it-or.html"],
+  },
+  GR9Nr: {
+    nl: "John Trudeau ontwierp hem, vooral naar de eerste film. Ernie Hudson, die Winston speelde, sprak nieuwe tekst in en maakt je wegwijs als nieuw lid van het team.\n\nSpeel negen scènes, van de bibliotheek tot het appartement van Dana Barrett. Vang onderweg spoken: bij 100 begint een multiball waarin je flipperknoppen omgedraaid zijn. Let op het gat tussen de flippers, dat is groter dan normaal.",
+    en: "John Trudeau designed it, mainly after the first film. Ernie Hudson, who played Winston, recorded new lines and guides you as a new member of the team.\n\nPlay nine scenes, from the library to Dana Barrett's apartment. Catch ghosts along the way: at 100 a multiball starts in which your flipper buttons are reversed. Mind the gap between the flippers, it is wider than usual.",
+    bron: wiki("Ghostbusters_(pinball)"),
+  },
+  GR7ZX: {
+    nl: "Ontwerper Dennis Nordman mocht bij Disney het script van Dead Man's Chest lezen, drie tot vier uur lang in een dichte kamer. De acteurs uit de film wilden niets inspreken, dus hoor je stemmen die erop lijken.\n\nRaak het piratenschip tot het zinkt en je vecht met twee ballen tegen de Kraken. Er zijn vier schepen. Na het vierde wacht Davy Jones.",
+    en: "Designer Dennis Nordman got to read the script of Dead Man's Chest at Disney, three to four hours in a closed room. The film's actors would not record any lines, so you hear sound-alikes.\n\nHit the pirate ship until it sinks and you fight the Kraken with two balls. There are four ships. After the fourth, Davy Jones is waiting.",
+    bron: ["Knapp Arcade", "https://www.knapparcade.com/blog/a-behindthescenes-look-at-the-development-of-stern-pinballs-20026-pirates-of-the-caribbean"],
+  },
+  GrN9V: {
+    nl: "Gemaakt bij de western met Mel Gibson en Jodie Foster. Het was de laatste kast onder de naam Data East: tijdens de productie werd het bedrijf verkocht aan Sega. Er bestaan er daarom ook een paar met de naam Sega.\n\nJe speelt poker met de doelen. Raak de kaarten die knipperen, want met te veel verkeerde kaarten verlies je je hand. Win vijf fiches en er begint een opdracht.",
+    en: "Made for the western with Mel Gibson and Jodie Foster. It was the last machine under the Data East name: the company was sold to Sega during production. That is why a few exist with the Sega name.\n\nYou play poker with the targets. Hit the cards that flash, because too many wrong cards lose you the hand. Win five chips and a mode starts.",
+    bron: wiki("Maverick_(film)"),
+  },
+  GRwyq: {
+    nl: "Dit speelveld was eerst bedoeld voor een kast over Tales from the Crypt. Er zijn er 5.505 gemaakt.\n\nJe schiet de bal weg met een pistool. Schiet op de linkerramp en dan in het gat in het midden om opdrachten te starten. Verzamel zo LAST, ACTION en HERO en je speelt met zes ballen.",
+    en: "This playfield was first meant for a machine about Tales from the Crypt. 5,505 were made.\n\nYou launch the ball with a pistol. Shoot the left ramp and then the hole in the middle to start modes. Collect LAST, ACTION and HERO that way and you play with six balls.",
+    bron: wiki("Last_Action_Hero_(pinball)"),
   },
 };
 
