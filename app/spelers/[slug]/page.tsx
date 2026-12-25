@@ -28,24 +28,24 @@ export default async function PlayerPage({ params }: PageProps<"/spelers/[slug]"
   ];
   return (
     <div className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
-      <h1 className="chroom w-fit text-5xl sm:text-7xl [overflow-wrap:anywhere]">{p.name}</h1>
+      <h1 className="titel">{p.name}</h1>
       <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {facts.map(([icon, value, label, href]) => (
           <li key={label} className="plaat p-4">
-            <Icon name={icon} className="size-7 text-vlam" />
-            <span className="cijfers mt-2 block text-3xl font-extrabold [font-stretch:80%]">{value}</span>
+            <Icon name={icon} className="size-5 text-vlam" />
+            <span className="cijfers mt-2 block text-2xl font-bold">{value}</span>
             {href ? <a className="link" href={href} rel="noreferrer">{label}</a> : <span className="text-as">{label}</span>}
           </li>
         ))}
       </ul>
       <div className="mt-14 grid gap-12 lg:grid-cols-2">
         <section>
-          <h2 className="mb-4 flex items-center gap-3 text-4xl"><Icon name="finish" className="size-9 text-vlam" />Uitslagen</h2>
+          <h2 className="mb-4 flex items-center gap-3 kop"><Icon name="finish" className="size-6 text-vlam" />Uitslagen</h2>
           {results.length ? (
             <ul>
               {results.map((r) => (
-                <li key={r.slug} className="flex items-baseline gap-4 border-b-2 border-rand py-2.5">
-                  <span className={`cijfers w-10 text-2xl font-extrabold ${r.position <= 3 ? "text-goud" : ""}`}>{r.position}</span>
+                <li key={r.slug} className="flex items-baseline gap-4 border-b border-rand py-2.5">
+                  <span className={`cijfers w-8 font-bold ${r.position <= 3 ? "text-goud" : ""}`}>{r.position}</span>
                   <Link className="min-w-0 flex-1 font-bold hover:text-goud [overflow-wrap:anywhere]" href={`/toernooien/${r.slug}`} prefetch={false}>{r.name}</Link>
                   <span className="shrink-0 text-sm text-as">{shortDate(r.date)}</span>
                 </li>
@@ -54,15 +54,15 @@ export default async function PlayerPage({ params }: PageProps<"/spelers/[slug]"
           ) : <p className="text-lg text-as">Nog geen uitslagen.</p>}
         </section>
         <section>
-          <h2 className="mb-4 flex items-center gap-3 text-4xl"><Icon name="kast" className="size-9 text-vlam" />Beste scores</h2>
+          <h2 className="mb-4 flex items-center gap-3 kop"><Icon name="kast" className="size-6 text-vlam" />Beste scores</h2>
           {best.length ? (
             <ul>
               {best.map((b) => {
                 const m = machines.find((x) => x.id === b.machineId);
                 const rank = 1 + all.filter((o) => o.machineId === b.machineId && o.score > b.score).length;
                 return m && (
-                  <li key={b.machineId} className="flex items-baseline gap-4 border-b-2 border-rand py-2.5">
-                    <span className={`cijfers w-10 text-2xl font-extrabold ${rank === 1 ? "text-goud" : ""}`}>{rank === 1 ? <Icon name="kroon" className="size-6" /> : rank}</span>
+                  <li key={b.machineId} className="flex items-baseline gap-4 border-b border-rand py-2.5">
+                    <span className={`cijfers w-8 font-bold ${rank === 1 ? "text-goud" : ""}`}>{rank === 1 ? <Icon name="kroon" className="size-5" /> : rank}</span>
                     <Link className="min-w-0 flex-1 font-bold hover:text-goud" href={`/kasten/${m.slug}`} prefetch={false}>{m.name}</Link>
                     <span className="cijfers font-extrabold">{number(b.score)}</span>
                   </li>

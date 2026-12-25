@@ -38,9 +38,9 @@ export function Lamp({ letter }: { letter: string }) {
     <button type="button" onClick={() => hit(letter)} aria-pressed={on}
       aria-label={on ? `Lampje ${letter} brandt, ${count} van 5` : `Laat lampje ${letter} branden`}
       title={on ? `${count} van 5 lampjes` : "Tik me aan"}
-      className={`grid size-12 shrink-0 place-items-center rounded-full border-[3px] text-xl font-extrabold transition-all duration-200 ${
-        on ? "border-chroom bg-vlam text-roet shadow-[0_0_28px_6px_#ff6a0099]" : "border-rand bg-kool text-[#8d6a57] hover:border-goud hover:text-goud"}`}>
-      {letter}
+      className="group grid size-11 shrink-0 place-items-center">
+      <span className={`grid size-8 place-items-center rounded-full border text-sm font-bold transition-all duration-200 ${
+        on ? "border-vlam bg-vlam text-roet shadow-[0_0_18px_2px_#ff6a0066]" : "border-rand text-[#94867e] group-hover:border-goud group-hover:text-goud"}`}>{letter}</span>
     </button>
   );
 }

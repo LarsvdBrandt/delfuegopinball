@@ -33,12 +33,13 @@ Volgorde is door de opdrachtgever bepaald: echte toernooien op de echte kasten e
 - [x] Posters om te printen: een uitnodiging en een vel voor bij de kasten
 - [x] Korte uitleg per spelvorm op de toernooienpagina
 - [x] Tweede keer nagelopen: 8 punten hersteld rond Flip Frenzy, verversen en terugzetten
+- [x] Rustiger en moderner uiterlijk: dunne lijnen, kleinere koppen, minder vet, geen chroomletters buiten het spel
 - [x] Slechte wifi: nette melding, telefoons en schermen blijven staan
 - [x] Zuinig verversen: telefoons halen de pagina alleen opnieuw als er iets verandert, zodat een volle zaal gratis blijft
 - [x] Elke dag een reservekopie, downloaden in Beheer, terugzetten met een script
 ## 2. Externe data, elke dag
 - [ ] IFPA: wereldranglijst, Nederland, agenda, spelers (gebouwd, ongetest tot er een sleutel is)
-- [ ] Match Play: toernooien en standen (gebouwd, ongetest tot er een token is)
+- [ ] Match Play: verbonden op 25 december, ophalen lukt. Nog te bekijken met een echt toernooi erin
 - [ ] Pinball Map: locaties, evenementen en hoogste scores (gebouwd, ongetest tot er een token is)
 - [x] OPDB: 2.434 kasten en 3.499 tips (openbaar)
 - [x] Wereldranglijst: 152.017 spelers uit de openbare Match Play Ratings

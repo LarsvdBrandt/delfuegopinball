@@ -15,12 +15,12 @@ export default async function Play() {
   return (
     <>
       <Speelhal scores={Object.fromEntries(TABLES.map((t, i) => [t.slug, lists[i]])) as Record<Slug, Awaited<ReturnType<typeof topScores>>>} />
-      <section className="mt-24 border-y-2 border-rand bg-sintel">
+      <section className="mt-24 border-y border-rand bg-kool">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 md:grid-cols-[17rem_1fr] lg:grid-cols-[20rem_1fr] lg:gap-16">
           <Image src={kast} alt="De speeltafel van Blus het vuur, met ramps, brandweerwagen en brandend clubhuis" sizes="(min-width: 1024px) 20rem, (min-width: 768px) 17rem, 90vw" className="mx-auto w-full max-w-72 rounded-xl md:max-w-none" />
           <div>
-            <h2 className="text-4xl sm:text-5xl">De hele kast op je pc</h2>
-            <p className="mt-5 flex flex-wrap gap-x-7 gap-y-2 text-xl font-bold">
+            <h2 className="kop">De hele kast op je pc</h2>
+            <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-semibold">
               <Fact icon="vuur">5 branden</Fact><Fact icon="bal">3 multiballs</Fact><Fact icon="spelers">1 tot 4 spelers</Fact>
             </p>
             <Image src={achterglas} alt="Het achterglas van Blus het vuur" sizes="(min-width: 768px) 30rem, 90vw" className="mt-7 w-full max-w-md rounded-xl" />

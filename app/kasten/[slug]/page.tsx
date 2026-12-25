@@ -41,7 +41,7 @@ export default async function MachinePage({ params }: PageProps<"/kasten/[slug]"
     <div className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
       <div className="grid gap-8 lg:grid-cols-[1fr_24rem] lg:items-start">
         <div className="min-w-0">
-          <h1 className="chroom w-fit text-5xl sm:text-7xl [overflow-wrap:anywhere]">{m.name}</h1>
+          <h1 className="titel">{m.name}</h1>
           <MachineFacts info={m.info} maker={m.manufacturer} year={m.year} />
           {!m.active && <p className="mt-4 text-lg text-goud"><Fact icon="klok">Staat nu niet in de zaal</Fact></p>}
         </div>
@@ -50,7 +50,7 @@ export default async function MachinePage({ params }: PageProps<"/kasten/[slug]"
       <div className="mt-10 grid gap-12 lg:grid-cols-[1fr_24rem] lg:items-start">
         <div className="min-w-0 space-y-12">
           <section>
-            <h2 className="mb-4 text-4xl">Records</h2>
+            <h2 className="mb-4 kop">Records</h2>
             <Records rows={best.slice(0, 20)} />
             {map?.score && <p className="mt-4"><Fact icon="wereld">Hoogst gemeld: <strong className="cijfers">{number(map.score)}</strong>{map.name && ` door ${map.name}`} (<a className="link" href="https://pinballmap.com">Pinball Map</a>)</Fact></p>}
           </section>

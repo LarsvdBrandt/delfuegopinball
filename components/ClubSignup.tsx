@@ -8,9 +8,9 @@ const COUNTRIES = ["NL", "BE", "DE", "FR", "GB", "IE", "LU", "AT", "CH", "DK", "
 
 export function ClubSignup() {
   const { res, busy, onSubmit } = useSubmit(registerClub);
-  if (res?.ok) return <p role="status" className="plaat binnen flex items-center gap-4 p-6 text-xl font-bold" style={{ "--lijn": "#ffb81c" } as React.CSSProperties}><Icon name="ok" className="size-10 text-goud" />{res.message}</p>;
+  if (res?.ok) return <p role="status" className="plaat binnen flex items-center gap-4 p-6 text-lg font-bold" style={{ "--lijn": "#ffb81c" } as React.CSSProperties}><Icon name="ok" className="size-10 text-goud" />{res.message}</p>;
   return (
-    <form onSubmit={onSubmit} className="plaat grid gap-4 p-6 sm:grid-cols-2" style={{ "--lijn": "#ff6a00" } as React.CSSProperties}>
+    <form onSubmit={onSubmit} className="plaat grid gap-4 p-6 sm:grid-cols-2">
       <div aria-hidden className="absolute -left-[999rem]"><input name="website" tabIndex={-1} autoComplete="off" /></div>
       <label className="font-bold sm:col-span-2">Naam van de club<input name="name" className="veld mt-1" required minLength={2} maxLength={60} autoComplete="organization" /></label>
       <label className="font-bold">Plaats<input name="city" className="veld mt-1" required minLength={2} maxLength={60} autoComplete="address-level2" /></label>

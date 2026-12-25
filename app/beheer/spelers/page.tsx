@@ -15,7 +15,7 @@ export default async function PlayersPage({ searchParams }: PageProps<"/beheer/s
   const rows = must(res).map((p) => ({ id: p.id, name: p.name, slug: p.slug, ifpa: p.ifpa_id, mp: p.mp_id, events: (p.entries as unknown as { count: number }[])[0]?.count ?? 0 }));
   return (
     <>
-      <h1 className="chroom mb-6 w-fit text-5xl">Spelers</h1>
+      <h1 className="titel mb-6">Spelers</h1>
       <Form action="/beheer/spelers" className="mb-6 flex max-w-xl gap-2">
         <input type="search" name="q" defaultValue={q} key={q} className="veld" aria-label="Zoek een speler" placeholder="Zoek een speler" />
         <button className="knop"><Icon name="zoek" className="size-6" /><span className="sr-only">Zoek</span></button>

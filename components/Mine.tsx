@@ -34,7 +34,7 @@ export function Claim({ scoreKey, players }: { scoreKey: string; players: { id: 
   const [entry, setEntry] = useState("");
   const { busy, res, act } = useAct();
   return (
-    <form className="plaat grid gap-3 p-5" style={{ "--lijn": "#ff6a00" } as React.CSSProperties} onSubmit={(e) => { e.preventDefault(); act(() => claimEntry(scoreKey, entry)); }}>
+    <form className="plaat grid gap-3 p-5" onSubmit={(e) => { e.preventDefault(); act(() => claimEntry(scoreKey, entry)); }}>
       <label className="font-bold">Wie ben jij?
         <select className="veld mt-1" value={entry} onChange={(e) => setEntry(e.target.value)} required>
           <option value="">Kies je naam</option>

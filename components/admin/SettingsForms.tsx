@@ -35,7 +35,7 @@ export function ApiKey({ name, hint, children }: { name: SecretName; hint: strin
   const { busy, res, act } = useAct();
   return (
     <div className="plaat space-y-4 p-6" style={hint ? ({ "--lijn": "#ffb81c" } as React.CSSProperties) : undefined}>
-      <h3 className="flex flex-wrap items-center gap-2 text-2xl"><Icon name={hint ? "ok" : "link"} className={`size-6 ${hint ? "text-goud" : "text-as"}`} />{API[name]} <span className="text-base font-normal text-as">{hint ? `verbonden (...${hint})` : "niet verbonden"}</span></h3>
+      <h3 className="flex flex-wrap items-center gap-2 text-lg"><Icon name={hint ? "ok" : "link"} className={`size-6 ${hint ? "text-goud" : "text-as"}`} />{API[name]} <span className="text-base font-normal text-as">{hint ? `verbonden (...${hint})` : "niet verbonden"}</span></h3>
       <div className="space-y-2 text-as">{children}</div>
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); act(() => saveApiKey(name, value), () => setValue("")); }}>
         <input type="password" autoComplete="off" className="veld min-w-0 flex-1 basis-48" value={value} onChange={(e) => setValue(e.target.value)} required aria-label="Sleutel" placeholder="Plak hier de sleutel" />

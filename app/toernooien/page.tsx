@@ -23,10 +23,10 @@ export default async function Tournaments() {
     <>
       <PageTitle icon="kalender">Toernooien</PageTitle>
       <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
-        {open.length ? <TournamentList items={open} /> : <p className="flex items-center gap-4 border-y-4 border-rand py-8 text-2xl font-extrabold"><Icon name="klok" className="size-9 text-vlam" />Nieuwe datum volgt</p>}
+        {open.length ? <TournamentList items={open} /> : <p className="flex items-center plaat gap-3 p-5 text-lg font-bold sm:p-6"><Icon name="klok" className="size-6 text-vlam" />Nieuwe datum volgt</p>}
       </div>
       {done.length > 0 && <Section title="Uitslagen" icon="beker"><TournamentList items={done} /></Section>}
-      <Section title="Spelvormen" icon="regel"><div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{(Object.keys(FORMATS) as Format[]).map((f) => <RuleCard key={f} format={f} />)}</div></Section>
+      <Section title="Spelvormen" icon="regel"><div className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">{(Object.keys(FORMATS) as Format[]).map((f) => <RuleCard key={f} format={f} />)}</div></Section>
       {near.length > 0 && <Section title="In de buurt" icon="route"><Agenda items={near} /></Section>}
       {far.length > 0 && <Section title="Verder weg" icon="wereld"><Agenda items={far} /></Section>}
       {coming.length > 0 && <p className="mx-auto max-w-7xl px-4 pt-4 text-sm text-as sm:px-6">Bron: <a className="link" href="https://www.ifpapinball.com">IFPA</a></p>}
@@ -38,7 +38,7 @@ function Agenda({ items }: { items: AgendaItem[] }) {
   return (
     <ul>
       {items.map((e) => (
-        <li key={e.id} className="flex flex-wrap items-baseline gap-x-6 border-b-2 border-rand py-3">
+        <li key={e.id} className="flex flex-wrap items-baseline gap-x-6 border-b border-rand py-3">
           <span className="w-32 text-as">{shortDate(e.date)}</span>
           <a className="link font-bold" href={e.url} rel="noreferrer">{e.name}</a>
           <span className="text-as">{e.place}{e.country && e.country !== "NL" && `, ${e.country}`}</span>

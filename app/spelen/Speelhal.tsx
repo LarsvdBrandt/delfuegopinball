@@ -44,33 +44,33 @@ export function Speelhal({ scores }: { scores: Record<Slug, HighScore[]> }) {
         <div className="grid grid-cols-4 gap-2.5" role="group" aria-label="Kies een kast">
           {TABLES.map((t) => (
             <button key={t.slug} type="button" aria-label={`${t.name}, ${t.year}`} aria-pressed={t.slug === kast} disabled={playing} onClick={() => pick(t.slug)}
-              className={`overflow-hidden rounded-lg border-[3px] transition-[border-color,opacity] ${t.slug === kast ? "border-vlam" : "border-rand opacity-60 enabled:hover:border-goud enabled:hover:opacity-100"}`}>
+              className={`overflow-hidden rounded-xl border-2 transition-[border-color,opacity] ${t.slug === kast ? "border-vlam" : "border-rand opacity-60 enabled:hover:border-goud enabled:hover:opacity-100"}`}>
               <Image src={POSTERS[t.slug]} alt="" loading="eager" sizes="(min-width: 1024px) 6rem, 24vw" className="aspect-square w-full object-cover object-[50%_60%] lg:aspect-[6/11]" />
             </button>
           ))}
         </div>
-        <h1 className="mt-5 flex items-baseline justify-between gap-4 text-4xl sm:text-5xl">{info.name}<span className="cijfers text-2xl text-as">{info.year}</span></h1>
+        <h1 className="titel mt-5 flex items-baseline justify-between gap-4">{info.name}<span className="cijfers text-lg font-semibold tracking-normal text-as">{info.year}</span></h1>
       </div>
       <PinballGame kast={kast} champion={scores[kast][0]} onPhase={onPhase} className="w-full lg:col-start-1 lg:row-span-2 lg:row-start-1" />
       <div className="space-y-9 lg:col-start-2">
-        <ul className="grid gap-3 text-xl font-bold">
-          {GOALS[kast].map(([icon, text]) => <li key={text} className="flex items-center gap-4"><Icon name={icon} className="size-8 text-vlam" />{text}</li>)}
+        <ul className="grid gap-3 text-lg font-semibold">
+          {GOALS[kast].map(([icon, text]) => <li key={text} className="flex items-center gap-4"><Icon name={icon} className="size-6 text-vlam" />{text}</li>)}
         </ul>
         <section>
-          <h2 className="flex items-center gap-3 text-4xl"><Icon name="kroon" className="size-9 text-vlam" />Topscores</h2>
+          <h2 className="flex items-center gap-3 kop"><Icon name="kroon" className="size-6 text-vlam" />Topscores</h2>
           <div className="mt-3"><HighScores rows={scores[kast]} /></div>
         </section>
         <dl className="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-3 max-lg:hidden">
           {KEYS.map(([k, icon, v]) => (
             <div key={k} className="contents">
-              <dt className="min-w-16 rounded-md border-2 border-b-4 border-staal px-2.5 py-0.5 text-center font-extrabold">{k}</dt><dd><Fact icon={icon}>{v}</Fact></dd>
+              <dt className="min-w-16 rounded-md border border-b-2 border-[#6b5347] bg-kool px-2.5 py-0.5 text-center text-sm font-bold">{k}</dt><dd><Fact icon={icon}>{v}</Fact></dd>
             </div>
           ))}
         </dl>
         <p className="grid grid-cols-3 gap-3 text-center font-bold lg:hidden">
-          <span className="flex flex-col items-center gap-2 rounded-lg border-2 border-rand p-3"><Icon name="flipper" className="size-8 text-vlam" />Tik links</span>
-          <span className="flex flex-col items-center gap-2 rounded-lg border-2 border-rand p-3"><Icon name="schud" className="size-8 text-vlam" />Veeg omhoog</span>
-          <span className="flex flex-col items-center gap-2 rounded-lg border-2 border-rand p-3"><Icon name="flipper" className="size-8 -scale-x-100 text-vlam" />Tik rechts</span>
+          <span className="flex flex-col items-center gap-2 rounded-lg border border-rand p-3"><Icon name="flipper" className="size-6 text-vlam" />Tik links</span>
+          <span className="flex flex-col items-center gap-2 rounded-lg border border-rand p-3"><Icon name="schud" className="size-6 text-vlam" />Veeg omhoog</span>
+          <span className="flex flex-col items-center gap-2 rounded-lg border border-rand p-3"><Icon name="flipper" className="size-6 -scale-x-100 text-vlam" />Tik rechts</span>
         </p>
       </div>
     </div>

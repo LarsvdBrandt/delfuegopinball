@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: { siteName: "Del Fuego Pinball", locale: "nl_NL", type: "website" },
 };
 
-export const viewport: Viewport = { themeColor: "#070403", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#0d0a09", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

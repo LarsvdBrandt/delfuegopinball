@@ -22,15 +22,15 @@ export default async function Machines() {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center gap-4">
-        <h1 className="chroom w-fit text-5xl">Kasten</h1>
+        <h1 className="titel">Kasten</h1>
         {machines.length > 0 && <Link href="/beheer/kasten/qr" className="knop sm:ml-auto"><Icon name="qr" />QR-kaarten printen</Link>}
       </div>
       {faults.length > 0 && (
         <section className="plaat mb-10 p-5" style={{ "--lijn": "#ff6a00" } as React.CSSProperties}>
-          <h2 className="mb-2 flex items-center gap-3 text-3xl"><Icon name="steek" className="size-7 text-vlam" />Storingen</h2>
+          <h2 className="mb-2 flex items-center gap-3 kop"><Icon name="steek" className="size-6 text-vlam" />Storingen</h2>
           <ul>
             {faults.map((f) => (
-              <li key={f.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b-2 border-rand py-3 last:border-0">
+              <li key={f.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-rand py-3 last:border-0">
                 <p className="min-w-0 flex-1 basis-60"><strong className="block text-lg">{f.machines.name}</strong><span className="[overflow-wrap:anywhere]">{FAULTS[f.kind as FaultKind]}{f.note && `: ${f.note}`}</span> <span className="text-sm text-as">{ago(f.created_at)}</span></p>
                 <Toggle on={f.machines.active} action={async () => { "use server"; return changeMachine(f.machine_id, f.machines.active ? "uit" : "aan"); }}>In de zaal</Toggle>
                 <ActionButton className="knop knop-klein knop-vuur" action={solveFault.bind(null, f.id)}><Icon name="ok" />Opgelost</ActionButton>
@@ -43,7 +43,7 @@ export default async function Machines() {
       <PasteList open={!machines.length} />
       <ul className="mt-10">
         {machines.map((m) => (
-          <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b-2 border-rand py-2.5">
+          <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rand py-2.5">
             <Backglass image={m.info?.image} className={`h-14 w-16 rounded-lg ${m.active ? "" : "opacity-40"}`} />
             <div className="min-w-0 flex-1 basis-52">
               <MachineName id={m.id} name={m.name} />

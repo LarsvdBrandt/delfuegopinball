@@ -39,7 +39,7 @@ export function NameField({ who, onChange, label, min = 4, focus = 0 }: { who: W
       {rows.length > 0 && (
         <ul className="plaat mt-2 overflow-hidden" aria-label="Gevonden spelers">
           {rows.map((r) => (
-            <li key={`${r.mp}-${r.ifpa}-${r.name}`} className="border-b-2 border-rand last:border-b-0">
+            <li key={`${r.mp}-${r.ifpa}-${r.name}`} className="border-b border-rand last:border-b-0">
               <button type="button" onClick={() => { onChange(r); setFound({ q: "", rows: [] }); }} className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left hover:bg-sintel">
                 <Icon name={r.own ? "speler" : "wereld"} className="size-5 text-vlam" /><strong className="min-w-0 flex-1 truncate">{r.name}</strong>
                 {r.rank && <span className="cijfers text-as">#{number(r.rank)}</span>}

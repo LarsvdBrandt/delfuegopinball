@@ -58,8 +58,8 @@ export function Toggle({ on, action, children }: { on: boolean; action: (next: b
   return (
     <div>
       <button type="button" role="switch" aria-checked={on} disabled={busy} onClick={() => act(() => action(!on))} className="flex min-h-11 items-center gap-3 text-left font-bold">
-        <span className={`relative h-7 w-12 shrink-0 rounded-full border-2 transition-colors ${on ? "border-goud bg-vlam" : "border-rand bg-roet"}`}>
-          <span className={`absolute top-0.5 size-5 rounded-full bg-chroom transition-all ${on ? "left-[1.35rem]" : "left-0.5"}`} />
+        <span className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors ${on ? "border-vlam bg-vlam" : "border-[#54443b] bg-sintel"}`}>
+          <span className={`absolute top-[3px] size-5 rounded-full bg-chroom transition-all ${on ? "left-[1.45rem]" : "left-[3px]"}`} />
         </span>
         {children}
       </button>

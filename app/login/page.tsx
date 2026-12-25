@@ -12,7 +12,7 @@ export default async function Login() {
   return (
     <div className="mx-auto max-w-sm px-4 pt-16">
       <Image src={logo} alt="" className="mx-auto h-40 w-auto" />
-      <h1 className="chroom mx-auto mt-6 w-fit text-5xl">Inloggen</h1>
+      <h1 className="titel mt-6 text-center">Inloggen</h1>
       <LoginForm />
     </div>
   );

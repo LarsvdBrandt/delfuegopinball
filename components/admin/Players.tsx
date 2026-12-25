@@ -26,7 +26,7 @@ function Tick({ player, what, icon, label }: { player: PlayerRow; what: "here" |
   const [, start] = useTransition();
   return (
     <button type="button" aria-pressed={on} aria-label={`${player.name}: ${label}`} title={label} onClick={() => start(async () => { setOn(!on); await reach(() => tickEntry(player.id, what, !on)); })}
-      className={`grid size-11 shrink-0 place-items-center rounded-lg border-2 ${on ? "border-goud bg-goud text-roet" : "border-dashed border-rand text-as hover:border-goud"}`}><Icon name={icon} className="size-6" /></button>
+      className={`grid size-11 shrink-0 place-items-center rounded-lg border ${on ? "border-goud bg-goud text-roet" : "border-dashed border-rand text-as hover:border-goud"}`}><Icon name={icon} className="size-6" /></button>
   );
 }
 
@@ -43,7 +43,7 @@ export function PlayerList({ rows, status, fee }: { rows: PlayerRow[]; status: s
     )}
     <ul>
       {rows.map((p) => (
-        <li key={p.id} className="flex items-start gap-2 border-b-2 border-rand py-1">
+        <li key={p.id} className="flex items-start gap-2 border-b border-rand py-1">
           {status === "gepland" && <Tick player={p} what="here" icon="ok" label="Aanwezig" />}
           {fee && <Tick player={p} what="paid" icon="munt" label="Betaald" />}
           <details className="group min-w-0 flex-1">

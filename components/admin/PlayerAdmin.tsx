@@ -17,7 +17,7 @@ function Player({ p, all }: { p: Row; all: { id: string; name: string }[] }) {
   const [ifpa, setIfpa] = useState(String(p.ifpa ?? "")), [mp, setMp] = useState(String(p.mp ?? ""));
   const { busy, res, act } = useAct();
   return (
-    <li className="border-b-2 border-rand">
+    <li className="border-b border-rand">
       <details className="group">
         <summary className="flex min-h-12 items-center gap-4 py-1.5 marker:content-none">
           <strong className="min-w-0 flex-1">{p.name}</strong>

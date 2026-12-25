@@ -7,7 +7,7 @@ const LINKS: [string, string, IconName][] = [["uitleg", "Uitleg voor beginners",
 export function MachineFacts({ info, maker, year }: { info: Catalog | null; maker: string | null; year: number | null }) {
   const kind = KIND[info?.display ?? ""] ?? KIND[info?.kind ?? ""];
   return (
-    <p className="mt-5 flex flex-wrap gap-x-7 gap-y-2 text-lg font-bold">
+    <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-semibold">
       {maker && <Fact icon="kast">{maker}</Fact>}
       {year && <Fact icon="kalender">{year}</Fact>}
       {info?.players && <Fact icon="spelers" label="Spelers">{info.players}</Fact>}
@@ -32,9 +32,9 @@ export function Tips({ tips }: { tips: { id: number; text: string }[] }) {
   if (!tips.length) return null;
   return (
     <section>
-      <h2 className="mb-4 flex items-center gap-3 text-3xl"><Icon name="lamp" className="size-8 text-vlam" />Tips</h2>
-      <ul className="kaart grid gap-3 p-5" lang="en">
-        {tips.map((t) => <li key={t.id} className="flex gap-3"><Icon name="bal" className="mt-1 size-5 text-gloed" /><span className="min-w-0 [overflow-wrap:anywhere]">{t.text}</span></li>)}
+      <h2 className="mb-4 flex items-center gap-3 kop"><Icon name="lamp" className="size-6 text-vlam" />Tips</h2>
+      <ul className="plaat grid gap-3 p-5" lang="en">
+        {tips.map((t) => <li key={t.id} className="flex gap-3"><Icon name="bal" className="mt-0.5 size-5 text-vlam" /><span className="min-w-0 [overflow-wrap:anywhere]">{t.text}</span></li>)}
       </ul>
       <p className="mt-3 text-sm text-as">Tips van spelers op <a className="link" href="https://pintips.net">PinTips</a></p>
     </section>

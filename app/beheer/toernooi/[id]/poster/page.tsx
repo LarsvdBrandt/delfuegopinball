@@ -26,7 +26,7 @@ export default async function Poster({ params }: PageProps<"/beheer/toernooi/[id
   return (
     <>
       <div className="mb-8 flex flex-wrap items-center gap-4 print:hidden">
-        <h1 className="chroom w-fit text-5xl">Posters</h1><PrintButton />
+        <h1 className="titel">Posters</h1><PrintButton />
         <Link className="knop" href={`/beheer/toernooi/${t.id}`}>Terug</Link>
       </div>
       <div className="grid gap-6 md:grid-cols-2 print:block">

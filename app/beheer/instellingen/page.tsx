@@ -25,22 +25,22 @@ export default async function Settings() {
   const { contact_name: _, contact_email: __, ...shown } = must(club);
   return (
     <div className="space-y-16">
-      <h1 className="chroom w-fit text-5xl">Instellingen</h1>
-      {manager && <section><h2 className="mb-5 text-3xl">Over de club</h2><ClubForm club={shown satisfies Club} /></section>}
+      <h1 className="titel">Instellingen</h1>
+      {manager && <section><h2 className="mb-5 kop">Over de club</h2><ClubForm club={shown satisfies Club} /></section>}
       {owner && (
         <section>
-          <h2 className="mb-5 text-3xl">Koppelingen</h2>
+          <h2 className="mb-5 kop">Koppelingen</h2>
           <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
             <ApiKey name="matchplay" hint={hint("matchplay")}><p><a className="link" href="https://app.matchplay.events/account/tokens" target="_blank" rel="noreferrer">Maak een token aan</a></p></ApiKey>
-            <ApiKey name="ifpa" hint={hint("ifpa")}><p><a className="link" href="https://api.ifpapinball.com/docs" target="_blank" rel="noreferrer">Vraag een sleutel aan</a></p></ApiKey>
+            <ApiKey name="ifpa" hint={hint("ifpa")}><p><a className="link" href="https://www.ifpapinball.com/api/documentation/" target="_blank" rel="noreferrer">Vraag een sleutel aan</a></p></ApiKey>
             <ApiKey name="pinballmap" hint={hint("pinballmap")}><p><a className="link" href="https://pinballmap.com/api_token" target="_blank" rel="noreferrer">Vraag een token aan</a></p></ApiKey>
           </div>
-          <h3 className="mb-3 mt-10 text-2xl">Elke dag bijgewerkt</h3>
+          <h3 className="mb-3 mt-10 text-lg">Elke dag bijgewerkt</h3>
           <ul className="max-w-4xl">
             {feeds.map((f) => {
               const missing = f.needs && !hint(f.needs);
               return (
-                <li key={f.key} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b-2 border-rand py-2.5">
+                <li key={f.key} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rand py-2.5">
                   <Icon name={missing ? "slot" : f.error ? "kruis" : f.okAt ? "ok" : "klok"} className={`size-6 ${missing ? "text-as" : f.error ? "text-gloed" : "text-goud"}`} />
                   <span className="min-w-0 flex-1 basis-44"><strong>{f.label}</strong> <span className="text-as">{f.source}</span></span>
                   <span className="cijfers text-as">{missing ? "Sleutel nodig" : <>{f.okAt ? `${number(f.count)}, ${ago(f.okAt)}` : "Nog niet opgehaald"}</>}</span>
@@ -50,7 +50,7 @@ export default async function Settings() {
               );
             })}
           </ul>
-          <h3 className="mb-3 mt-10 text-2xl">Reservekopie</h3>
+          <h3 className="mb-3 mt-10 text-lg">Reservekopie</h3>
           <div className="flex flex-wrap items-center gap-3">
             <a className="knop knop-klein" href="/beheer/instellingen/kopie" download><Icon name="download" />Download alles van nu</a>
             {copies.length > 0 && (
@@ -67,10 +67,10 @@ export default async function Settings() {
       <section className="grid gap-12 lg:grid-cols-2">
         {manager && (
           <div>
-            <h2 className="mb-5 text-3xl">Hosts</h2>
+            <h2 className="mb-5 kop">Hosts</h2>
             <ul className="mb-8">
               {must(staff).map((s) => (
-                <li key={s.user_id} className="flex flex-wrap items-center gap-x-4 border-b-2 border-rand py-3">
+                <li key={s.user_id} className="flex flex-wrap items-center gap-x-4 border-b border-rand py-3">
                   <span className="flex-1"><strong>{s.display_name}</strong> <span className="text-as">({s.username})</span></span>
                   {s.role !== "host" && <span className="text-as">{s.role}</span>}
                   {s.role !== "eigenaar" && s.user_id !== me.user_id && (owner || s.role === "host") && (
@@ -82,11 +82,11 @@ export default async function Settings() {
                 </li>
               ))}
             </ul>
-            <h3 className="mb-4 text-2xl">Host toevoegen</h3>
+            <h3 className="mb-4 text-lg">Host toevoegen</h3>
             <StaffForm />
           </div>
         )}
-        <div><h2 className="mb-5 text-3xl">Je wachtwoord</h2><PasswordForm /></div>
+        <div><h2 className="mb-5 kop">Je wachtwoord</h2><PasswordForm /></div>
       </section>
     </div>
   );

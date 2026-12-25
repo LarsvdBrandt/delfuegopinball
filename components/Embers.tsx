@@ -18,7 +18,7 @@ export function Embers({ className = "" }: { className?: string }) {
     const size = () => {
       w = canvas.clientWidth; h = canvas.clientHeight;
       canvas.width = w; canvas.height = h;
-      parts = Array.from({ length: Math.min(130, Math.round(w / 11)) }, () => make(true));
+      parts = Array.from({ length: Math.min(55, Math.round(w / 24)) }, () => make(true));
     };
     const move = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;

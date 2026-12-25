@@ -3,11 +3,11 @@ import { Icon } from "./Icon";
 
 /** Adres, tijden en route van een club. */
 export function Contact({ club }: { club: Club }) {
-  const icon = "mt-1 size-7 text-vlam";
+  const icon = "mt-0.5 size-6 text-vlam";
   const where = club.address || club.city;
   return (
-    <div className="flex flex-wrap items-end justify-between gap-8 border-y-4 border-rand py-8">
-      <address className="grid gap-3 text-xl not-italic sm:text-2xl">
+    <div className="plaat flex flex-wrap items-center justify-between gap-6 p-5 sm:p-7">
+      <address className="grid gap-3 text-lg not-italic">
         <span className="flex gap-3"><Icon name="pin" className={icon} /><span className="font-bold">{where}{club.area && <><br />{club.area}</>}</span></span>
         {club.hours && <span className="flex gap-3"><Icon name="klok" className={icon} /><span className="whitespace-pre-line">{club.hours}</span></span>}
         {club.phone && <span className="flex gap-3"><Icon name="bel" className={icon} /><a className="link" href={`tel:${club.phone.replace(/[^\d+]/g, "")}`}>{club.phone}</a></span>}

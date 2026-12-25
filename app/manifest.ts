@@ -4,7 +4,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Del Fuego Pinball", short_name: "Del Fuego", description: "Flippertoernooien in Weert", lang: "nl", start_url: "/", display: "standalone",
-    background_color: "#070403", theme_color: "#070403",
+    background_color: "#0d0a09", theme_color: "#0d0a09",
     icons: [{ src: "/icon.png", sizes: "512x512", type: "image/png" }, { src: "/apple-icon.png", sizes: "180x180", type: "image/png", purpose: "any" }],
   };
 }

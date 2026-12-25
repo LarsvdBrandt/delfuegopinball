@@ -57,7 +57,7 @@ export function Dmd({ lines, className = "", fire = true }: { lines: string[]; c
   }, [key, fire]);
 
   return (
-    <div className={`border-2 border-rand bg-[#0b0402] p-2 ${className}`}>
+    <div className={`overflow-hidden rounded-xl border border-rand bg-[#0b0402] p-2.5 ${className}`}>
       <canvas ref={ref} aria-hidden className="block aspect-[128/20] w-full" />
       <ul className="sr-only">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
     </div>

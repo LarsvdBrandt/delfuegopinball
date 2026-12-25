@@ -51,7 +51,7 @@ export function ScoreLog({ rows }: { rows: { id: string; player: string; machine
     {rows.length > 8 && <input type="search" className="veld mb-3" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Zoek op speler of kast" aria-label="Zoek op speler of kast" />}
     <ul>
       {shown.map((s) => (
-        <li key={s.id} className="flex flex-wrap items-center gap-x-4 border-b-2 border-rand py-2">
+        <li key={s.id} className="flex flex-wrap items-center gap-x-4 border-b border-rand py-2">
           <strong className="flex-1 basis-32">{s.player}</strong>
           <span className="text-as">{s.machine}</span>
           <span className="cijfers font-extrabold">{number(s.score)}</span>

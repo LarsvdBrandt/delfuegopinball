@@ -46,11 +46,11 @@ export default async function Machines({ searchParams }: PageProps<"/kasten">) {
           </section>
         )}
         <nav aria-label="Tijdperk" className="mt-4 flex flex-wrap gap-2">
-          {DECADES.map((d) => <Link key={d} href={d === decade ? "/kasten" : `/kasten?jaren=${d}`} scroll={false} aria-current={d === decade ? "page" : undefined} className={`knop knop-klein ${d === decade ? "knop-vuur" : ""}`}>{d < 2000 ? `Jaren ${d - 1900}` : d}</Link>)}
+          {DECADES.map((d) => <Link key={d} href={d === decade ? "/kasten" : `/kasten?jaren=${d}`} scroll={false} aria-current={d === decade ? "page" : undefined} className={`knop knop-klein ${d === decade ? "knop-aan" : ""}`}>{d < 2000 ? `Jaren ${d - 1900}` : d}</Link>)}
         </nav>
         {era && decade && (
           <section className="mt-8">
-            <h2 className="mb-3 text-3xl">{number(era.total)} kasten</h2>
+            <h2 className="mb-3 kop">{number(era.total)} kasten</h2>
             <Register rows={era.rows} here={here} year />
             {era.total > SIZE && (
               <nav aria-label="Pagina's" className="mt-6 flex items-center gap-4">
@@ -64,12 +64,12 @@ export default async function Machines({ searchParams }: PageProps<"/kasten">) {
         {!q && !decade && (
           <div className="mt-10">
             {machines.length ? <MachineCards machines={machines} best={best} />
-              : <p className="flex items-center gap-4 border-y-4 border-rand py-8 text-2xl font-extrabold"><Icon name="kast" className="size-9 text-vlam" />De lijst van onze kasten volgt</p>}
+              : <p className="flex items-center plaat gap-3 p-5 text-lg font-bold sm:p-6"><Icon name="kast" className="size-6 text-vlam" />De lijst van onze kasten volgt</p>}
           </div>
         )}
         {known.length > 0 && (
           <section className="mt-14">
-            <h2 className="mb-5 flex items-center gap-3 text-4xl"><Icon name="wereld" className="size-8 text-vlam" />Bekende kasten</h2>
+            <h2 className="mb-5 flex items-center gap-3 kop"><Icon name="wereld" className="size-6 text-vlam" />Bekende kasten</h2>
             <KnownMachines rows={known} here={here} />
             <p className="mt-6 text-sm text-as">Meeste tips van spelers op <a className="link" href="https://pintips.net">PinTips</a></p>
           </section>
@@ -84,7 +84,7 @@ function Register({ rows, here, year = false }: { rows: Catalog[]; here: Map<str
   return (
     <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
       {rows.map((c) => (
-        <li key={c.opdb_id} className="border-b-2 border-rand">
+        <li key={c.opdb_id} className="border-b border-rand">
           <Link href={here.has(c.opdb_id) ? `/kasten/${here.get(c.opdb_id)}` : `/register/${c.opdb_id}`} prefetch={false} className="group flex items-center gap-3 py-2">
             <Backglass image={c.image} className="h-12 w-14 rounded" />
             <span className="min-w-0 flex-1 leading-tight"><strong className="block group-hover:text-goud">{c.name}</strong><span className="text-sm text-as">{(year ? [c.year, c.maker] : [c.maker, c.year]).filter(Boolean).join(" ")}</span></span>

@@ -32,13 +32,13 @@ export default async function Scoring({ params }: PageProps<"/scoor/[key]">) {
   return (
     <div className="mx-auto max-w-xl px-4 pt-14">
       <Live seconds={8} watch={t.id} stamp={stamp} />
-      <h1 className="chroom w-fit text-5xl">{t.name}</h1>
+      <h1 className="titel">{t.name}</h1>
       <p className="mb-8 mt-3"><Link className="knop knop-klein" href={`/toernooien/${t.slug}`}><Icon name="beker" />Stand</Link></p>
       {t.status !== "bezig" ? (
         <p className="plaat p-6 text-lg">{t.status === "gepland" ? "Nog niet begonnen" : "Afgelopen"}</p>
       ) : isSolo(t.format) && !round ? (
         <div className="space-y-8">
-          {mine.map((e) => <section key={e.id}><h2 className="mb-3 text-3xl">{e.name}</h2><MyScore entry={{ id: e.id, name: e.name }} machines={machines} strokes={golf} /></section>)}
+          {mine.map((e) => <section key={e.id}><h2 className="mb-3 kop">{e.name}</h2><MyScore entry={{ id: e.id, name: e.name }} machines={machines} strokes={golf} /></section>)}
           {!mine.length && <Claim scoreKey={key} players={players} />}
           <details open={!mine.length}>
             <summary className="link w-fit">Voor iemand anders invullen</summary>
@@ -49,10 +49,10 @@ export default async function Scoring({ params }: PageProps<"/scoor/[key]">) {
         <div className="space-y-8">
           {!mine.length && <Claim scoreKey={key} players={players} />}
           <section>
-            <h2 className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-3xl">{free ? "Nu bezig" : roundTitle(play.matches, round)}{free && <Timer left={time} className="text-2xl" />}</h2>
+            <h2 className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-1 kop">{free ? "Nu bezig" : roundTitle(play.matches, round)}{free && <Timer left={time} className="text-2xl" />}</h2>
             <div className="space-y-4">
               {mine.map((e) => { const m = views.find((v) => v.players.length > 1 && v.players.some((p) => p.id === e.id)); const line = queue.findIndex((q) => q.id === e.id);
-                return m ? <MyMatch key={e.id} entry={e.id} match={m} /> : line >= 0 && <p key={e.id} className="plaat p-5 text-xl font-bold text-goud"><Fact icon="klok">{e.name}, plek {line + 1} in de rij</Fact></p>; })}
+                return m ? <MyMatch key={e.id} entry={e.id} match={m} /> : line >= 0 && <p key={e.id} className="plaat p-5 text-lg font-bold text-goud"><Fact icon="klok">{e.name}, plek {line + 1} in de rij</Fact></p>; })}
               <MatchPicker matches={views.filter((v) => !v.players.some((p) => mine.some((e) => e.id === p.id)))} save={saveMatchByKey.bind(null, key)} />
             </div>
           </section>

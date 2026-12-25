@@ -9,7 +9,7 @@ export function MachineName({ id, name }: { id: string; name: string }) {
   const { res, act } = useAct();
   return (
     <>
-      <input className="-ml-0.5 w-full rounded-md border-2 border-transparent bg-transparent text-lg font-bold hover:border-rand focus:border-goud focus:px-2 focus:outline-none" aria-label={`Naam van ${name}`} value={text} maxLength={80}
+      <input className="-ml-0.5 w-full rounded-md border border-transparent bg-transparent text-lg font-bold hover:border-rand focus:border-goud focus:px-2 focus:outline-none" aria-label={`Naam van ${name}`} value={text} maxLength={80}
         onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
         onBlur={() => { const next = text.trim(); if (!next) setText(name); else if (next !== name) act(() => renameMachine(id, next)); }} />
       {res && !res.ok && <Note res={res} />}

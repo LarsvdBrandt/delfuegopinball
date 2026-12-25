@@ -38,7 +38,7 @@ export function ScoreForm({ players, machines, save, strokes = false }: {
           <div className="grid grid-cols-5 gap-2">
             {Array.from({ length: 10 }, (_, i) => String(i + 1)).map((n) => (
               <button key={n} type="button" aria-pressed={score === n} onClick={() => setScore(n)}
-                className={`cijfers min-h-12 rounded-lg border-2 text-xl font-extrabold ${score === n ? "border-vlam bg-vlam text-roet" : "border-rand bg-sintel hover:border-goud"}`}>{n}</button>
+                className={`cijfers min-h-12 rounded-lg border text-lg font-bold ${score === n ? "border-vlam bg-vlam text-roet" : "border-rand bg-sintel hover:border-goud"}`}>{n}</button>
             ))}
           </div>
         </fieldset>

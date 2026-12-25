@@ -6,7 +6,7 @@ export function Queue({ rows, mine = [], big = false }: { rows: { id: string; na
   if (!rows.length) return null;
   return (
     <section>
-      <h3 className={`mb-2 flex items-center gap-2 ${big ? "text-2xl" : "text-xl"}`}><Icon name="spelers" className="size-6 text-vlam" />In de rij</h3>
+      <h3 className={`mb-2 flex items-center gap-2 ${big ? "text-2xl" : "text-lg"}`}><Icon name="spelers" className="size-5 text-vlam" />In de rij</h3>
       <ol className="flex flex-wrap gap-2">
         {rows.map((r, i) => (
           <li key={r.id} className={`flex items-center gap-2 rounded-lg px-3 py-1.5 font-bold ${big ? "text-lg" : ""} ${mine.includes(r.id) ? "bg-goud text-roet" : "bg-sintel"}`}>
@@ -28,7 +28,7 @@ export function Results({ matches }: { matches: MatchView[] }) {
         {matches.map((m) => {
           const [win, lose] = [...m.players].sort((a, b) => (a.place ?? 9) - (b.place ?? 9));
           return (
-            <li key={m.id} className="flex flex-wrap items-baseline gap-x-3 border-b-2 border-rand py-2">
+            <li key={m.id} className="flex flex-wrap items-baseline gap-x-3 border-b border-rand py-2">
               <span className="font-bold"><Icon name="kroon" className="size-5 text-goud" /><span className="sr-only">Winnaar</span> {win?.name}</span>
               <span className="text-as">tegen {lose?.name}</span>
               <span className="ml-auto text-sm text-as">{m.machine}</span>

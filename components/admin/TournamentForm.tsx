@@ -39,7 +39,7 @@ export function TournamentForm({ values, machines, locked = false }: { values: F
       {locked && <input type="hidden" name="format" value={values.format} />}
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="font-bold sm:col-span-2">Naam
-          <input name="name" className="veld mt-1 text-xl" defaultValue={values.name} required minLength={3} maxLength={80} placeholder="Vrijdagavondtoernooi" />
+          <input name="name" className="veld mt-1 text-lg" defaultValue={values.name} required minLength={3} maxLength={80} placeholder="Vrijdagavondtoernooi" />
         </label>
         <label className="font-bold">Wanneer
           <input name="starts" type="datetime-local" className="veld mt-1" defaultValue={values.starts} required />
@@ -66,7 +66,7 @@ export function TournamentForm({ values, machines, locked = false }: { values: F
               const on = picked.has(m.id);
               return (
                 <li key={m.id}>
-                  <label className={`flex h-full min-h-14 cursor-pointer items-center gap-2.5 rounded-xl border-2 p-1.5 leading-tight has-focus-visible:outline-3 has-focus-visible:outline-goud ${on ? "border-vlam bg-sintel" : "border-rand hover:border-goud"} ${picked.size && !on ? "text-as" : ""}`}>
+                  <label className={`flex h-full min-h-14 cursor-pointer items-center gap-2.5 rounded-xl border p-1.5 leading-tight has-focus-visible:outline-3 has-focus-visible:outline-goud ${on ? "border-vlam bg-sintel" : "border-rand hover:border-goud"} ${picked.size && !on ? "text-as" : ""}`}>
                     <input type="checkbox" name="machine_ids" value={m.id} checked={on} className="sr-only" onChange={() => toggle(m.id)} />
                     <Backglass image={m.image} className="h-11 w-12 rounded-lg" />
                     <span className="min-w-0 flex-1 text-sm font-bold [overflow-wrap:anywhere]">{m.name}</span>
@@ -84,9 +84,9 @@ export function TournamentForm({ values, machines, locked = false }: { values: F
         <legend className="mb-2 font-bold">Spelvorm</legend>
         <div className="grid gap-2 sm:grid-cols-3">
           {(Object.keys(FORMATS) as Format[]).map((key) => (
-            <label key={key} className={`cursor-pointer rounded-xl border-2 p-4 has-focus-visible:outline-3 has-focus-visible:outline-goud ${format === key ? "border-vlam bg-sintel" : "border-rand bg-kool"} ${locked ? "opacity-60" : "hover:border-goud"}`}>
+            <label key={key} className={`cursor-pointer rounded-xl border p-4 has-focus-visible:outline-3 has-focus-visible:outline-goud ${format === key ? "border-vlam bg-sintel" : "border-rand bg-kool"} ${locked ? "opacity-60" : "hover:border-goud"}`}>
               <input type="radio" name="format" value={key} checked={format === key} onChange={() => setFormat(key)} className="sr-only" />
-              <span className="flex items-center gap-2 text-xl font-extrabold"><Icon name={FORMAT_ICON[key]} className="size-6 text-vlam" />{FORMATS[key].name}</span>
+              <span className="flex items-center gap-2 text-lg font-bold"><Icon name={FORMAT_ICON[key]} className="size-6 text-vlam" />{FORMATS[key].name}</span>
               <span className="text-sm text-as">{FORMATS[key].short}</span>
             </label>
           ))}

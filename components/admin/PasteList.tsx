@@ -33,7 +33,7 @@ export function PasteList({ open = false }: { open?: boolean }) {
             {rows.map((r, i) => {
               const hit = r.options.find((o) => o.id === r.choice);
               return (
-                <li key={r.line} className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-b-2 border-rand py-2.5 ${r.choice ? "" : "opacity-60"}`}>
+                <li key={r.line} className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rand py-2.5 ${r.choice ? "" : "opacity-60"}`}>
                   <Backglass image={hit?.image} className="h-12 w-14 rounded-lg" />
                   <strong className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere]">{r.line}</strong>
                   <select className="veld min-h-11 w-full py-1 text-base sm:w-80" aria-label={`Kast voor ${r.line}`} value={r.choice} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, choice: e.target.value } : x)))}>

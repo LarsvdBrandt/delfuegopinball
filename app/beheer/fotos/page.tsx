@@ -12,7 +12,7 @@ export default async function Photos() {
   const photos = await listPhotos();
   return (
     <>
-      <h1 className="chroom mb-6 w-fit text-5xl">Foto&apos;s</h1>
+      <h1 className="titel mb-6">Foto&apos;s</h1>
       <PhotoUpload />
       <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {photos.map((p) => (

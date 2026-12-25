@@ -12,9 +12,9 @@ const SHOWN: Format[] = ["matchplay", "strikes", "highscore"];
 export function RuleCard({ format, level = 3 }: { format: Format; level?: 2 | 3 }) {
   const Title = level === 2 ? "h2" : "h3";
   return (
-    <article className="kaart p-5">
-      <Title className="flex items-center gap-3 text-3xl"><Icon name={FORMAT_ICON[format]} className="size-9 text-gloed" />{FORMATS[format].name}</Title>
-      <p className="mt-2 font-semibold">{FORMATS[format].text}</p>
+    <article className="plaat p-5">
+      <Title className="flex items-center gap-2.5 text-xl"><Icon name={FORMAT_ICON[format]} className="size-6 text-vlam" />{FORMATS[format].name}</Title>
+      <p className="mt-2 text-as">{FORMATS[format].text}</p>
     </article>
   );
 }
@@ -22,18 +22,18 @@ export function RuleCard({ format, level = 3 }: { format: Format; level?: 2 | 3 
 /** De drie meest gespeelde spelvormen als instructiekaarten. */
 export function RuleCards() {
   return (
-    <div className="grid gap-5 md:grid-cols-3">
+    <div className="grid gap-3 sm:gap-4 md:grid-cols-3">
       {SHOWN.map((key) => (
-        <article key={key} className="kaart p-5">
-          <h3 className="flex items-center gap-3 text-3xl"><Icon name={FORMAT_ICON[key]} className="size-9 text-gloed" />{FORMATS[key].name}</h3>
-          <p className="mt-2 font-semibold">{FORMATS[key].short}</p>
-          <ol className="mt-4 grid grid-cols-4 border-2 border-[#1c0d07] text-center">
+        <article key={key} className="plaat p-5">
+          <h3 className="flex items-center gap-2.5 text-xl"><Icon name={FORMAT_ICON[key]} className="size-6 text-vlam" />{FORMATS[key].name}</h3>
+          <p className="mt-1.5 text-as">{FORMATS[key].short}</p>
+          <ol className="mt-4 grid grid-cols-4 gap-1.5 text-center">
             {RESULT[key].map((r, i) => (
-              <li key={i} className={`border-[#1c0d07] py-1.5 not-last:border-r-2 ${i === 0 ? "bg-goud" : ""}`}>
-                <span className="block text-sm font-semibold">{i + 1}e</span>
-                <span className="cijfers grid h-8 place-items-center text-2xl font-extrabold leading-none [font-stretch:80%]">
-                  {r === "ok" ? <><Icon name="ok" className="size-6" /><span className="sr-only">veilig</span></>
-                    : r === "kruis" ? <><Icon name="kruis" className="size-6 text-gloed" /><span className="sr-only">strike</span></> : r}
+              <li key={i} className={`rounded-lg py-2 ${i === 0 ? "bg-vlam/15 text-goud" : "bg-sintel"}`}>
+                <span className="block text-xs text-as">{i + 1}e</span>
+                <span className="cijfers grid h-7 place-items-center text-lg font-bold leading-none">
+                  {r === "ok" ? <><Icon name="ok" className="size-5" /><span className="sr-only">veilig</span></>
+                    : r === "kruis" ? <><Icon name="kruis" className="size-5 text-[#ff5c47]" /><span className="sr-only">strike</span></> : r}
                 </span>
               </li>
             ))}

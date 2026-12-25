@@ -9,8 +9,8 @@ export function SignupForm({ tournament, full, me }: { tournament: string; full:
   const [who, setWho] = useState<Who>(me);
   const { res, busy, onSubmit } = useSubmit(signup);
   return (
-    <form onSubmit={onSubmit} className="plaat grid gap-4 p-6" style={{ "--lijn": "#ff6a00" } as React.CSSProperties}>
-      <h2 className="flex items-center gap-3 text-3xl"><Icon name="flipper" className="size-8 text-vlam" />Doe mee</h2>
+    <form onSubmit={onSubmit} className="plaat grid gap-4 p-5 sm:p-6">
+      <h2 className="flex items-center gap-3 kop"><Icon name="flipper" className="size-6 text-vlam" />Doe mee</h2>
       <input type="hidden" name="tournament" value={tournament} />
       <input type="hidden" name="mp" value={who.mp ?? ""} />
       <input type="hidden" name="ifpa" value={who.ifpa ?? ""} />

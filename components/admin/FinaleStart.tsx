@@ -18,7 +18,7 @@ export function FinaleStart({ tournament, tied, places, main }: { tournament: st
               const on = chosen.includes(p.id);
               return (
                 <button key={p.id} type="button" aria-pressed={on} disabled={!on && !short} onClick={() => setChosen(on ? chosen.filter((x) => x !== p.id) : [...chosen, p.id])}
-                  className={`knop knop-klein ${on ? "knop-vuur" : ""}`}>{on && <Icon name="ok" />}{p.name}</button>
+                  className={`knop knop-klein ${on ? "knop-aan" : ""}`}>{on && <Icon name="ok" />}{p.name}</button>
               );
             })}
           </div>

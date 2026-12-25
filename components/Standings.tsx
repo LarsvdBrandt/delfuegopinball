@@ -20,7 +20,7 @@ export function Standings({ rows, format, strikes, big = false, links = {}, mine
   return (
     <table className={`w-full border-collapse ${big ? "text-2xl" : ""}`}>
       <thead>
-        <tr className="border-b-2 border-rand text-left text-sm text-as">
+        <tr className="border-b border-rand text-left text-sm text-as">
           <th className="w-12 py-2 pr-2 font-semibold"><span className="sr-only">Plek</span>#</th>
           <th className="py-2 font-semibold">Speler</th>
           <th className="py-2 text-right font-semibold max-xs:hidden">{side}</th>
@@ -29,18 +29,18 @@ export function Standings({ rows, format, strikes, big = false, links = {}, mine
       </thead>
       <tbody>
         {rows.map((r) => (
-          <tr key={r.entryId} className={`border-b-2 border-rand ${r.out ? "text-as" : ""} ${mine.includes(r.entryId) ? "bg-sintel" : ""}`}>
-            <td className={`cijfers py-2.5 pl-1 pr-2 text-[1.2em] font-extrabold ${r.position <= 3 && !r.out && (r.played || r.points) ? "text-goud" : ""}`}>{r.played || r.points ? r.position : "-"}</td>
+          <tr key={r.entryId} className={`border-b border-rand ${r.out ? "text-as" : ""} ${mine.includes(r.entryId) ? "bg-sintel" : ""}`}>
+            <td className={`cijfers py-2.5 pl-1 pr-2 font-bold ${r.position <= 3 && !r.out && (r.played || r.points) ? "text-goud" : ""}`}>{r.played || r.points ? r.position : "-"}</td>
             <td className="py-2.5 font-bold [overflow-wrap:anywhere]">
               {links[r.entryId] ? <Link className="hover:text-goud" href={`/spelers/${links[r.entryId]}`} prefetch={false}>{r.name}</Link> : r.name}
               {r.out && format === "strikes" && <span className="ml-2 text-sm font-normal">ligt eruit</span>}
             </td>
             <td className="cijfers py-2.5 text-right max-xs:hidden">{sideCell(r)}</td>
-            <td className="cijfers py-2.5 pl-4 pr-1 text-right text-[1.2em] font-extrabold">
+            <td className="cijfers py-2.5 pl-4 pr-1 text-right font-bold">
               {format === "strikes" ? (
                 <span aria-label={`${r.points} van ${strikes}`} className="inline-flex gap-1">
                   {strikes > 6 ? `${r.points}/${strikes}` : Array.from({ length: strikes }, (_, i) => (
-                    <span key={i} aria-hidden className={`size-3.5 rounded-full border-2 ${i < r.points ? "border-gloed bg-gloed" : "border-rand"}`} />
+                    <span key={i} aria-hidden className={`size-3.5 rounded-full border ${i < r.points ? "border-gloed bg-gloed" : "border-rand"}`} />
                   ))}
                 </span>
               ) : mainCell(r)}

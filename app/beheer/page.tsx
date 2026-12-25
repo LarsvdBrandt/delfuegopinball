@@ -16,7 +16,7 @@ export default async function Dashboard() {
   return (
     <div className="space-y-14">
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="chroom w-fit text-5xl">Toernooien</h1>
+        <h1 className="titel">Toernooien</h1>
         <Link href={`/tv?club=${club.data?.slug ?? ""}`} className="knop sm:ml-auto"><Icon name="tv" />Scherm in de hal</Link>
         <Link href="/beheer/nieuw" className="knop knop-vuur"><Icon name="plus" />Nieuw toernooi</Link>
       </div>
@@ -25,13 +25,13 @@ export default async function Dashboard() {
       )}
       {open.length ? <TournamentList items={open} base="/beheer/toernooi" /> : (
         <div className="plaat flex flex-wrap items-center justify-between gap-4 p-6">
-          <p className="text-2xl font-extrabold">Eerst even oefenen?</p>
+          <p className="text-lg font-bold">Eerst even oefenen?</p>
           <ActionButton action={createPractice}><Icon name="speel" />Oefentoernooi</ActionButton>
         </div>
       )}
-      {done.length > 0 && <section><h2 className="mb-4 text-3xl">Afgelopen</h2><TournamentList items={done} base="/beheer/toernooi" /></section>}
+      {done.length > 0 && <section><h2 className="mb-4 kop">Afgelopen</h2><TournamentList items={done} base="/beheer/toernooi" /></section>}
       <section className="max-w-2xl">
-        <h2 className="mb-4 flex items-center gap-3 text-3xl"><Icon name="link" className="size-7 text-vlam" />Haal op van Match Play</h2>
+        <h2 className="mb-4 flex items-center gap-3 kop"><Icon name="link" className="size-6 text-vlam" />Haal op van Match Play</h2>
         <ImportMatchplay />
       </section>
     </div>

@@ -31,7 +31,7 @@ export default async function Ranking({ searchParams }: PageProps<"/ranglijst">)
       <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6 xl:max-w-7xl">
         <nav aria-label="Ranglijsten" className="mb-8 flex flex-wrap gap-2">
           {tabs.map(([k, label, icon]) => (
-            <Link key={k} href={`/ranglijst?lijst=${k}`} aria-current={k === tab ? "page" : undefined} className={`knop knop-klein ${k === tab ? "knop-vuur" : ""}`}><Icon name={icon} />{label}</Link>
+            <Link key={k} href={`/ranglijst?lijst=${k}`} aria-current={k === tab ? "page" : undefined} className={`knop knop-klein ${k === tab ? "knop-aan" : ""}`}><Icon name={icon} />{label}</Link>
           ))}
         </nav>
         {tab === "club" && <Club asked={Number(one("jaar"))} />}
@@ -43,8 +43,8 @@ export default async function Ranking({ searchParams }: PageProps<"/ranglijst">)
 }
 
 const Head = ({ children, className = "" }: { children?: React.ReactNode; className?: string }) => <th className={`py-2 font-semibold ${className}`}>{children}</th>;
-const table = "w-full max-w-4xl border-collapse text-lg";
-const place = (n: number) => `cijfers w-20 py-2.5 pr-3 text-xl font-extrabold ${n <= 3 ? "text-goud" : ""}`;
+const table = "w-full max-w-4xl border-collapse";
+const place = (n: number) => `cijfers w-20 py-2.5 pr-3 font-bold ${n <= 3 ? "text-goud" : ""}`;
 
 async function Club({ asked }: { asked: number }) {
   const now = new Date().getFullYear();
@@ -52,8 +52,8 @@ async function Club({ asked }: { asked: number }) {
   const rows = await clubRanking(year, (await homeClub()).id);
   const world = rows.some((r) => r.ifpaRank);
   if (!rows.length) return (
-    <div className="border-y-4 border-rand py-8">
-      <p className="text-2xl font-extrabold">Nog geen uitslagen in {year}</p>
+    <div className="plaat p-5 sm:p-6">
+      <p className="text-lg font-bold">Nog geen uitslagen in {year}</p>
       <Link href="/toernooien" className="knop knop-vuur mt-5"><Icon name="kalender" />Toernooien</Link>
     </div>
   );
@@ -61,17 +61,17 @@ async function Club({ asked }: { asked: number }) {
     <>
       <p className="mb-6 flex flex-wrap gap-x-8 gap-y-2 font-bold"><Fact icon="speler">Meedoen = 1 punt</Fact><Fact icon="kroon">Speler onder je = 1 punt</Fact></p>
       <table className={table}>
-        <thead><tr className="border-b-2 border-rand text-left text-sm text-as"><Head>#</Head><Head>Speler</Head><Head className="text-right max-xs:hidden">Toernooien</Head><Head className="pl-4 text-right max-xs:hidden">Gewonnen</Head>{world && <Head className="pl-4 text-right">IFPA</Head>}<Head className="pl-4 text-right">Punten</Head></tr></thead>
+        <thead><tr className="border-b border-rand text-left text-sm text-as"><Head>#</Head><Head>Speler</Head><Head className="text-right max-xs:hidden">Toernooien</Head><Head className="pl-4 text-right max-xs:hidden">Gewonnen</Head>{world && <Head className="pl-4 text-right">IFPA</Head>}<Head className="pl-4 text-right">Punten</Head></tr></thead>
         <tbody>
           {rows.map((r) => {
             const n = 1 + rows.filter((o) => o.points > r.points).length;
             return (
-              <tr key={r.id} className="border-b-2 border-rand">
+              <tr key={r.id} className="border-b border-rand">
                 <td className={place(n)}>{n}</td>
                 <td className="py-2.5 font-bold [overflow-wrap:anywhere]">{r.slug ? <Link className="hover:text-goud" href={`/spelers/${r.slug}`} prefetch={false}>{r.name}</Link> : r.name}</td>
                 <td className="cijfers py-2.5 text-right max-xs:hidden">{r.events}</td><td className="cijfers py-2.5 text-right max-xs:hidden">{r.wins}</td>
                 {world && <td className="cijfers py-2.5 text-right text-as">{r.ifpaRank && number(r.ifpaRank)}</td>}
-                <td className="cijfers py-2.5 text-right text-xl font-extrabold">{r.points}</td>
+                <td className="cijfers py-2.5 text-right font-bold">{r.points}</td>
               </tr>
             );
           })}
@@ -95,16 +95,16 @@ async function World({ page, q }: { page: number; q: string }) {
       </Form>
       {rows.length ? (
         <table className={table}>
-          <thead><tr className="border-b-2 border-rand text-left text-sm text-as"><Head>#</Head><Head>Speler</Head><Head className="text-right max-xs:hidden">Laatst gespeeld</Head><Head className="pl-4 text-right">Rating</Head></tr></thead>
+          <thead><tr className="border-b border-rand text-left text-sm text-as"><Head>#</Head><Head>Speler</Head><Head className="text-right max-xs:hidden">Laatst gespeeld</Head><Head className="pl-4 text-right">Rating</Head></tr></thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.key} className="border-b-2 border-rand">
+              <tr key={r.key} className="border-b border-rand">
                 <td className={place(r.rank)}>{number(r.rank)}</td>
                 <td className="py-2.5 font-bold [overflow-wrap:anywhere]">
                   {r.mp_id || r.ifpa_id ? <a className="hover:text-goud" rel="noreferrer" href={r.mp_id ? `https://app.matchplay.events/users/${r.mp_id}` : `https://www.ifpapinball.com/player.php?p=${r.ifpa_id}`}>{r.name}</a> : r.name}
                 </td>
                 <td className="py-2.5 text-right text-as max-xs:hidden">{r.last_on && shortDate(r.last_on)}</td>
-                <td className="cijfers py-2.5 pl-4 text-right text-xl font-extrabold">{Math.round(r.low)}</td>
+                <td className="cijfers py-2.5 pl-4 text-right font-bold">{Math.round(r.low)}</td>
               </tr>
             ))}
           </tbody>
@@ -121,16 +121,16 @@ function Wppr({ rows, page, at, tab }: { rows: RankRow[]; page: number; at: stri
   return (
     <>
       <table className={table}>
-        <thead><tr className="border-b-2 border-rand text-left text-sm text-as"><Head>#</Head><Head>Speler</Head><Head className="text-right max-xs:hidden">{tab === "wppr" ? "Land" : "Plaats"}</Head><Head className="pl-4 text-right">Punten</Head></tr></thead>
+        <thead><tr className="border-b border-rand text-left text-sm text-as"><Head>#</Head><Head>Speler</Head><Head className="text-right max-xs:hidden">{tab === "wppr" ? "Land" : "Plaats"}</Head><Head className="pl-4 text-right">Punten</Head></tr></thead>
         <tbody>
           {shown.map((r, i) => {
             const n = tab === "nederland" ? (page - 1) * SIZE + i + 1 : r.rank;
             return (
-              <tr key={r.id} className="border-b-2 border-rand">
+              <tr key={r.id} className="border-b border-rand">
                 <td className={place(n)}>{number(n)}</td>
                 <td className="py-2.5 font-bold"><a className="hover:text-goud" rel="noreferrer" href={`https://www.ifpapinball.com/player.php?p=${r.id}`}>{r.name}</a></td>
                 <td className="py-2.5 text-right text-as max-xs:hidden">{tab === "wppr" ? r.country && countryName(r.country) : r.city}</td>
-                <td className="cijfers py-2.5 pl-4 text-right text-xl font-extrabold">{r.points.toLocaleString("nl-NL", { maximumFractionDigits: 1 })}</td>
+                <td className="cijfers py-2.5 pl-4 text-right font-bold">{r.points.toLocaleString("nl-NL", { maximumFractionDigits: 1 })}</td>
               </tr>
             );
           })}

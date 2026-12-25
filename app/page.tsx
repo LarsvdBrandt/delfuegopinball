@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Contact } from "@/components/Contact";
 import { Dmd } from "@/components/Dmd";
 import { Embers } from "@/components/Embers";
-import { Flames } from "@/components/Flames";
 import { PinballGame } from "@/components/game/PinballGame";
 import { HighScores } from "@/components/HighScores";
 import { Fact, Icon } from "@/components/Icon";
@@ -31,14 +30,13 @@ export default async function Home() {
 
   return (
     <>
-      <section className="relative isolate overflow-hidden max-lg:has-[.touch-none]:z-50">
-        <Flames className="-z-20 h-52 sm:h-72" />
+      <section className="relative isolate overflow-hidden border-b border-rand max-lg:has-[.touch-none]:z-50">
         <Embers className="-z-10" />
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-12 sm:px-6 lg:min-h-[calc(100dvh-4.25rem)] lg:grid-cols-[1.15fr_1fr] lg:py-8">
           <div className="text-center lg:text-left">
             <Image src={logo} alt="Del Fuego Pinball" priority quality={88} sizes="(min-width: 1024px) 34rem, 80vw"
-              className="mx-auto h-auto w-[min(80vw,24rem)] lg:mx-0 lg:w-[min(100%,60dvh)]" />
-            <h1 className="mt-5 text-4xl sm:text-6xl">Flipperen in Weert</h1>
+              className="mx-auto h-auto w-[min(72vw,20rem)] lg:mx-0 lg:w-[min(80%,52dvh)]" />
+            <h1 className="mt-6 text-3xl sm:text-5xl">Flipperen in Weert</h1>
             <div className="mt-6 flex flex-wrap justify-center gap-3 lg:justify-start">
               <Link href={next ? `/toernooien/${next.slug}` : "/toernooien"} className="knop knop-vuur">
                 <Icon name="beker" />{!next ? "Toernooien" : next.status === "bezig" ? "Live stand" : "Doe mee"}
@@ -49,24 +47,25 @@ export default async function Home() {
           <PinballGame champion={scores[0]} className="w-full" />
         </div>
       </section>
-      <div className="vuurlijn" />
 
       <Section title={live.length ? "Nu live" : "Volgend toernooi"} icon="kalender" letter="F">
         {next ? (
           <div className="space-y-3">
-            <Link href={`/toernooien/${next.slug}`} className="group block rounded-2xl bg-vlam p-5 text-roet sm:p-8">
-              <h3 className="text-4xl sm:text-7xl [overflow-wrap:anywhere]">{next.name}</h3>
-              <p className="mt-4 flex flex-wrap gap-x-7 gap-y-2 text-lg font-bold sm:text-xl">
-                <Fact icon="kalender">{longDate(next.starts_at)}</Fact>
-                <Fact icon="klok">{clock(next.starts_at)}</Fact>
-                <Fact icon={FORMAT_ICON[next.format]}>{FORMATS[next.format].name}</Fact>
-                <Fact icon="spelers" label="Spelers">{next.players}{next.max_players && ` / ${next.max_players}`}</Fact>
-                <Icon name="pijl" className="ml-auto size-8 transition-transform group-hover:translate-x-2" />
-              </p>
+            <Link href={`/toernooien/${next.slug}`} className="plaat group flex flex-col gap-6 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+              <div className="min-w-0">
+                <h3 className="text-2xl sm:text-3xl [overflow-wrap:anywhere]">{next.name}</h3>
+                <p className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-as">
+                  <Fact icon="kalender">{longDate(next.starts_at)}</Fact>
+                  <Fact icon="klok">{clock(next.starts_at)}</Fact>
+                  <Fact icon={FORMAT_ICON[next.format]}>{FORMATS[next.format].name}</Fact>
+                  <Fact icon="spelers" label="Spelers">{next.players}{next.max_players && ` / ${next.max_players}`}</Fact>
+                </p>
+              </div>
+              <span className="knop knop-vuur shrink-0">{next.status === "bezig" ? "Live stand" : "Doe mee"}<Icon name="pijl" /></span>
             </Link>
             {more.length > 0 && <TournamentList items={more.slice(0, 3)} />}
           </div>
-        ) : <Dmd lines={["BINNENKORT", "HOU DE SITE IN DE GATEN"]} />}
+        ) : <Dmd lines={["BINNENKORT", "HOU DE SITE IN DE GATEN"]} className="max-w-3xl" />}
       </Section>
 
       <Section title="Zo speel je mee" icon="flipper" letter="U"><RuleCards /></Section>
@@ -90,7 +89,7 @@ export default async function Home() {
         <Section title="Binnenkijken" icon="camera">
           <ul className="columns-2 gap-3 lg:columns-3">
             {photos.map((p) => (
-              <li key={p.id} className="mb-3 break-inside-avoid overflow-hidden rounded-2xl">
+              <li key={p.id} className="mb-3 break-inside-avoid overflow-hidden rounded-xl">
                 <Image src={p.url} alt={p.alt} width={p.width} height={p.height} sizes="(min-width: 1024px) 26rem, 50vw" className="h-auto w-full" />
               </li>
             ))}
@@ -105,7 +104,7 @@ export default async function Home() {
         </Section>
         {ranking.length > 0 && (
           <Section title="Clubranglijst" icon="beker" letter="G">
-            <ol className="text-xl">
+            <ol>
               {ranking.slice(0, 5).map((r) => (
                 <Row key={r.id} place={1 + ranking.filter((o) => o.points > r.points).length} value={r.points}>
                   {r.slug ? <Link className="hover:text-goud" href={`/spelers/${r.slug}`} prefetch={false}>{r.name}</Link> : r.name}
@@ -116,7 +115,7 @@ export default async function Home() {
           </Section>
         )}
         <Section title="Wereldtop" icon="wereld" letter={ranking.length ? undefined : "G"}>
-          <ol className="text-xl">{world.rows.map((r) => <Row key={r.key} place={r.rank} value={String(Math.round(r.low))}>{r.name}</Row>)}</ol>
+          <ol>{world.rows.map((r) => <Row key={r.key} place={r.rank} value={String(Math.round(r.low))}>{r.name}</Row>)}</ol>
           <Link href="/ranglijst?lijst=wereld" className="knop mt-6"><Icon name="zoek" />Zoek jezelf{world.total > 0 && `, ${number(world.total)} spelers`}</Link>
         </Section>
       </div>
@@ -129,7 +128,7 @@ export default async function Home() {
 }
 
 const Row = ({ place, value, children }: { place: number; value: number | string; children: React.ReactNode }) => (
-  <li className="flex items-baseline gap-4 border-b-2 border-rand py-2.5">
+  <li className="flex items-baseline gap-4 border-b border-rand py-2.5">
     <span className="cijfers w-8 shrink-0 font-extrabold text-goud">{place}</span>
     <span className="min-w-0 flex-1 truncate font-bold">{children}</span>
     <span className="cijfers font-extrabold">{typeof value === "number" ? number(value) : value}</span>

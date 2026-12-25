@@ -95,7 +95,7 @@ function Rows({ rows, place = false }: { rows: { key: string; label: string; nam
   return (
     <ol className="text-[3.6vh] font-bold">
       {rows.map((r) => (
-        <li key={r.key} className={`flex items-baseline gap-[1.5vw] border-b-2 border-rand py-[1vh] ${r.top ? "text-goud" : ""}`}>
+        <li key={r.key} className={`flex items-baseline gap-[1.5vw] border-b border-rand py-[1vh] ${r.top ? "text-goud" : ""}`}>
           <span className={place ? "cijfers w-[3vw] shrink-0 font-extrabold" : "min-w-0 flex-1 truncate"}>{r.label}</span>
           <span className={`truncate ${place ? "min-w-0 flex-1" : "max-w-[18vw] text-as"}`}>{r.name}</span>
           <span className="cijfers font-extrabold">{r.value}</span>

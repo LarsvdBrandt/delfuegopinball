@@ -11,7 +11,7 @@ export function RecordForm({ machine, name }: { machine: string; name: string })
   const [photo, setPhoto] = useState<File | null>(null);
   const { busy, res, act } = useAct();
   return (
-    <form className="plaat grid gap-4 p-5" style={{ "--lijn": "#ff6a00" } as React.CSSProperties} onSubmit={(e) => {
+    <form className="plaat grid gap-4 p-5" onSubmit={(e) => {
       e.preventDefault();
       const form = new FormData(e.currentTarget);
       form.delete("photo");
@@ -20,7 +20,7 @@ export function RecordForm({ machine, name }: { machine: string; name: string })
         return sendRecord(null, form);
       }, () => { setScore(""); setPhoto(null); });
     }}>
-      <h2 className="flex items-center gap-3 text-3xl"><Icon name="kroon" className="size-8 text-vlam" />Jouw score</h2>
+      <h2 className="flex items-center gap-3 kop"><Icon name="kroon" className="size-6 text-vlam" />Jouw score</h2>
       <input type="hidden" name="machine" value={machine} />
       <div aria-hidden className="absolute -left-[999rem]"><input name="website" tabIndex={-1} autoComplete="off" /></div>
       <label className="font-bold">Je naam<input name="name" className="veld mt-1" defaultValue={name} required minLength={2} maxLength={40} autoComplete="name" /></label>

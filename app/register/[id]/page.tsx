@@ -29,7 +29,7 @@ export default async function CatalogPage({ params }: PageProps<"/register/[id]"
     <div className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
       <div className="grid gap-8 lg:grid-cols-[1fr_24rem] lg:items-start">
         <div className="min-w-0 space-y-10">
-          <div><h1 className="chroom w-fit text-5xl sm:text-7xl [overflow-wrap:anywhere]">{c.name}</h1><MachineFacts info={c} maker={c.maker} year={c.year} /></div>
+          <div><h1 className="titel">{c.name}</h1><MachineFacts info={c} maker={c.maker} year={c.year} /></div>
           {(places.data ?? []).length > 0 && (
             <ul className="flex flex-wrap gap-3">{places.data!.map((p) => <li key={p.slug}><Link className="knop knop-vuur" href={`/kasten/${p.slug}`}><Icon name="pin" />Speel hem bij {p.clubs.name}</Link></li>)}</ul>
           )}
@@ -37,8 +37,8 @@ export default async function CatalogPage({ params }: PageProps<"/register/[id]"
           <Tips tips={tips} />
           {(siblings.data ?? []).length > 0 && (
             <section>
-              <h2 className="mb-3 text-3xl">Andere uitvoeringen</h2>
-              <ul>{siblings.data!.map((s) => <li key={s.opdb_id} className="border-b-2 border-rand py-2"><Link className="font-bold hover:text-goud" href={`/register/${s.opdb_id}`} prefetch={false}>{s.name}</Link> <span className="text-sm text-as">{[s.maker, s.year].filter(Boolean).join(" ")}</span></li>)}</ul>
+              <h2 className="mb-3 kop">Andere uitvoeringen</h2>
+              <ul>{siblings.data!.map((s) => <li key={s.opdb_id} className="border-b border-rand py-2"><Link className="font-bold hover:text-goud" href={`/register/${s.opdb_id}`} prefetch={false}>{s.name}</Link> <span className="text-sm text-as">{[s.maker, s.year].filter(Boolean).join(" ")}</span></li>)}</ul>
             </section>
           )}
         </div>

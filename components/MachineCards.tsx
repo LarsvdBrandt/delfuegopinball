@@ -13,10 +13,10 @@ export function MachineCards({ machines, best }: { machines: MachineView[]; best
         const no1 = top.get(m.id);
         return (
           <li key={m.id}>
-            <Link href={`/kasten/${m.slug}`} className="plaat group flex h-full flex-col overflow-hidden hover:border-vlam">
+            <Link href={`/kasten/${m.slug}`} className="plaat group flex h-full flex-col overflow-hidden">
               <Backglass image={m.info?.image} size="medium" className="aspect-[5/4] w-full" />
               <span className="flex flex-1 flex-col gap-1 p-3 sm:p-4">
-                <strong className="text-lg font-extrabold leading-tight group-hover:text-goud [font-stretch:80%] sm:text-2xl [overflow-wrap:anywhere]">{m.name}</strong>
+                <strong className="font-bold leading-snug sm:text-lg [overflow-wrap:anywhere]">{m.name}</strong>
                 <span className="text-sm text-as">{[m.manufacturer, m.year].filter(Boolean).join(" ")}</span>
                 {no1 && <span className="cijfers mt-auto flex flex-wrap items-center gap-x-2 pt-2 text-sm"><Icon name="kroon" className="size-5 text-goud" /><span className="min-w-0 truncate font-bold">{no1.name}</span><span className="ml-auto text-goud">{number(no1.score)}</span></span>}
               </span>
@@ -34,8 +34,8 @@ export function KnownMachines({ rows, here }: { rows: Catalog[]; here: Map<strin
       {rows.map((c) => (
         <li key={c.opdb_id}>
           <Link href={here.has(c.opdb_id) ? `/kasten/${here.get(c.opdb_id)}` : `/register/${c.opdb_id}`} prefetch={false} className="group block">
-            <Backglass image={c.image} size="medium" className="aspect-[5/4] w-full rounded-lg" />
-            <strong className="mt-2 block leading-tight group-hover:text-goud">{c.name.replace(/ \([^)]*\)$/, "")}</strong><span className="text-sm text-as">{[c.maker, c.year].filter(Boolean).join(" ")}</span>
+            <Backglass image={c.image} size="medium" className="aspect-[5/4] w-full rounded-xl transition-opacity group-hover:opacity-85" />
+            <strong className="mt-2.5 block text-[0.9375rem] leading-snug">{c.name.replace(/ \([^)]*\)$/, "")}</strong><span className="text-sm text-as">{[c.maker, c.year].filter(Boolean).join(" ")}</span>
           </Link>
         </li>
       ))}

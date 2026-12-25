@@ -36,8 +36,8 @@ export function MatchCard({ match, save, locked = false, canClear = false, canFi
 
   return (
     <article className="plaat p-4" style={match.done ? undefined : ({ "--lijn": "#ff6a00" } as React.CSSProperties)}>
-      <header className="mb-3 flex items-baseline justify-between gap-3 pl-3">
-        <h3 className="flex items-center gap-2 text-xl [overflow-wrap:anywhere]"><Icon name={bye ? "klok" : "kast"} className="size-6 text-vlam" />{bye ? "Vrije ronde" : (match.machine ?? "Vrije keuze")}</h3>
+      <header className="mb-3 flex items-baseline justify-between gap-3 px-2">
+        <h3 className="flex items-center gap-2 text-lg [overflow-wrap:anywhere]"><Icon name={bye ? "klok" : "kast"} className="size-5 text-vlam" />{bye ? "Vrije ronde" : (match.machine ?? "Vrije keuze")}</h3>
         <span className="shrink-0 text-sm text-as">{busy ? "Opslaan..." : match.done ? <><Icon name="ok" className="size-5 text-goud" /><span className="sr-only">Klaar</span></> : match.label}</span>
       </header>
       <ul className="space-y-1.5">
@@ -45,7 +45,7 @@ export function MatchCard({ match, save, locked = false, canClear = false, canFi
           const place = order.indexOf(p.id) + 1;
           const row = (
             <>
-              <span className={`cijfers grid size-9 shrink-0 place-items-center rounded-md text-lg font-extrabold ${place === 1 ? "bg-goud text-roet" : place ? "bg-rand" : "border-2 border-dashed border-rand"}`}>
+              <span className={`cijfers grid size-9 shrink-0 place-items-center rounded-md text-lg font-extrabold ${place === 1 ? "bg-goud text-roet" : place ? "bg-rand" : "border border-dashed border-rand"}`}>
                 {place === 1 ? <><Icon name="kroon" className="size-5" /><span className="sr-only">1</span></> : place || ""}
               </span>
               <span className="min-w-0 text-left font-bold [overflow-wrap:anywhere]">{p.name}</span>

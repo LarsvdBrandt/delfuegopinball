@@ -17,7 +17,7 @@ export function FaultForm({ machine }: { machine: string }) {
       <form className="mt-4 grid gap-3" onSubmit={(e) => { e.preventDefault(); if (kind) act(() => reportFault(machine, kind, note)); }}>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Wat is er stuk?">
           {(Object.keys(FAULTS) as FaultKind[]).map((k) => (
-            <button key={k} type="button" aria-pressed={k === kind} onClick={() => setKind(k)} className={`knop knop-klein ${k === kind ? "knop-vuur" : ""}`}>{FAULTS[k]}</button>
+            <button key={k} type="button" aria-pressed={k === kind} onClick={() => setKind(k)} className={`knop knop-klein ${k === kind ? "knop-aan" : ""}`}>{FAULTS[k]}</button>
           ))}
         </div>
         {kind && (
