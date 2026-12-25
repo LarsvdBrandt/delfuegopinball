@@ -16,7 +16,7 @@ for (const kast of KASTEN) {
   await p.waitForTimeout(800);
   await p.evaluate((k) => window.__toon(k), ECHT[kast] ? await p.evaluate(() => window.__regels[0]) : "afschieten");
   await p.waitForFunction((k) => window.__speler?.draait && window.__speler.g.table.slug === k, kast, { timeout: 90_000 });
-  const png = await p.evaluate(() => {
+  const png = await p.evaluate(async () => {
     const s = window.__speler, { g, beeld } = s, r = g.rules;
     s.pauze();
     g.attract();
@@ -26,6 +26,9 @@ for (const kast of KASTEN) {
     const uit = (id) => { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 5 < 2; };
     r.lamp = (id) => (id.startsWith("bumper-") ? +(g.table.slug !== "smederij") : +!uit(id));
     if (r.flames) r.flames.fill(1);
+    // Losse figuren (een schip, een hert) laden pas bij het eerste beeld, dus even wachten
+    beeld.draw(1 / 60);
+    await new Promise((klaar) => setTimeout(klaar, 1200));
     for (let i = 0; i < 90; i++) beeld.draw(1 / 60);
     return beeld.canvas.toDataURL("image/png");
   });
