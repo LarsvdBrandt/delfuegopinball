@@ -8,15 +8,15 @@ export const uitleg: readonly Onderdeel<Staat>[] = [
     id: "afschieten", icon: "speel", punt: "boven-2", naam: ["Afschieten", "The plunge"],
     tekst: ["Bovenin zijn drie baantjes. Laat de bal door het baantje vallen dat knippert voor extra punten en een hogere jackpot.", "There are three lanes at the top. Drop the ball through the flashing one for extra points and a higher jackpot."],
     stappen: [
-      { zeg: ["Eén van de drie baantjes knippert. Daar moet de bal door.", "One of the three lanes is flashing. That's where the ball should go."], punt: { x: 295, y: 126, z: 6, r: 96 }, bal: [243, 60, 0, 0], doe: (_, k) => { k.begin = true; }, duur: 0.1 },
-      { zeg: ["Raak! 100.000 punten bij je eerste bal, 300.000 bij je derde.", "Got it! 100,000 points on your first ball, 300,000 on your third."], punt: { x: 295, y: 126, z: 6, r: 96 }, bal: [243, 56, 0, 20], doe: (_, k) => { k.begin = true; k.lamp("boven-1", () => 3); k.g.fieldsOn = {}; } },
+      { zeg: ["Eén van de drie baantjes knippert. Daar moet de bal door.", "One of the three lanes is flashing. That's where the ball should go."], punt: { x: 319, y: 212, z: 6, r: 90 }, bal: [273, 146, 0, 0], doe: (_, k) => { k.begin = true; }, duur: 0.1 },
+      { zeg: ["Raak! 100.000 punten bij je eerste bal, 300.000 bij je derde.", "Got it! 100,000 points on your first ball, 300,000 on your third."], punt: { x: 319, y: 212, z: 6, r: 90 }, bal: [273, 142, 0, 20], doe: (_, k) => { k.begin = true; k.lamp("boven-1", () => 3); k.g.fieldsOn = {}; } },
     ],
   },
   {
     id: "vallen", icon: "doel", punt: "muis-3", naam: ["MOUSE TRAP", "MOUSE TRAP"],
     tekst: ["Raak de letters links en rechts. Is MOUSE TRAP compleet, dan staan er twee vallen klaar: in de grote lus en in de steeg.", "Hit the letters on the left and right. Complete MOUSE TRAP and two traps are set: in the big loop and in the right lane."],
     stappen: [
-      { zeg: ["Links staat MOUSE, rechts TRAP. Er mist nog één letter.", "MOUSE is on the left, TRAP on the right. One letter to go."], doe: (s) => s.muis.zet([0, 1, 3, 4, 5, 6, 7, 8]) , punt: { x: 40, y: 598, z: 10, r: 104 } },
+      { zeg: ["Links staat MOUSE, rechts TRAP. Er mist nog één letter.", "MOUSE is on the left, TRAP on the right. One letter to go."], doe: (s) => s.muis.zet([0, 1, 3, 4, 5, 6, 7, 8]) , punt: { x: 120, y: 626, z: 10, r: 104 } },
       { zeg: ["Raak de U...", "Hit the U..."], schot: "muis-3" },
       { zeg: ["De vallen staan open. Vang in allebei een bal.", "The traps are set. Catch a ball in each one."], punt: "val-l" },
     ],
@@ -42,7 +42,7 @@ export const uitleg: readonly Onderdeel<Staat>[] = [
     id: "kaas", icon: "plus", punt: "kaas-3", naam: ["CHEESE", "CHEESE"],
     tekst: ["De linker helling, de rechter helling en de steeg geven elk een letter van CHEESE. Compleet? Dan ligt er een verrassing in het muizengat.", "The left ramp, right ramp and right lane each give a letter of CHEESE. Complete it and a mystery award waits in the mouse hole."],
     stappen: [
-      { zeg: ["Nog één letter en de kaas is compleet.", "One more letter and the cheese is complete."], punt: { x: 284, y: 640, r: 130 }, doe: (s) => s.kaas.zet(5) },
+      { zeg: ["Nog één letter en de kaas is compleet.", "One more letter and the cheese is complete."], punt: { x: 281, y: 836, r: 112 }, doe: (s) => s.kaas.zet(5) },
       { zeg: ["Een van de hellingen is genoeg.", "Either ramp will do."], schot: "trap-l" },
       { zeg: ["Haal nu je verrassing op in het muizengat.", "Now collect your surprise in the mouse hole."], schot: "trap-r", doe: (s) => s.gatOpen.aan() },
     ],
@@ -54,12 +54,12 @@ export const uitleg: readonly Onderdeel<Staat>[] = [
       { zeg: ["1 en 2 zijn al geraakt. Nu de 3.", "1 and 2 are done. Now number 3."], punt: "luik-2", doe: (s, k) => { s.cijfer.zet(2); k.g.gate(LUIK[0], false); k.g.gate(LUIK[1], false); } },
       { zeg: ["Raak!", "Hit it!"], schot: "luik-3" },
       { zeg: ["Het luik is open. Schiet de helling op.", "It's open. Shoot the center ramp."], schot: "trap-m", doe: (_, k) => LUIK.forEach((id) => k.g.gate(id, false)) },
-      { zeg: ["Links en rechts brandt nu een letter van MILLION. Zeven letters is een miljoen.", "Left and right now light a letter of MILLION. Seven letters is worth a million."], punt: { x: 284, y: 730, r: 140 }, doe: (s) => { s.letter.aan(); s.miljoen.zet(3); } },
+      { zeg: ["Links en rechts brandt nu een letter van MILLION. Zeven letters is een miljoen.", "Left and right now light a letter of MILLION. Seven letters is worth a million."], punt: { x: 470, y: 118, r: 120 }, doe: (s) => { s.letter.aan(); s.miljoen.zet(3); } },
     ],
   },
   {
     id: "lus", icon: "opnieuw", punt: "lus", naam: ["De grote lus", "The big loop"],
-    tekst: ["De bal rolt achterlangs en komt bij je rechter flipper terug. Schiet meteen weer: elke keer is hij meer waard. Bij de vierde brandt een extra bal.", "The ball rolls around the back and returns to your right flipper. Shoot again right away: it's worth more every time. The fourth one lights an extra ball."],
+    tekst: ["De bal rolt achterlangs en komt rechts door de steeg terug. Schiet meteen weer: elke keer is hij meer waard. Bij de vierde brandt een extra bal.", "The ball rolls around the back and returns through the right lane. Shoot again right away: it's worth more every time. The fourth one lights an extra ball."],
     stappen: [
       { zeg: ["Drie keer achter elkaar gehaald. Nog één.", "Three in a row. One more."], punt: "lus", doe: (s) => { s.lus.n = 3; } },
       { zeg: ["Snel weer omhoog...", "Quickly, up again..."], schot: "lus" },

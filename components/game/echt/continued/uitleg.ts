@@ -15,9 +15,9 @@ export const uitleg: readonly Onderdeel<Staat>[] = [
     id: "hellingen", icon: "klok", punt: "rivier", naam: ["Drie hellingen", "Three ramps"],
     tekst: ["Elke helling heeft een eigen opdracht van 30 tellen. Links jaag je over de rivier: drie keer omhoog. Rechts stop je drie bankrovers. In het midden red je Polly van de trein, met vijf schoten.", "Each ramp has its own 30-second mode. Left is a river chase: three ramp shots. Right you stop three bank robbers. Center you save Polly from the train, with five shots."],
     stappen: [
-      { zeg: ["De bank wordt overvallen. Op elke helling staat een rover.", "The bank is being robbed. There's a robber on each ramp."], punt: { x: 316, y: 440, r: 220 }, doe: (s) => s.overval.start() },
+      { zeg: ["De bank wordt overvallen. Op elke helling staat een rover.", "The bank is being robbed. There's a robber on each ramp."], punt: { x: 316, y: 460, r: 220 }, doe: (s) => s.overval.start() },
       { zeg: ["Schiet de middelste neer...", "Get the one in the middle..."], schot: "trein", doe: (s) => { if (!s.overval.loopt) s.overval.start(); } },
-      { zeg: ["Nog twee, links en rechts.", "Two more, left and right."], punt: { x: 316, y: 440, r: 220 } },
+      { zeg: ["Nog twee, links en rechts.", "Two more, left and right."], punt: { x: 316, y: 460, r: 220 } },
     ],
   },
   {
@@ -46,10 +46,10 @@ export const uitleg: readonly Onderdeel<Staat>[] = [
   deel("bart"),
   deel("boeven"),
   {
-    id: "ster", icon: "beker", punt: { x: 284, y: 700, r: 150 }, naam: ["Bionic Bart", "Bionic Bart"],
+    id: "ster", icon: "beker", punt: { x: 281, y: 836, r: 130 }, naam: ["Bionic Bart", "Bionic Bart"],
     tekst: ["Is de ster vol, dan wacht Bionic Bart in de saloon. Raak de schoten die branden om je wapen te laden en schiet dan op hem. Na drie treffers ligt hij neer en brandt High Noon in de mijn.", "With the star complete, Bionic Bart waits in the saloon. Hit the lit shots to load your weapon, then shoot him. After three hits he's down and High Noon is lit at the mine."],
     stappen: [
-      { zeg: ["Laden: raak een schot waar de pijl knippert.", "Load up: hit a shot with a flashing arrow."], punt: { x: 316, y: 440, r: 220 }, doe: (s) => { s.ster.zet(5); s.meer.laad(false); } },
+      { zeg: ["Laden: raak een schot waar de pijl knippert.", "Load up: hit a shot with a flashing arrow."], punt: { x: 316, y: 460, r: 220 }, doe: (s) => { s.ster.zet(5); s.meer.laad(false); } },
       { zeg: ["Geladen. Nu op Bart!", "Loaded. Now for Bart!"], schot: "bart", doe: (s) => { s.meer.klap.n = 2; s.meer.laad(true); } },
       { zeg: ["Hij ligt neer. Schiet in de mijn voor High Noon: vier ballen en 20 boeven.", "He's down. Shoot the mine for High Noon: four balls and 20 bad guys."], schot: "mijn", doe: (s) => { s.ster.zet(5); s.noonAan.aan(); } },
     ],

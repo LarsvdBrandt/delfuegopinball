@@ -1,47 +1,68 @@
 // Mousin' Around! (Bally, 1989): spel MOUSE TRAP, zet twee vallen en haal de jackpot in het muizengat.
+import { bank, line, seg } from "../../build";
 import type { Lamp } from "../../types";
 import type { Kit } from "../kit";
-import { baan, bak, boog, bovenbanen, bumpers, doelen, gang, gat, helling, indeling, lamp, muur, pijl, rij, type Stuk, zijdoelen } from "../stukken";
+import { baan, bak, boog, bovenbanen, bumpers, doelen, gat, helling, indeling, lamp, muur, pijl, rij, type Stuk } from "../stukken";
 import { maakKast } from "../tafel";
 import mik from "./mik.json";
 import { uitleg } from "./uitleg";
 
-const GEEL = "#ffd02e", ROOD = "#ff3b28", BLAUW = "#39b6ff", GROEN = "#5be36a", WIT = "#fff4e0", ROZE = "#ff7ab8";
+const GEEL = "#ffd02e", ROOD = "#ff3b28", BLAUW = "#39b6ff", GROEN = "#5be36a", WIT = "#fff4e0", ORANJE = "#ffa026";
 export const LUIK = ["luik-1", "luik-2", "luik-3"], VALLEN = ["val-l", "val-r"];
 
+type Punt3 = [x: number, y: number, z: number];
+/** Ronde bocht van een helling, op hoogte z. Graden: 0 is rechts, 270 is boven. */
+const bocht = (x: number, y: number, rx: number, ry: number, van: number, tot: number, z: number): Punt3[] =>
+  Array.from({ length: 9 }, (_, i) => { const a = ((van + ((tot - van) * i) / 8) * Math.PI) / 180; return [x + rx * Math.cos(a), y + ry * Math.sin(a), z]; });
+/** De linker en de rechter helling rollen over hetzelfde stuk terug, langs de linkerkant. */
+const TERUG: Punt3[] = [[55, 470, 56], [59, 590, 45], [68, 690, 33], [83, 780, 17]];
+
+// Alles is opgemeten van de echte kast
 const stukken: Stuk[] = [
   bak({ kickback: true }),
-  bovenbanen(["boven-1", "boven-2", "boven-3"]),
-  bumpers([246, 214], [340, 206], [398, 268]),
-  // Links: de grote lus, met een val erin
-  baan("lus", "l", { melder: 372 }), gat("val-l", 51, 306, { uit: [0, 240], r: 15 }),
-  zijdoelen(["muis-1", "muis-2", "muis-3", "muis-4", "muis-5"], "l", 512, 682),
-  helling("trap-l", 146, 466, { hoek: -0.24, naar: "l" }), muur([80, 268], [118, 350]), muur([80, 450], [112, 470]),
-  // Midden: het luik met 1-2-3, en daarachter een helling
-  doelen(LUIK, [224, 452], [318, 446], { drop: true, muur: false }),
-  helling("trap-m", 268, 420, { hoek: -0.02, lang: 150, top: 72, via: [[300, 226, 78], [372, 196, 78], [470, 236, 74], [520, 306, 66]], naar: "r" }),
-  // Rechts: de helling met het muizengat gaat terug naar links
-  helling("trap-r", 398, 462, { hoek: 0.14, lang: 160, top: 76, via: [[424, 236, 84], [370, 158, 86], [262, 128, 86], [150, 162, 84], [84, 250, 78]], naar: [[56, 360, 74], [57, 480, 62], [69, 600, 48], [79, 700, 34], [83, 770, 20]] }),
-  // De steeg loopt dood op een doel, met de tweede val ervoor
-  gang("steeg", 519, 462, { breed: 50, lang: 120, doel: "steeg-doel" }), muur([494, 342], [546, 306]), gat("val-r", 519, 388, { uit: [0, 300], r: 15 }),
-  zijdoelen(["muis-6", "muis-7", "muis-8", "muis-9"], "r", 540, 676),
+  bovenbanen(["boven-1", "boven-2", "boven-3"], { x: 250, y: 178, stap: 46 }),
+  bumpers([243, 320], [345, 320], [293, 398]),
+  // Links: de grote lus met een val erin, en MOUSE. Achter MOUSE langs komt de bal van de kickback omhoog
+  baan("lus", "l", { boven: 262, onder: 334, melder: 360 }), gat("val-l", 51, 300, { uit: [0, 240], r: 15 }), muur([80, 262], [122, 312]), muur([80, 334], [117, 409]),
+  { walls: [seg(22, 450, 60, 486, "gate", { id: "klep-duwer", pass: [0.69, -0.73] })] }, muur([60, 486], [102, 544]), muur([106, 704], [103, 712], [60, 712], [60, 486]),
+  doelen(["muis-5", "muis-4", "muis-3", "muis-2", "muis-1"], [106, 700], [102, 548], { muur: false }),
+  helling("trap-l", 143, 402, { hoek: -0.23, lang: 125, top: 62, draad: 1, half: 24, via: [...bocht(184, 246, 74, 72, 180, 370, 62), [236, 298, 61], [180, 334, 60], [118, 372, 59], [76, 406, 58]], naar: TERUG }),
+  // Midden: het luik met 1-2-3, en daarachter de helling met de lange glijbaan naar rechts
+  doelen(LUIK, [236, 540], [322, 540], { drop: true, muur: false }), muur([232, 540], [252, 516]), muur([326, 540], [306, 516]),
+  helling("trap-m", 279, 516, { lang: 64, top: 60, draad: 1, half: 24, via: [[278, 446, 58], [272, 440, 60], [266, 446, 60], [264, 470, 59], [270, 520, 58], [307, 606, 56], [373, 664, 51], [452, 724, 42]], naar: [[484, 756, 31], [485, 788, 17]] }),
+  // Rechts: de helling met het muizengat gaat bovenlangs terug naar links, en TRAP
+  helling("trap-r", 398, 404, { hoek: 0.06, lang: 138, top: 68, draad: 1, half: 24, via: bocht(228, 250, 178, 145, 360, 180, 64), naar: [[53, 340, 62], [53, 406, 59], ...TERUG] }),
+  doelen(["muis-6", "muis-7", "muis-8", "muis-9"], [417, 436], [417, 576], { muur: false }), muur([424, 406], [417, 432]),
+  // De steeg loopt dood op een doel, met de tweede val ervoor. De bal uit de lus komt door een klepje in de zijkant en rolt door de steeg omlaag
+  {
+    walls: [
+      ...line([[428, 326], [508, 491], [501, 524]]), seg(501, 524, 492, 568, "gate", { id: "klep-steeg", pass: [-0.98, -0.2] }), ...line([[546, 545], [492, 568], [482, 617], [546, 650]]),
+      ...line([[417, 580], [459, 481], [508, 491]]), ...bank(["steeg-doel"], [460, 492], [503, 501], false, 0),
+    ],
+    sensors: [{ id: "steeg", ax: 434, ay: 552, bx: 491, by: 564, dir: [0.2, -0.98] }],
+    schoten: { steeg: { x: 452, y: 596, z: 8, hoek: 0.36 }, "steeg-doel": { x: 481, y: 497, z: 10, r: 34, hoek: 0.2 } },
+  },
+  gat("val-r", 477, 520, { uit: [-60, 300], r: 15 }),
 ];
 
 const lampen: Lamp[] = [
-  ...["lus", "trap-l", "trap-m", "trap-r", "steeg"].map((s) => pijl(stukken, s, { color: s === "trap-m" ? GROEN : GEEL, terug: s === "trap-m" ? 86 : s === "steeg" ? 40 : 62 })),
-  ...rij("boven", "   ", [243, 156], [347, 156], { size: 10, color: BLAUW }),
-  ...rij("muis", "MOUSE", [108, 532], [108, 664], { size: 13, color: ROOD, ink: "#fff" }),
-  ...["T", "R", "A", "P"].map((l, i) => lamp(`muis-${i + 6}`, 466, 558 + i * 34, { label: l, size: 13, color: ROOD, ink: "#fff" })),
-  ...rij("cijfer", "123", [240, 486], [300, 482], { size: 9, color: GROEN }),
-  ...boog("kaas", "CHEESE", [284, 716], 118, 212, 328, { size: 16, color: GEEL }),
-  ...boog("miljoen", "MILLION", [284, 640], 152, 142, 38, { size: 12, color: ROZE }),
-  lamp("vallen", 284, 640, { size: 25, label: "2", shape: "rond", color: ROOD, ink: "#fff", fontSize: 26 }),
-  lamp("val-l", 48, 470, { size: 10, color: ROOD, shape: "ruit" }), lamp("val-r", 521, 526, { size: 10, color: ROOD, shape: "ruit" }),
-  lamp("gat", 392, 578, { size: 14, color: GEEL, shape: "ster" }), lamp("jackpot", 372, 614, { size: 13, color: WIT, shape: "ruit" }),
-  lamp("extra", 196, 578, { size: 13, color: WIT, shape: "ster" }), lamp("dubbel", 466, 516, { size: 13, label: "2x", color: BLAUW }),
-  lamp("x-2", 256, 862, { size: 13, label: "2x", color: BLAUW }), lamp("x-3", 312, 862, { size: 13, label: "3x", color: BLAUW }),
-  lamp("in-l", 83, 796, { size: 9, color: ROOD }), lamp("in-r", 485, 796, { size: 9, color: ROOD }),
-  lamp("kick", 41, 800, { size: 11, color: GROEN, shape: "driehoek" }), lamp("opnieuw", 284, 930, { size: 14, color: ROOD }),
+  lamp("pijl-lus", 108, 488, { color: GEEL, shape: "pijl", size: 13, angle: -0.42 }),
+  pijl(stukken, "trap-l", { color: GEEL, size: 17 }), pijl(stukken, "trap-m", { color: GEEL, size: 12, terug: 100 }), lamp("pijl-trap-r", 375, 438, { color: GEEL, shape: "pijl", size: 17, angle: 0.18 }), pijl(stukken, "steeg", { color: GEEL }),
+  ...rij("boven", "   ", [273, 236], [365, 236], { size: 10, color: BLAUW }),
+  ...rij("muis", "MOUSE", [134, 580], [134, 696], { size: 12, color: ROOD, ink: "#fff" }),
+  ...["T", "R", "A", "P"].map((l, i) => lamp(`muis-${i + 6}`, 394, 492 + i * 31, { label: l, size: 12, color: ROOD, ink: "#fff" })),
+  ...rij("cijfer", "123", [250, 562], [308, 562], { size: 9, color: GROEN }),
+  // De kaas onderin: om en om met de punt omhoog en omlaag
+  ...([["C", 222, 873], ["H", 222, 797], ["E", 281, 764], ["E", 340, 797], ["S", 340, 873], ["E", 281, 907]] as const).map(([label, x, y], i) => lamp(`kaas-${i + 1}`, x, y, { label, size: 17, color: GEEL, shape: "driehoek", angle: i % 2 ? 0 : Math.PI, fontSize: 15 })),
+  // De pijl met MILLION rechts langs de boog
+  ...rij("miljoen", "MILLION", [0, 0], [0, 0], { size: 12, color: ORANJE }).map((l, i) => { const a = ((284 + i * 11) * Math.PI) / 180; return { ...l, x: 304 + 246 * Math.cos(a), y: 250 + 189 * Math.sin(a) }; }),
+  lamp("vallen", 362, 738, { size: 17, color: ROOD, ink: "#fff" }),
+  lamp("val-l", 80, 442, { size: 10, color: ROOD, shape: "ruit" }), lamp("val-r", 466, 556, { size: 10, color: ROOD, shape: "ruit" }),
+  lamp("gat", 357, 524, { size: 13, color: GEEL, shape: "ster" }), lamp("jackpot", 365, 488, { size: 12, color: WIT, shape: "ruit" }),
+  lamp("extra", 166, 502, { size: 13, color: WIT, shape: "ster" }), lamp("dubbel", 329, 661, { size: 24, label: "2x", color: BLAUW, fontSize: 24 }),
+  lamp("x-2", 158, 752, { size: 15, label: "2x", color: ROOD, ink: "#fff" }), lamp("x-3", 408, 752, { size: 15, label: "3x", color: ROOD, ink: "#fff" }),
+  lamp("in-l", 83, 800, { size: 9, color: ROOD }), lamp("in-r", 485, 800, { size: 9, color: ROOD }),
+  lamp("kick", 41, 800, { size: 11, color: GROEN, shape: "driehoek" }), lamp("opnieuw", 283, 985, { size: 18, color: ROOD, ink: "#fff" }),
 ];
 
 export const spel = (k: Kit) => {

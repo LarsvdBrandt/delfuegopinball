@@ -4,18 +4,18 @@ import type { Staat } from "./tafel";
 
 export const uitleg: readonly Onderdeel<Staat>[] = [
   {
-    id: "afschieten", icon: "speel", punt: { x: 288, y: 126, z: 6, r: 90 }, naam: ["Afschieten", "The plunge"],
+    id: "afschieten", icon: "speel", punt: { x: 506, y: 166, z: 20, r: 70 }, naam: ["Afschieten", "The plunge"],
     tekst: ["Je bal draait rondjes in de lasso bovenin. Bij elk rondje schuift de prijs op het scherm door. Waar de bal eruit valt, die prijs krijg je.", "Your ball circles in the lasso at the top. Every lap moves the award on the screen along. You get the one showing when the ball drops out."],
     stappen: [
-      { zeg: ["Kijk op het scherm welke prijs er staat.", "Watch the screen to see which award is showing."], punt: { x: 288, y: 116, z: 6, r: 96 }, bal: [260, 60, 0, 0], doe: (_, k) => { k.begin = true; }, duur: 0.1 },
-      { zeg: ["De bal valt erdoor en de prijs is van jou.", "The ball drops through and the award is yours."], punt: { x: 288, y: 116, z: 6, r: 96 }, bal: [260, 58, 0, 20], doe: (_, k) => { k.begin = true; } },
+      { zeg: ["Kijk op het scherm welke prijs er staat.", "Watch the screen to see which award is showing."], punt: { x: 506, y: 166, z: 20, r: 70 }, bal: [212, 64, 0, 0], doe: (_, k) => { k.begin = true; }, duur: 0.1 },
+      { zeg: ["De bal valt erdoor en de prijs is van jou.", "The ball drops through and the award is yours."], punt: { x: 190, y: 106, z: 6, r: 70 }, bal: [212, 62, 0, 20], doe: (_, k) => { k.begin = true; } },
     ],
   },
   {
     id: "vijf", icon: "doel", punt: "trein", naam: ["Vijf schoten", "Five shots"],
     tekst: ["Raak de vijf grote schoten elk drie keer. Dan slaat de kudde op hol: drie ballen, en elk schot is 250.000 waard. Waar de lampjes knipperen, krijg je het dubbele.", "Make each of the five major shots three times. That starts Stampede: three balls, and every shot is worth 250,000. Where the lights flash, you get double."],
     stappen: [
-      { zeg: ["Drie lampjes per schot. Alleen de trein mist er nog één.", "Three lights per shot. Only the train still needs one."], punt: { x: 280, y: 530, r: 230 }, doe: (s) => GROOT.forEach((x) => { s.tel[x].n = x === "trein" ? 2 : 3; }) },
+      { zeg: ["Drie lampjes per schot. Alleen de trein mist er nog één.", "Three lights per shot. Only the train still needs one."], punt: { x: 284, y: 500, r: 220 }, doe: (s) => GROOT.forEach((x) => { s.tel[x].n = x === "trein" ? 2 : 3; }) },
       { zeg: ["Schiet de trein...", "Shoot the train..."], schot: "trein" },
       { zeg: ["...en de kudde slaat op hol, met drie ballen.", "...and the herd breaks loose, with three balls."], speel: true, duur: 7, doe: (s) => { if (!s.stampede.loopt) s.stampede.start(); } },
     ],
@@ -48,11 +48,11 @@ export const uitleg: readonly Onderdeel<Staat>[] = [
   },
   {
     id: "bart", icon: "speler", punt: "bart", naam: ["De broers Bart", "The Bart brothers"],
-    tekst: ["Schiet op de bandiet in het midden. De eerste broer valt na 2 keer, de tweede na 4 en de derde na 6. Versla je er een, dan brandt er een duel in de binnenbanen.", "Shoot the bandit in the middle. The first brother falls after 2 hits, the second after 4, the third after 6. Beat one and a gunfight is lit at the inlanes."],
+    tekst: ["Schiet op de bandiet in de saloon. De eerste broer valt na 2 keer, de tweede na 4 en de derde na 6. Versla je er een, dan brandt er een duel in de binnenbanen.", "Shoot the bandit in the saloon. The first brother falls after 2 hits, the second after 4, the third after 6. Beat one and a gunfight is lit at the inlanes."],
     stappen: [
       { zeg: ["Deze broer heeft nog één klap nodig.", "This brother needs one more hit."], punt: "bart", doe: (s) => { s.klap.n = 1; } },
       { zeg: ["Raak hem!", "Hit him!"], schot: "bart" },
-      { zeg: ["Onderin branden nu allebei de binnenbanen.", "Both inlanes are lit now."], punt: { x: 83, y: 796, r: 60 }, doe: (s) => s.vuur.aan() },
+      { zeg: ["Onderin branden nu allebei de binnenbanen.", "Both inlanes are lit now."], punt: { x: 83, y: 818, r: 50 }, doe: (s) => s.vuur.aan() },
     ],
   },
   {
@@ -73,10 +73,10 @@ export const uitleg: readonly Onderdeel<Staat>[] = [
     ],
   },
   {
-    id: "ster", icon: "beker", punt: { x: 284, y: 700, r: 150 }, naam: ["High Noon", "High Noon"],
+    id: "ster", icon: "beker", punt: { x: 281, y: 836, r: 130 }, naam: ["High Noon", "High Noon"],
     tekst: ["De ster heeft vijf punten: Mother Lode, Stampede, Showdown, drie broers Bart en 10 combo's. Vol? Schiet in de mijn en raak met vier ballen 20 boeven voor 20 miljoen.", "The star has five points: Mother Lode, Stampede, Showdown, three Bart brothers and 10 combos. Complete? Shoot the mine and hit 20 bad guys with four balls for 20 million."],
     stappen: [
-      { zeg: ["Alle vijf de punten branden.", "All five points are lit."], punt: { x: 284, y: 700, r: 150 }, doe: (s) => { s.ster.zet(5); s.noonAan.aan(); } },
+      { zeg: ["Alle vijf de punten branden.", "All five points are lit."], punt: { x: 281, y: 836, r: 130 }, doe: (s) => { s.ster.zet(5); s.noonAan.aan(); } },
       { zeg: ["De mijn in, het is twaalf uur.", "Into the mine, it's noon."], schot: "mijn", doe: (s) => { s.ster.zet(5); s.noonAan.aan(); } },
       { zeg: ["Vier ballen, en de boeven blijven opspringen.", "Four balls, and the bad guys keep popping up."], speel: true, duur: 8, doe: (s) => { if (!s.noon.loopt) { s.corral.start(); s.noon.start(); } } },
     ],

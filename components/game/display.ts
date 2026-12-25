@@ -61,7 +61,12 @@ class Dots implements Display {
 
   rust(ctx: CanvasRenderingContext2D, w: number, _h: number, { naam, kampioen }: Rust) {
     this.screen.clear();
-    this.line(naam, kampioen ? 4 : 9);
+    const woorden = naam.split(" ");
+    // Een lange naam in twee regels, zo eerlijk mogelijk verdeeld
+    if (textWidth(naam) > 126 && woorden.length > 1) {
+      const langst = (i: number) => Math.max(woorden.slice(0, i).join(" ").length, woorden.slice(i).join(" ").length), na = woorden.map((_, i) => i).slice(1).sort((a, b) => langst(a) - langst(b))[0];
+      [woorden.slice(0, na), woorden.slice(na)].forEach((r, i) => this.screen.text(r.join(" "), (kampioen ? 1 : 7) + i * 10));
+    } else this.line(naam, kampioen ? 4 : 9);
     if (kampioen) this.screen.text(kampioen, 22, { v: 2 });
     this.screen.update(ctx, w / 128, true);
   }

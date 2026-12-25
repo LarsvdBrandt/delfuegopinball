@@ -3,7 +3,7 @@
 import type { Kit, Tekst } from "../kit";
 import { maakKast } from "../tafel";
 import { vervolg } from "../continued/vervolg";
-import { BOEF, GROOT, mik, plan } from "./indeling";
+import { BOEF, GROOT, mik, PISTOOL, plan } from "./indeling";
 import { uitleg } from "./uitleg";
 
 export const NAAM: Record<string, string> = { lus: "BRONCO LOOP", rivier: "RIVER RESCUE", trein: "TRAIN", truc: "TRICK SHOT", bank: "BANK ROBBERY" };
@@ -16,7 +16,7 @@ export const maakSpel = (door: boolean) => (k: Kit) => {
   k.bonusPer = 1_000; k.maxBonus = 9_999;
   const druk = () => !!k.multi?.loopt, rang = k.telling(), hoger = () => { if (rang.n < 4) rang.n++; k.zeg("YOUR RANK", RANG[rang.n], true); };
   k.bijSpel(() => { k.bonusTel = 100; Object.values(tel).forEach((t) => (t.n = 0)); });
-  k.lamp(["rang-1", "rang-2", "rang-3", "rang-4"], (i) => rang.n > i);
+  k.lamp(["rang-1", "rang-2", "rang-3", "rang-4", "rang-5"], (i) => (rang.n === i ? 1 : rang.n > i));
 
   // De ster: vijf punten, dan is het High Noon in de goudmijn
   const PUNT = ["goud", "stampede", "showdown", "bart3", "combo"], ster = k.rij({ lampen: PUNT.map((p) => `punt-${p}`), blijft: true, raak: () => g.cue("letters"), klaar: () => (door ? laatste.klaar() : noonOpen()) });
@@ -47,8 +47,8 @@ export const maakSpel = (door: boolean) => (k: Kit) => {
     k.na(s === "vuur" ? 6.1 : 20.1, () => { if (!duel.is && !druk()) plat(); });
   };
   const vuur = k.licht({ lamp: KANT, bij: KANT, doe: () => { if (druk() || duel.is) vuur.aan(); else trek("vuur"); } });
-  const snel = k.licht({ lamp: ["pistool-l", "pistool-r"], bij: KANT, doe: () => { if (druk() || duel.is) snel.aan(); else trek("snel"); } });
-  k.bij(["pistool-l", "pistool-r"], () => { if (!snel.is && !druk()) { snel.aan(); k.zeg("QUICK DRAW IS LIT"); g.cue("bank"); } });
+  const snel = k.licht({ lamp: ["snel-l", "snel-r"], bij: KANT, doe: () => { if (druk() || duel.is) snel.aan(); else trek("snel"); } });
+  k.bij(PISTOOL, () => { if (!snel.is && !druk()) { snel.aan(); k.zeg("QUICK DRAW IS LIT"); g.cue("bank"); } });
 
   // De broers Bart: 2, 4 en 6 keer raken
   /** Schoten op Bart die Continued voor iets anders gebruikt. */
@@ -64,7 +64,7 @@ export const maakSpel = (door: boolean) => (k: Kit) => {
     vuur.aan();
     if (verslagen.n === 3) punt("bart3");
   });
-  const bounty = k.licht({ lamp: "bounty", bij: "bart", doe: () => {
+  const bounty = k.licht({ lamp: ["bounty", "bounty-bart"], bij: "bart", doe: () => {
     const wat = k.kies(["bonus", "slot", "vuur", "snel", "rang", "bal", "geld", "geld", "geld"]);
     if (wat === "bonus") { k.bonus(1_000); k.zeg("BOUNTY", "BONUS + 1.000.000", true); }
     else if (wat === "slot") { slot.aan(); k.zeg("BOUNTY", "LOCK IS LIT", true); }
@@ -80,7 +80,7 @@ export const maakSpel = (door: boolean) => (k: Kit) => {
   const lode = k.telling(), laag = k.telling(), keer = k.telling();
   const goud = k.multiball({ naam: "GOLD MINE", ballen: 3, jackpot: GROOT, punten: 500_000, redding: 12, begin: () => { lode.n = laag.n = 0; keer.n++; }, raak: (_, n) => { lode.n += 250_000; if (n % 5 === 0) laag.n++; ader.aan(); }, einde: () => ader.uit() });
   const ader = k.licht({ bij: "mijn", doe: () => { const n = lode.n * (1 + laag.n); lode.n = laag.n = 0; k.prijs("MOTHER LODE", n, "super", true, "flits"); punt("goud"); } });
-  const extra = k.licht({ lamp: "extra", bij: "mijn", doe: () => k.extraBal() });
+  const extra = k.licht({ lamp: ["extra", "extra-mijn"], bij: "mijn", doe: () => k.extraBal() });
   const slot = k.licht({ bij: "mijn", doe: () => {
     if (druk() || noonAan.is) return slot.aan();
     const n = (g.locked.mijn ?? 0) + 1;
@@ -136,10 +136,13 @@ export const maakSpel = (door: boolean) => (k: Kit) => {
   const boven = k.rij({ lampen: ["boven-1", "boven-2"], bij: ["boven-1", "boven-2"], schuif: true, klaar: () => { k.bonusKeer++; k.zeg(`BONUS ${k.bonusKeer}X`); g.cue("bank"); } });
   k.bij(["boven-1", "boven-2"], () => { if (!k.begin) return; const [wat, doe] = eerste[Math.floor(g.time * 3) % eerste.length]; doe(); k.zeg("SKILL SHOT", wat, true, "flits"); g.cue("skill"); });
 
-  k.bij([...GROOT, ...BOEF, "bart", "mijn", "pistool-l", "pistool-r", "b1", "b2", "b3"], () => k.bonus());
+  k.bij([...GROOT, ...BOEF, "bart", "mijn", "kroes", ...PISTOOL, "b1", "b2", "b3"], () => k.bonus());
   k.regel(() => (duel.is ? `${soort === "vuur" ? "GUNFIGHT" : "QUICK DRAW"} ${Math.ceil(duel.over)}` : null));
   k.lamp(BOEF, (i) => (duel.is && doelwit === BOEF[i] ? 3 : showdown.loopt || noon.loopt ? 2 : +gehad.vak[i]));
-  k.lamp("pijl-bart", () => 1); k.lamp("pijl-mijn", () => 1);
+  k.lamp(["pijl-bart", "pijl-mijn", "pijl-kroes"], () => 1); k.lamp(PISTOOL, () => !snel.is);
+  k.lamp("jackpot", () => (druk() ? 2 : 0)); k.lamp(GROOT.map((s) => `combo-${s}`), () => (combo.is ? 2 : 0));
+  // De rechter lus draait door naar de baantjes bovenin
+  k.bij("truc", () => { g.gate("klep", true); k.na(2.5, () => g.gate("klep", false)); });
   k.lamp(GROOT.map((s) => `pijl-${s}`), () => (stampede.loopt || noon.loopt ? 2 : 1));
   k.wil(() => {
     const nog = laatste.wil();
