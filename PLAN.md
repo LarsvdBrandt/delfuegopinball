@@ -41,6 +41,7 @@ Volgorde is door de opdrachtgever bepaald: echte toernooien op de echte kasten e
 - [x] Meer kasten, elk met eigen indeling en regels: De Vuurtoren, De Smederij, Vuurvreter
 - [x] Topscores per kast
 ## 4. Virtuele flipperkast voor Visual Pinball X, zijproject
-- [ ] Formaat, standaardmaten, regels van bekende kasten
-- [ ] Tafel met ramps en gaten, artwork, script, geluid
-- [ ] Pakket als download, getest in Visual Pinball op deze Mac
+- [x] Formaat, standaardmaten, regels van bekende kasten
+- [x] Tafel met ramps en gaten, artwork, script, geluid
+- [x] Pakket als download, getest in Visual Pinball op deze Mac
+- [ ] Naar het geluid luisteren en spelen op Windows of in een echte virtuele kast (dat kan alleen een mens)
