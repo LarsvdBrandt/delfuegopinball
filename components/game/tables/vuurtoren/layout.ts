@@ -7,9 +7,9 @@ const L = 22, R = 646, OUT = 686;
 /** De zes schoten, van links naar rechts zoals het licht erlangs draait. */
 export const SHOTS = ["vaargeul", "wenteltrap", "draaikolk", "haven", "golfbreker", "zeegat"] as const;
 export type Shot = (typeof SHOTS)[number];
-export const TOWER = { x: 375, y: 372 };
+export const TOWER = { x: 364, y: 380 };
 export const KOLK = { x: 275, y: 462, r: 64 };
-export const ROOS = { x: 334, y: 712 };
+export const ROOS = { x: 334, y: 738 };
 
 const onder = [
   ...line([[58, 756], [58, 874], [234, 962]]),
@@ -21,7 +21,7 @@ const onder = [
 
 const ROOD = "#e11d0c", GOUD = "#ffb81c", WIT = "#f7f3ee", WATER = "#2ea8ff", VLAM = "#ff6a00";
 export const ARROWS: Record<Shot, { x: number; y: number; angle: number }> = {
-  vaargeul: { x: 52, y: 420, angle: -0.14 }, wenteltrap: { x: 178, y: 508, angle: -0.3 }, draaikolk: { x: 278, y: 556, angle: -0.05 },
+  vaargeul: { x: 52, y: 420, angle: -0.14 }, wenteltrap: { x: 178, y: 508, angle: -0.3 }, draaikolk: { x: 276, y: 544, angle: -0.05 },
   haven: { x: 375, y: 498, angle: 0 }, golfbreker: { x: 467, y: 506, angle: 0.24 }, zeegat: { x: 617, y: 424, angle: 0.14 },
 };
 const around = (deg: number, r: number) => ({ x: ROOS.x + r * Math.cos((deg * Math.PI) / 180), y: ROOS.y + r * Math.sin((deg * Math.PI) / 180) });
@@ -33,10 +33,10 @@ const lamps: Lamp[] = [
   ...["n", "o", "z", "w"].map((n, i): Lamp => ({ id: `wind-${n}`, x: 390 + i * 48, y: 188, shape: "rond", size: 13, label: n.toUpperCase(), color: WATER, ink: "#04213c" })),
   ...["s1", "o2", "s3"].map((n, i): Lamp => ({ id: `sos-${n}`, x: 58, y: 508 + i * 38, shape: "rond", size: 12, label: n[0].toUpperCase(), color: ROOD, ink: "#fff4e0" })),
   ...["l", "i", "c", "h", "t"].map((n, i): Lamp => ({ id: `licht-${n}`, x: 142 + i * 38, y: 192, shape: "rond", size: 11, label: n.toUpperCase(), color: GOUD, layer: 1 })),
-  ...[1, 2, 3].map((n): Lamp => ({ id: `slot-${n}`, x: 236 + n * 20, y: 590 + (n === 2 ? 5 : 0), shape: "rond", size: 7.5, color: GOUD })),
+  ...[1, 2, 3].map((n): Lamp => ({ id: `slot-${n}`, x: 242, y: 532 + n * 19, shape: "rond", size: 7, color: GOUD })),
   ...DOELEN.map((d, i): Lamp => ({ id: `doel-${d}`, ...around(-90 + i * 90, 76), shape: "rond", size: 24, color: [WATER, WIT, GOUD, ROOD][i], ink: i === 3 ? "#fff4e0" : "#0a1c2c" })),
   { id: "springtij", ...ROOS, shape: "ster", size: 31, color: VLAM },
-  ...Array.from({ length: 12 }, (_, i): Lamp => ({ id: `kracht-${i + 1}`, ...around(150 + i * (240 / 11), 128), shape: "rond", size: 11, label: String(i + 1), fontSize: 13, color: i > 8 ? ROOD : i > 5 ? VLAM : i > 2 ? GOUD : WIT })),
+  ...Array.from({ length: 12 }, (_, i): Lamp => ({ id: `kracht-${i + 1}`, ...around(150 + i * (240 / 11), 120), shape: "rond", size: 11, label: String(i + 1), fontSize: 13, color: i > 8 ? ROOD : i > 5 ? VLAM : i > 2 ? GOUD : WIT })),
   ...[2, 3, 4, 5, 6].map((n, i): Lamp => ({ id: `x-${n}`, x: 254 + i * 40, y: 884 + Math.abs(i - 2) * 4, shape: "rond", size: 13, label: `${n}x`, fontSize: 14, color: i === 4 ? ROOD : GOUD })),
   { id: "opnieuw", x: MID, y: 940, shape: "rond", size: 13, color: GOUD },
   { id: "boei-l", x: 40, y: 838, shape: "rond", size: 12, color: ROOD, ink: "#fff4e0" }, { id: "boei-r", x: 628, y: 838, shape: "rond", size: 12, color: ROOD, ink: "#fff4e0" },
@@ -52,7 +52,7 @@ export const layout: Layout = {
     ...[366, 414, 462, 510, 558].map((x) => seg(x, 120, x, 160, "rubber")),
     seg(338, 26, 366, 118, "gate", { id: "wissel", switched: true, pass: [0.95, -0.3] }),
     // Vaargeul
-    ...line([[74, 392], [74, 282]]),
+    ...line([[116, 380], [74, 396], [74, 282]]),
     // Dak boven trap, kolk en haven: alles rolt naar rechts
     ...line([[74, 300], [150, 322], [403, 406], [403, 462]]),
     ...line([[347, 462], [347, 392]]),
@@ -90,12 +90,12 @@ export const layout: Layout = {
     { id: "uit-l", ax: L, ay: 806, bx: 58, by: 806, dir: [0, 1] }, { id: "uit-r", ax: 610, ay: 806, bx: R, by: 806, dir: [0, 1] },
   ],
   holes: [
-    { id: "draaikolk", x: KOLK.x, y: KOLK.y, r: 13, max: 520, eject: [60, 330], spread: 0.15 },
+    { id: "draaikolk", x: KOLK.x, y: KOLK.y, r: 15, max: 900, eject: [60, 330], spread: 0.15 },
     { id: "haven", x: 375, y: 430, r: 17, max: 2400, eject: [-60, 330], spread: 0.1 },
     // De bal valt van de lichtkamer terug op het speelveld
     { id: "val", x: 238, y: 352, r: 34, max: 9999, layer: 1, eject: [60, 60], spread: 0.2, out: [238, 316], outLayer: 0 },
   ],
-  fields: [{ id: "kolk", x: KOLK.x, y: KOLK.y, r: KOLK.r + 4, pull: 5200, swirl: 5200 }],
+  fields: [{ id: "kolk", x: KOLK.x, y: KOLK.y, r: KOLK.r + 4, pull: 9000, swirl: 4200 }],
   ramps: [
     {
       id: "wenteltrap", half: 27, made: 0.55, outMax: 620, outLayer: 1,

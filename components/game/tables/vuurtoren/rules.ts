@@ -4,7 +4,7 @@ import type { Ball, Rules, What } from "../../types";
 import { DOELEN, type Shot, SHOTS } from "./layout";
 
 const WIND = ["n", "o", "z", "w"], SOS = ["s1", "o2", "s3"], LICHT = ["l", "i", "c", "h", "t"].map((x) => `licht-${x}`);
-const TURN = 3.4; // seconden dat het licht op een schot blijft staan
+const TURN = 5; // seconden dat het licht op een schot blijft staan
 const nl = (n: number) => n.toLocaleString("nl-NL");
 const million = (n: number) => (n % 1e6 ? nl(n) : `${n / 1e6} MILJOEN`);
 type Goal = (typeof DOELEN)[number];
@@ -93,10 +93,10 @@ export class VuurtorenRules implements Rules {
         else this.lanes.unshift(this.lanes.pop()!);
         return 0;
       case "bumper":
-        this.blow(0.34);
+        this.blow(0.6);
         return 20_000 + 5_000 * this.force;
       case "spin":
-        this.blow(0.05);
+        this.blow(0.14);
         return 10_000;
       case "sling": return 1_500;
       case "target": return id.startsWith("sos") ? this.help(id.slice(4)) : this.light();
