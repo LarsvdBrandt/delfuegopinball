@@ -394,6 +394,7 @@ export class Machine {
     for (const c of this.layout.bumpers) if ((c.layer ?? 0) === b.layer) this.collideBumper(b, c);
     for (const f of this.flippers) if ((f.layer ?? 0) === b.layer) this.collideFlipper(b, f);
     this.triggers(b, px, py);
+    if (b.layer && b.y > this.layout.h * 0.4) { b.layer = 0; b.z = this.layout.deck ?? 0; } // over de rand gerold
     const p = this.layout.plunger;
     if (b.x > p.left && b.y >= p.y && b.vy >= 0) {
       Object.assign(b, { ...this.newBall(), trail: b.trail });
@@ -417,7 +418,9 @@ export class Machine {
   // ---------- Hellingen ----------
 
   private slide(b: Ball) {
-    const t = this.tracks[b.ramp], half = t.spec.half - BALL_R;
+    const t = this.tracks[b.ramp];
+    // Op een draadbaan ligt de bal klem tussen de rails.
+    const half = b.s > t.length * (t.spec.wireFrom ?? 2) ? Math.max(1.5, Math.abs(b.u) - 40 * STEP) : t.spec.half - BALL_R;
     let i = Math.max(0, Math.min(t.n, Math.round(b.s / t.ds)));
     b.v += (GRAVITY * (t.ty[i] - CLIMB * t.climb[i]) - b.v * 0.12 - Math.sign(b.v) * 14) * STEP;
     b.w += (-t.bend[i] * b.v * b.v + GRAVITY * t.tx[i] - b.w * 5) * STEP;
@@ -616,7 +619,7 @@ export class Machine {
     b.held = 0;
     b.hole = -1;
     b.free = 0.45;
-    if (h.out) { b.x = h.out[0]; b.y = h.out[1]; b.layer = h.outLayer ?? 0; }
+    if (h.out) { b.x = h.out[0]; b.y = h.out[1]; b.layer = h.outLayer ?? 0; if (h.layer && !b.layer) b.z = this.layout.deck ?? 0; }
     b.vx = (h.eject[0] * cos - h.eject[1] * sin) * k;
     b.vy = (h.eject[0] * sin + h.eject[1] * cos) * k;
     this.flash[h.id] = 1;
@@ -729,7 +732,8 @@ export class Machine {
     const length = this.flippers[flipper].length;
     if (!mine.length || this.rng() > skill) return length * (0.35 + this.rng() * 0.6);
     const wants = this.rules.wants();
-    const wanted = wants.map((w) => mine.find((a) => a.shot === w)).find((a): a is Aim => !!a);
+    const first = wants.find((w) => mine.some((a) => a.shot === w)), choice = mine.filter((a) => a.shot === first);
+    const wanted: Aim | undefined = choice[Math.floor(this.rng() * choice.length)];
     const aim = wanted && this.rng() < 0.85 ? wanted : mine[Math.floor(this.rng() * mine.length)];
     return Math.min(length + 2, aim.at + noise);
   }

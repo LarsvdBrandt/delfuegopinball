@@ -97,9 +97,12 @@ export async function listPhotos(): Promise<PhotoView[]> {
   return rows.map((p) => ({ ...p, url: db().storage.from("fotos").getPublicUrl(p.path).data.publicUrl }));
 }
 
-export type HighScore = { id: string; name: string; score: number; created_at: string };
-export async function topScores(n = 10): Promise<HighScore[]> {
-  return must(await db().from("game_scores").select("id, name, score, created_at").order("score", { ascending: false }).limit(n));
+export type HighScore = { id: string; name: string; score: number; created_at: string; kast: string };
+/** Hoogste scores van een online kast, of van allemaal door elkaar. */
+export async function topScores(n = 10, kast?: string): Promise<HighScore[]> {
+  let query = db().from("game_scores").select("id, name, score, created_at, kast").order("score", { ascending: false }).limit(n);
+  if (kast) query = query.eq("kast", kast);
+  return must(await query);
 }
 
 export type ClubRow = {

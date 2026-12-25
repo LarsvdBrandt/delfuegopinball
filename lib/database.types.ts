@@ -70,6 +70,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          kast: string
           name: string
           score: number
           session_id: string
@@ -78,6 +79,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          kast?: string
           name: string
           score: number
           session_id: string
@@ -85,6 +87,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          kast?: string
           name?: string
           score?: number
           session_id?: string
@@ -102,17 +105,20 @@ export type Database = {
       game_sessions: {
         Row: {
           id: string
+          kast: string
           started_at: string
           used_at: string | null
         }
         ComputedFields: never
         Insert: {
           id?: string
+          kast?: string
           started_at?: string
           used_at?: string | null
         }
         Update: {
           id?: string
+          kast?: string
           started_at?: string
           used_at?: string | null
         }

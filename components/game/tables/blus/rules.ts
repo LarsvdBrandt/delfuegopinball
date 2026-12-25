@@ -557,11 +557,22 @@ export class BlusRules implements Rules {
       }
       case "kelder": return this.multi === "uitslaand" || (brand?.name === "kelder" && this.bankDown) ? 3 : this.bankDown && !this.multi ? 2 : 0;
       case "nood": return this.kick ? 1 : this.kickOff > 0 ? 3 : 0;
-      case "haard": return this.ready ? 2 : 0;
-      case "super": return this.superReady ? 3 : 0;
+      case "pijl": {
+        const i = SHOTS.indexOf(name as Shot);
+        if (this.flames[i] && !this.saved) return 1;
+        if (this.multi === "uitslaand" && RAMPS.includes(name as Shot)) return 3;
+        if (this.brand?.name === "keuken" || i !== 2) return 0;
+        return this.ready === "brand" || this.ready === "inferno" ? 2 : 0;
+      }
+      case "nat": {
+        const i = SHOTS.indexOf(name as Shot);
+        if (this.saved) return 1;
+        if (this.flames[i]) return 0;
+        if (i === 2) return this.ready === "blussen" || this.ready === "super" ? 3 : 0;
+        if (this.superSkill > 0) return name === "slang" ? 3 : 0;
+        return RAMPS.includes(name as Shot) && !this.multi && this.tank < 100 ? 1 : 0;
+      }
       case "combo": return this.combo.left > 0 && this.combo.last !== name ? 3 : 0;
-      case "jackpot": return this.multi === "uitslaand" ? 2 : 0;
-      case "extra": return g.extraBalls > 0 ? 1 : 0;
       case "opnieuw": return g.saveLeft > 0 ? (g.saveLeft < 4 ? 3 : 1) : g.extraBalls > 0 ? 1 : 0;
       default: return 0;
     }
@@ -573,6 +584,10 @@ export class BlusRules implements Rules {
     if (this.multi) return `UITSLAANDE BRAND X${this.times}`;
     if (this.brand) return `${this.brand.name.toUpperCase()} ${Math.ceil(this.brand.time)}  NOG ${GOAL[this.brand.name] - this.brand.got}`;
     return `BAL ${this.g.ballNr}  TANK ${Math.floor(this.tank)}`;
+  }
+
+  mood() {
+    return this.multi ? 2 : this.brand ? 1 : 0;
   }
 
   wants(): string[] {

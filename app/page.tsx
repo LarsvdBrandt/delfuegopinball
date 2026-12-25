@@ -17,7 +17,7 @@ export const revalidate = 300;
 
 export default async function Home() {
   const [tournaments, scores, machines, photos, club, ranking] = await Promise.all([
-    listTournaments(), topScores(5), listMachines(), listPhotos(), getClub(), clubRanking(new Date().getFullYear()),
+    listTournaments(), topScores(5, "blus"), listMachines(), listPhotos(), getClub(), clubRanking(new Date().getFullYear()),
   ]);
   const live = tournaments.filter((t) => t.status === "bezig");
   const coming = tournaments.filter((t) => t.status === "gepland").reverse();

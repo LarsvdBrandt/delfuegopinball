@@ -53,6 +53,8 @@ export type Field = { id: string; x: number; y: number; r: number; pull: number;
 export type LampShape = "rond" | "pijl" | "driehoek" | "vlam" | "balk" | "ster" | "ruit";
 export type Lamp = {
   id: string; x: number; y: number; shape: LampShape; size: number;
+  /** Tweede kleur op dezelfde plek: teken hem niet als hij uit is. */
+  double?: boolean;
   angle?: number; label?: string; color?: string; ink?: string; layer?: number; fontSize?: number;
 };
 /** Waar je de flipper moet loslaten om iets te raken. Voor de kast die zichzelf speelt en voor de tests. */
@@ -60,6 +62,8 @@ export type Aim = { shot: string; flipper: number; at: number };
 
 export type Layout = {
   w: number; h: number;
+  /** Hoogte van het verhoogde speelveld. */
+  deck?: number;
   walls: Segment[];
   bumpers: Bumper[];
   flippers: FlipperSpec[];
@@ -116,6 +120,8 @@ export interface Rules {
   lamp(id: string): number;
   /** Regel onder de score. */
   line(): string;
+  /** Hoe spannend het is, voor de muziek: 0 stil, 1 een opdracht, 2 multiball. */
+  mood?(): number;
   /** Wat er nu het meeste oplevert, op volgorde. */
   wants(): string[];
 }
