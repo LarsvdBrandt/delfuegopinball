@@ -13,7 +13,7 @@ import { FORMAT_ICON } from "@/components/Rules";
 import { SignupForm } from "@/components/SignupForm";
 import { Standings } from "@/components/Standings";
 import { Timer } from "@/components/Timer";
-import { getPlay, getTournament, matchplayStandings, mayPreview } from "@/lib/data";
+import { getTournament, matchplayStandings, mayPreview, showPlay } from "@/lib/data";
 import { isSolo } from "@/lib/engine";
 import { clock, duration, FORMATS, longDate, number } from "@/lib/format";
 import { matchplayUrl } from "@/lib/matchplay";
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: PageProps<"/toernooien/[slug]
 export default async function TournamentPage({ params }: PageProps<"/toernooien/[slug]">) {
   const t = await getTournament({ slug: (await params).slug });
   if (!t || (!t.visible && !(await mayPreview(t)))) notFound();
-  const [play, mp, me] = await Promise.all([getPlay(t), matchplayStandings(t), readMe()]);
+  const [{ play, stamp }, mp, me] = await Promise.all([showPlay(t), matchplayStandings(t), readMe()]);
   const joined = play.entries.filter((e) => e.status !== "wachtlijst");
   const waiting = play.entries.filter((e) => e.status === "wachtlijst");
   const table = ranking(play);
@@ -58,7 +58,7 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
-      {(t.status === "bezig" || (external && mp?.status !== "completed")) && <Live seconds={external ? 25 : 10} />}
+      {external ? mp?.status !== "completed" && <Live seconds={25} /> : t.status !== "afgelopen" && <Live seconds={8} watch={t.id} stamp={stamp} />}
       <h1 className="chroom w-fit text-5xl sm:text-7xl [overflow-wrap:anywhere]">{t.name}</h1>
       <p className="mt-6 flex flex-wrap gap-x-7 gap-y-2 text-lg font-bold">
         <Fact icon="kalender">{longDate(t.starts_at)}</Fact>

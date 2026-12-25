@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
 
@@ -6,12 +7,18 @@ const two = (n: number) => String(n).padStart(2, "0");
 
 /** Aftelklok. De server zegt hoeveel seconden er over zijn, dus een telefoon met een verkeerde klok telt toch goed af. */
 export function Timer({ left, className = "" }: { left: number; className?: string }) {
+  const router = useRouter();
   const [gone, setGone] = useState({ left, seconds: 0 });
   useEffect(() => {
     const start = performance.now();
     const timer = setInterval(() => setGone({ left, seconds: (performance.now() - start) / 1000 }), 500);
     return () => clearInterval(timer);
   }, [left]);
+  useEffect(() => {
+    if (!left) return;
+    const end = setTimeout(() => router.refresh(), left * 1000 + 700); // tijd om: de rij verdwijnt
+    return () => clearTimeout(end);
+  }, [left, router]);
   const s = Math.max(0, Math.ceil(left - (gone.left === left ? gone.seconds : 0)));
   const hours = Math.floor(s / 3600);
   return (

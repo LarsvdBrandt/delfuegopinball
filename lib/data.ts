@@ -30,15 +30,17 @@ export const getClub = cache(async (slug: string = HOME): Promise<Club | null> =
 export const homeClub = async () => (await getClub())!;
 export const listClubs = cache(async (): Promise<Club[]> => must(await db().from("clubs").select(CLUB).eq("status", "actief").order("created_at")));
 
-export type TournamentCard = Tournament & { players: number; club: { name: string; slug: string; city: string } };
+/** Alles behalve de stand van Match Play, die kan groot zijn. */
+const CARD = "club_id, created_at, created_by, description, ends_at, fee, finished_at, format, group_size, id, ifpa_submitted, ifpa_tournament_id, machine_ids, matchplay_id, matchplay_synced_at, max_players, name, options, rounds_planned, score_key, signup_open, slug, starts_at, status, strikes, visible" as const;
+export type TournamentCard = Omit<Tournament, "matchplay_snapshot"> & { players: number; club: { name: string; slug: string; city: string } };
 
 export async function listTournaments({ all = false, club }: { all?: boolean; club?: string } = {}): Promise<TournamentCard[]> {
-  let query = db().from("tournaments").select("*, entries(count), clubs!inner(name, slug, city, status)")
+  let query = db().from("tournaments").select(`${CARD}, entries(count), clubs!inner(name, slug, city, status)`)
     .in("entries.status", ["aangemeld", "gestopt"]).order("starts_at", { ascending: false }).limit(300);
   if (!all) query = query.eq("visible", true).eq("clubs.status", "actief");
   if (club) query = query.eq("club_id", club);
   return must(await query).map(({ entries, clubs, ...row }) => ({
-    ...asTournament(row as Tables<"tournaments">),
+    ...asTournament(row as unknown as Tables<"tournaments">),
     players: (entries as unknown as { count: number }[])[0]?.count ?? 0,
     club: { name: clubs.name, slug: clubs.slug, city: clubs.city },
   }));
@@ -90,6 +92,35 @@ export async function getPlay(t: Tournament): Promise<Play> {
     scores: scores.filter((s) => !t.machine_ids.length || t.machine_ids.includes(s.machine_id)).map((s) => ({ id: s.id, entryId: s.entry_id, machineId: s.machine_id, score: s.score })),
     machines,
   };
+}
+
+/** Verandert zodra er iets aan het toernooi verandert. */
+export async function getStamp(id: string): Promise<string | null> {
+  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+  const { data, error } = await db().rpc("stamp", { p_tournament: id });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+const recent = new Map<string, { key: string; play: Promise<Play> }>();
+
+/** Als getPlay, maar voor pagina's: is er niets veranderd, dan delen alle bezoekers wat al is opgehaald. */
+export async function showPlay(t: Tournament): Promise<{ play: Play; stamp: string }> {
+  const stamp = (await getStamp(t.id)) ?? "";
+  const key = JSON.stringify([stamp, t.status, t.format, t.group_size, t.strikes, t.options, t.machine_ids]);
+  const old = recent.get(t.id);
+  if (old?.key === key) return { play: await old.play, stamp };
+  const play = getPlay(t).then(async (p) => {
+    // Veranderde er iets tijdens het ophalen, dan hoort dit niet bij deze stempel.
+    if ((await getStamp(t.id)) !== stamp && recent.get(t.id)?.key === key) recent.delete(t.id);
+    for (const list of [p.entries, p.matches, p.scores, p.machines, p.config.machineIds]) Object.freeze(list);
+    return p;
+  });
+  play.catch(() => { if (recent.get(t.id)?.key === key) recent.delete(t.id); });
+  recent.delete(t.id);
+  recent.set(t.id, { key, play });
+  if (recent.size > 30) recent.delete(recent.keys().next().value!);
+  return { play: await play, stamp };
 }
 
 /** Stand van een gekoppeld Match Play-toernooi, zo vers als hun API toestaat. */

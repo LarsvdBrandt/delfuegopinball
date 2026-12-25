@@ -8,7 +8,7 @@ import { Live } from "@/components/Live";
 import { MatchPicker } from "@/components/MatchPicker";
 import { ScoreForm } from "@/components/ScoreForm";
 import { Timer } from "@/components/Timer";
-import { getPlay, getTournament } from "@/lib/data";
+import { getTournament, showPlay } from "@/lib/data";
 import { isSolo } from "@/lib/engine";
 import { readMe } from "@/lib/me";
 import { inFrenzy, lastRound, matchViews, roundTitle, secondsLeft, waiting } from "@/lib/view";
@@ -20,7 +20,7 @@ export default async function Scoring({ params }: PageProps<"/scoor/[key]">) {
   const { key } = await params;
   const t = await getTournament({ score_key: key });
   if (!t) notFound();
-  const [play, me] = await Promise.all([getPlay(t), readMe()]);
+  const [{ play, stamp }, me] = await Promise.all([showPlay(t), readMe()]);
   const round = lastRound(play.matches);
   const views = matchViews(play, round);
   const mine = play.entries.filter((e) => me.entries.includes(e.id) && e.status === "aangemeld");
@@ -31,7 +31,7 @@ export default async function Scoring({ params }: PageProps<"/scoor/[key]">) {
   const golf = t.format === "pingolf";
   return (
     <div className="mx-auto max-w-xl px-4 pt-14">
-      <Live seconds={12} />
+      <Live seconds={8} watch={t.id} stamp={stamp} />
       <h1 className="chroom w-fit text-5xl">{t.name}</h1>
       <p className="mb-8 mt-3"><Link className="knop knop-klein" href={`/toernooien/${t.slug}`}><Icon name="beker" />Stand</Link></p>
       {t.status !== "bezig" ? (

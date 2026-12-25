@@ -39,7 +39,7 @@ export default async function HallScreen({ searchParams }: PageProps<"/tv">) {
 
   return (
     <div className="flex h-dvh flex-col gap-[3vh] overflow-hidden p-[2.5vw]">
-      <Live seconds={20} /><Awake />
+      <Live seconds={60} /><Awake />
       <header className="grid grid-cols-[auto_1fr] items-center gap-[2vw]">
         <Image src={logo} alt="Del Fuego Pinball" className="h-[14vh] w-auto" />
         <div><h1 className="sr-only">{club.name}</h1><Dmd lines={lines} className="mx-auto w-full max-w-[86vh]" /></div>

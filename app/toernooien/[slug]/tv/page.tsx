@@ -12,7 +12,7 @@ import { Qr } from "@/components/Qr";
 import { Queue } from "@/components/Queue";
 import { Standings } from "@/components/Standings";
 import { Timer } from "@/components/Timer";
-import { getPlay, getTournament, matchplayStandings, mayPreview } from "@/lib/data";
+import { getTournament, matchplayStandings, mayPreview, showPlay } from "@/lib/data";
 import { isSolo, type Standing } from "@/lib/engine";
 import { matchplayUrl } from "@/lib/matchplay";
 import { siteUrl } from "@/lib/site";
@@ -29,7 +29,7 @@ export default async function Tv({ params, searchParams }: PageProps<"/toernooie
   if (typeof hal === "string" && (!t?.visible || t.status === "gepland" || (t.status === "afgelopen" && Date.now() - new Date(t.finished_at ?? 0).getTime() > 20 * 60e3)))
     redirect(`/tv?club=${encodeURIComponent(hal)}`);
   if (!t || (!t.visible && !(await mayPreview(t)))) notFound();
-  const [play, mp, site] = await Promise.all([getPlay(t), matchplayStandings(t), siteUrl()]);
+  const [{ play, stamp }, mp, site] = await Promise.all([showPlay(t), matchplayStandings(t), siteUrl()]);
   const external = Boolean(t.matchplay_id && mp && !play.matches.length && !play.scores.length);
   const table: Standing[] = external
     ? mp!.standings.map((s, i) => ({ entryId: String(i), name: s.name, position: s.position, points: s.points ?? 0, wins: 0, played: 1, out: false }))
@@ -47,7 +47,7 @@ export default async function Tv({ params, searchParams }: PageProps<"/toernooie
 
   return (
     <div className="flex min-h-dvh flex-col gap-[3vh] p-[2.5vw] lg:h-dvh lg:overflow-hidden">
-      <Live seconds={8} /><Awake />
+      {external ? <Live seconds={20} /> : t.status === "afgelopen" ? <Live seconds={60} /> : <Live seconds={6} watch={t.id} stamp={stamp} />}<Awake />
       <header className="grid grid-cols-[auto_1fr_auto] items-center gap-[2vw]">
         <Image src={logo} alt="Del Fuego Pinball" className="h-[14vh] w-auto" />
         <div>

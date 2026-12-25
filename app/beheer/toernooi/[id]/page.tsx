@@ -19,7 +19,7 @@ import { Standings } from "@/components/Standings";
 import { Timer } from "@/components/Timer";
 import { ActionButton, Copy, Toggle } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
-import { getPlay, getTournament } from "@/lib/data";
+import { getTournament, showPlay } from "@/lib/data";
 import { db, must } from "@/lib/db";
 import { activeEntries, finaleCut, finaleDone, isSolo } from "@/lib/engine";
 import { clock, FORMATS, longDate, shortDate, STATUS, toLocalInput } from "@/lib/format";
@@ -34,7 +34,7 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
   const me = await requireStaff();
   const t = await getTournament({ id: (await params).id });
   if (!t || (me.role !== "eigenaar" && t.club_id !== me.club_id)) notFound();
-  const [play, site] = await Promise.all([getPlay(t), siteUrl()]);
+  const [{ play, stamp }, site] = await Promise.all([showPlay(t), siteUrl()]);
   const table = ranking(play);
   const round = lastRound(play.matches);
   const views = matchViews(play, round);
@@ -92,7 +92,7 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
 
   return (
     <div className="space-y-14">
-      {t.status === "bezig" && <Live seconds={10} />}
+      {t.status !== "afgelopen" && <Live seconds={6} watch={t.id} stamp={stamp} />}
       <header>
         <h1 className="chroom w-fit text-5xl [overflow-wrap:anywhere]">{t.name}</h1>
         <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-bold">
