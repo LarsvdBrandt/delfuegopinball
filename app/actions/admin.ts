@@ -27,9 +27,8 @@ import type { Json } from "@/lib/database.types";
 const as = (who: () => Promise<Staff>) => (work: (me: Staff) => Promise<Melding>): Promise<Result> =>
   attempt(async () => {
     const me = await who();
-    const message = await work(me);
-    revalidatePath("/", "layout");
-    return message;
+    // Ook als de actie eindigt met doorsturen, anders wijst de homepage nog naar een toernooi dat net verwijderd is.
+    try { return await work(me); } finally { revalidatePath("/", "layout"); }
   });
 const staff = as(requireStaff);
 const manager = as(requireManager);
@@ -91,7 +90,6 @@ async function insertTournament(me: Staff, values: NewTournament) {
 export async function createTournament(_: Result | null, form: FormData): Promise<Result> {
   return staff(async (me) => {
     const id = await insertTournament(me, readTournament(form));
-    revalidatePath("/", "layout");
     await ga(`/beheer/toernooi/${id}`);
   });
 }
@@ -121,7 +119,6 @@ export async function repeatTournament(id: string): Promise<Result> {
       rounds_planned: t.rounds_planned, strikes: t.strikes, max_players: t.max_players, machine_ids: t.machine_ids, fee: t.fee,
       options: t.options as unknown as NonNullable<Json>, visible: false,
     });
-    revalidatePath("/", "layout");
     await ga(`/beheer/toernooi/${copy}`);
   });
 }
@@ -551,7 +548,6 @@ export async function importMatchplay(link: string): Promise<Result> {
     });
     must(await db().from("tournaments").update({ matchplay_snapshot: found as unknown as Json, matchplay_synced_at: new Date().toISOString(), signup_open: false }).eq("id", id).select("id"));
     if (found.status === "completed") await saveResults(id, found);
-    revalidatePath("/", "layout");
     await ga(`/beheer/toernooi/${id}`);
   });
 }

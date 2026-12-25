@@ -16,6 +16,8 @@ export const PUBLIEK: Record<string, string> = {
   "Deze pagina kon niet laden.": "This page could not load.",
   "Probeer opnieuw": "Try again",
   "BAL KWIJT": "BALL LOST",
+  "Dit toernooi is er niet meer": "This tournament is no longer here",
+  "Alle toernooien": "All tournaments",
   "Vorige": "Previous",
   "Volgende": "Next",
   "Pagina's": "Pages",
