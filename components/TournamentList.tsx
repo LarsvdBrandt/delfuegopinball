@@ -16,7 +16,7 @@ export function TournamentList({ items, base = "/toernooien" }: { items: Tournam
             className="plaat group flex items-center gap-4 p-4 transition-transform hover:-translate-y-0.5 sm:gap-6 sm:p-5"
             style={t.status === "bezig" ? ({ "--lijn": "#ff6a00" } as React.CSSProperties) : undefined}>
             <time dateTime={t.starts_at} className="w-14 shrink-0 text-center leading-none" title={longDate(t.starts_at)}>
-              <span className="block text-4xl font-extrabold italic text-goud [font-stretch:75%]">{day.format(new Date(t.starts_at))}</span>
+              <span className="block text-4xl font-extrabold text-goud [font-stretch:75%]">{day.format(new Date(t.starts_at))}</span>
               <span className="text-as">{month.format(new Date(t.starts_at))}</span>
             </time>
             <div className="min-w-0 flex-1">

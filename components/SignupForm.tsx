@@ -9,7 +9,7 @@ export function SignupForm({ tournament, full }: { tournament: string; full: boo
     return (
       <div className="plaat binnen p-6 text-center" role="status" style={{ "--lijn": "#ffb81c" } as React.CSSProperties}>
         <Icon name="ok" className="mx-auto block size-16 text-goud" />
-        <p className="mt-2 text-2xl font-extrabold italic">{res.message}</p>
+        <p className="mt-2 text-2xl font-extrabold">{res.message}</p>
       </div>
     );
   }

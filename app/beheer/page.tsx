@@ -23,7 +23,7 @@ export default async function Dashboard() {
       )}
       {open.length ? <TournamentList items={open} base="/beheer/toernooi" /> : (
         <div className="plaat flex flex-wrap items-center justify-between gap-4 p-6">
-          <p className="text-2xl font-extrabold italic">Eerst even oefenen?</p>
+          <p className="text-2xl font-extrabold">Eerst even oefenen?</p>
           <ActionButton action={createPractice}><Icon name="speel" />Oefentoernooi</ActionButton>
         </div>
       )}

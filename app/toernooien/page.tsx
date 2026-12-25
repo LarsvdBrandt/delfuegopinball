@@ -21,7 +21,7 @@ export default async function Tournaments() {
     <>
       <PageTitle icon="kalender">Toernooien</PageTitle>
       <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
-        {open.length ? <TournamentList items={open} /> : <p className="flex items-center gap-4 border-y-4 border-rand py-8 text-2xl font-extrabold italic"><Icon name="klok" className="size-9 text-vlam" />Nieuwe datum volgt</p>}
+        {open.length ? <TournamentList items={open} /> : <p className="flex items-center gap-4 border-y-4 border-rand py-8 text-2xl font-extrabold"><Icon name="klok" className="size-9 text-vlam" />Nieuwe datum volgt</p>}
       </div>
       {done.length > 0 && <Section title="Uitslagen" icon="beker"><TournamentList items={done} /></Section>}
       {nearby.length > 0 && (

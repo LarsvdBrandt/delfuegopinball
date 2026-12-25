@@ -21,7 +21,7 @@ export function Standings({ rows, format, strikes, big = false }: { rows: Standi
       <tbody>
         {rows.map((r) => (
           <tr key={r.entryId} className={`border-b-2 border-rand ${r.out ? "text-as" : ""}`}>
-            <td className={`cijfers py-2.5 pr-2 text-[1.2em] font-extrabold italic ${r.position <= 3 && !r.out ? "text-goud" : ""}`}>{r.position}</td>
+            <td className={`cijfers py-2.5 pr-2 text-[1.2em] font-extrabold ${r.position <= 3 && !r.out ? "text-goud" : ""}`}>{r.position}</td>
             <td className="py-2.5 font-bold [overflow-wrap:anywhere]">{r.name}{r.out && format === "strikes" && <span className="ml-2 text-sm font-normal">ligt eruit</span>}</td>
             <td className="cijfers py-2.5 text-right max-xs:hidden">{r.wins}</td>
             <td className="cijfers py-2.5 pl-4 text-right text-[1.2em] font-extrabold">

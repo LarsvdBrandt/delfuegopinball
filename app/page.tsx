@@ -71,7 +71,7 @@ export default async function Home() {
           <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
             {active.map((m) => (
               <li key={m.id} className="flex items-baseline justify-between gap-3 border-b-2 border-rand py-3">
-                <strong className="text-xl italic [font-stretch:80%]">{m.name}</strong>
+                <strong className="text-xl [font-stretch:80%]">{m.name}</strong>
                 <span className="cijfers shrink-0 text-as">{m.year}</span>
               </li>
             ))}
@@ -101,7 +101,7 @@ export default async function Home() {
             <ol className="text-xl">
               {ranking.slice(0, 5).map((r) => (
                 <li key={r.id} className="flex items-baseline gap-4 border-b-2 border-rand py-2.5">
-                  <span className="cijfers w-8 shrink-0 font-extrabold italic text-goud">{1 + ranking.filter((o) => o.points > r.points).length}</span>
+                  <span className="cijfers w-8 shrink-0 font-extrabold text-goud">{1 + ranking.filter((o) => o.points > r.points).length}</span>
                   <span className="min-w-0 flex-1 truncate font-bold">{r.name}</span>
                   <span className="cijfers font-extrabold">{r.points}</span>
                 </li>

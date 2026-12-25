@@ -38,7 +38,7 @@ export function Lamp({ letter }: { letter: string }) {
     <button type="button" onClick={() => hit(letter)} aria-pressed={on}
       aria-label={on ? `Lampje ${letter} brandt, ${count} van 5` : `Laat lampje ${letter} branden`}
       title={on ? `${count} van 5 lampjes` : "Tik me aan"}
-      className={`grid size-12 shrink-0 place-items-center rounded-full border-[3px] text-xl font-extrabold italic transition-all duration-200 ${
+      className={`grid size-12 shrink-0 place-items-center rounded-full border-[3px] text-xl font-extrabold transition-all duration-200 ${
         on ? "border-chroom bg-vlam text-roet shadow-[0_0_28px_6px_#ff6a0099]" : "border-rand bg-kool text-[#8d6a57] hover:border-goud hover:text-goud"}`}>
       {letter}
     </button>
@@ -98,7 +98,7 @@ function Multiball({ onDone }: { onDone: () => void }) {
   return (
     <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center overflow-hidden">
       <canvas ref={ref} className="absolute inset-0 size-full" aria-hidden />
-      <p role="status" className="binnen chroom relative text-6xl font-extrabold italic [font-stretch:75%] sm:text-9xl">Multiball!</p>
+      <p role="status" className="binnen chroom relative text-6xl font-extrabold [font-stretch:75%] sm:text-9xl">Multiball!</p>
     </div>
   );
 }

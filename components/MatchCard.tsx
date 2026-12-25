@@ -44,7 +44,7 @@ export function MatchCard({ match, save, locked = false, canClear = false, child
           const place = order.indexOf(p.id) + 1;
           const row = (
             <>
-              <span className={`cijfers grid size-9 shrink-0 place-items-center text-lg font-extrabold italic ${place === 1 ? "bg-goud text-roet" : place ? "bg-rand" : "border-2 border-dashed border-rand"}`}>
+              <span className={`cijfers grid size-9 shrink-0 place-items-center rounded-md text-lg font-extrabold ${place === 1 ? "bg-goud text-roet" : place ? "bg-rand" : "border-2 border-dashed border-rand"}`}>
                 {place === 1 ? <><Icon name="kroon" className="size-5" /><span className="sr-only">1</span></> : place || ""}
               </span>
               <span className="min-w-0 text-left font-bold [overflow-wrap:anywhere]">{p.name}</span>
@@ -54,7 +54,7 @@ export function MatchCard({ match, save, locked = false, canClear = false, child
             <li key={p.id}>
               {open ? (
                 <button type="button" disabled={busy} onClick={() => tap(p.id)} aria-label={`${p.name}${place ? `, plek ${place}` : ""}`}
-                  className="flex min-h-12 w-full items-center gap-3 bg-sintel px-2 py-1.5 transition-colors hover:bg-rand active:bg-vlam/40">{row}</button>
+                  className="flex min-h-12 w-full items-center gap-3 rounded-lg bg-sintel px-2 py-1.5 transition-colors hover:bg-rand active:bg-vlam/40">{row}</button>
               ) : <div className="flex min-h-11 items-center gap-3 px-2">{row}</div>}
             </li>
           );

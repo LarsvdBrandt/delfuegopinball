@@ -38,7 +38,7 @@ export function TournamentForm({ values, machines, locked = false }: { values: F
           {(Object.keys(FORMATS) as Format[]).map((key) => (
             <label key={key} className={`cursor-pointer border-2 p-4 has-focus-visible:outline-3 has-focus-visible:outline-goud ${format === key ? "border-vlam bg-sintel" : "border-rand bg-kool"} ${locked ? "opacity-60" : "hover:border-goud"}`}>
               <input type="radio" name="format" value={key} checked={format === key} onChange={() => setFormat(key)} className="sr-only" />
-              <span className="flex items-center gap-2 text-xl font-extrabold italic"><Icon name={FORMAT_ICON[key]} className="size-6 text-vlam" />{FORMATS[key].name}</span>
+              <span className="flex items-center gap-2 text-xl font-extrabold"><Icon name={FORMAT_ICON[key]} className="size-6 text-vlam" />{FORMATS[key].name}</span>
               <span className="text-sm text-as">{FORMATS[key].short}</span>
             </label>
           ))}

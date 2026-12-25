@@ -19,7 +19,7 @@ export function RuleCards() {
             {RESULT[key].map((r, i) => (
               <li key={i} className={`border-[#1c0d07] py-1.5 not-last:border-r-2 ${i === 0 ? "bg-goud" : ""}`}>
                 <span className="block text-sm font-semibold">{i + 1}e</span>
-                <span className="cijfers grid h-8 place-items-center text-2xl font-extrabold italic leading-none [font-stretch:80%]">
+                <span className="cijfers grid h-8 place-items-center text-2xl font-extrabold leading-none [font-stretch:80%]">
                   {r === "ok" ? <><Icon name="ok" className="size-6" /><span className="sr-only">veilig</span></>
                     : r === "kruis" ? <><Icon name="kruis" className="size-6 text-gloed" /><span className="sr-only">strike</span></> : r}
                 </span>

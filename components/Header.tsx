@@ -25,7 +25,7 @@ export function Header() {
             const on = path.startsWith(href);
             return (
               <Link key={href} href={href} aria-current={on ? "page" : undefined}
-                className={`flex items-center gap-2 px-2 py-2 text-sm font-extrabold italic [font-stretch:80%] max-sm:flex-col max-sm:gap-0.5 xs:px-3 sm:text-lg ${on ? "text-goud" : "text-chroom hover:text-goud"}`}>
+                className={`flex items-center gap-2 px-2 py-2 text-sm font-extrabold [font-stretch:80%] max-sm:flex-col max-sm:gap-0.5 xs:px-3 sm:text-lg ${on ? "text-goud" : "text-chroom hover:text-goud"}`}>
                 <Icon name={icon} className="size-6" />{label}
               </Link>
             );

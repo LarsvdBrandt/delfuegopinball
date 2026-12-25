@@ -35,7 +35,7 @@ export default async function Ranking({ searchParams }: PageProps<"/ranglijst">)
                 const place = 1 + rows.filter((o) => o.points > r.points).length;
                 return (
                   <tr key={r.id} className="border-b-2 border-rand">
-                    <td className={`cijfers py-3 text-2xl font-extrabold italic ${place <= 3 ? "text-goud" : ""}`}>{place}</td>
+                    <td className={`cijfers py-3 text-2xl font-extrabold ${place <= 3 ? "text-goud" : ""}`}>{place}</td>
                     <td className="py-3 font-bold [overflow-wrap:anywhere]">{r.name}</td>
                     <td className="cijfers py-3 text-right max-xs:hidden">{r.events}</td><td className="cijfers py-3 text-right max-xs:hidden">{r.wins}</td>
                     {world && <td className="cijfers py-3 text-right">{r.ifpaRank && r.ifpaId ? <a className="link" href={`https://www.ifpapinball.com/player.php?p=${r.ifpaId}`}>{number(r.ifpaRank)}</a> : ""}</td>}
@@ -47,7 +47,7 @@ export default async function Ranking({ searchParams }: PageProps<"/ranglijst">)
           </table>
         ) : (
           <div className="border-y-4 border-rand py-8">
-            <p className="text-2xl font-extrabold italic">Nog geen uitslagen in {year}</p>
+            <p className="text-2xl font-extrabold">Nog geen uitslagen in {year}</p>
             <Link href="/toernooien" className="knop knop-vuur mt-5"><Icon name="kalender" />Toernooien</Link>
           </div>
         )}

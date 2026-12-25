@@ -30,7 +30,7 @@ export default async function Play() {
               {GOALS.map(([icon, name, text]) => (
                 <li key={name} className="flex items-center gap-4">
                   <Icon name={icon} className="size-9 text-gloed" />
-                  <span><strong className="block text-xl font-extrabold italic leading-tight">{name}</strong>{text}</span>
+                  <span><strong className="block text-xl font-extrabold leading-tight">{name}</strong>{text}</span>
                 </li>
               ))}
             </ul>

@@ -64,7 +64,7 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
               <ol>
                 {mp.standings.map((s, i) => (
                   <li key={i} className="flex items-baseline gap-4 border-b border-rand/60 py-2.5">
-                    <span className="cijfers w-8 text-xl font-extrabold italic text-goud">{s.position}</span>
+                    <span className="cijfers w-8 text-xl font-extrabold text-goud">{s.position}</span>
                     <span className="flex-1 font-bold">{s.name}</span>
                     {s.points !== null && <span className="cijfers text-xl font-extrabold">{number(s.points)}</span>}
                   </li>
@@ -83,7 +83,7 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
             <section>
               <h2 className="text-4xl">{joined.length ? "Wie doen er mee" : "Wees de eerste"}</h2>
               <ul className="mt-5 flex flex-wrap gap-2">
-                {joined.map((e) => <li key={e.id} className="bg-sintel px-3 py-1.5 font-bold">{e.name}</li>)}
+                {joined.map((e) => <li key={e.id} className="rounded-lg bg-sintel px-3 py-1.5 font-bold">{e.name}</li>)}
               </ul>
               {waiting.length > 0 && <p className="mt-5 text-as"><Fact icon="klok" label="Wachtlijst">{waiting.map((e) => e.name).join(", ")}</Fact></p>}
             </section>
