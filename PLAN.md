@@ -33,9 +33,9 @@ Volgorde is door de opdrachtgever bepaald: echte toernooien op de echte kasten e
 - [x] Wereldranglijst: 152.017 spelers uit de openbare Match Play Ratings
 - [x] Overzicht in Beheer: wat is wanneer opgehaald, wat ging mis
 ## 3. Online kasten, voor de grap
-- [ ] Hoofdkast met ramps, gaten en het blusverhaal met multiballs
-- [ ] Meer kasten, elk met eigen indeling en regels
-- [ ] Topscores per kast
+- [x] Hoofdkast met ramps, gaten en het blusverhaal met multiballs
+- [x] Meer kasten, elk met eigen indeling en regels: De Vuurtoren, De Smederij, Vuurvreter
+- [x] Topscores per kast
 ## 4. Virtuele flipperkast voor Visual Pinball X, zijproject
 - [ ] Formaat, standaardmaten, regels van bekende kasten
 - [ ] Tafel met ramps en gaten, artwork, script, geluid

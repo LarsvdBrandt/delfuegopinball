@@ -2,7 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { MAX_POINTS_PER_SECOND } from "@/components/game/engine";
+import { findTable } from "@/components/game/tables/catalog";
 import { getTournament } from "@/lib/data";
 import { db, must } from "@/lib/db";
 import { type Format, isSolo } from "@/lib/engine";
@@ -184,10 +184,12 @@ export async function registerClub(_: Result | null, form: FormData): Promise<Re
   });
 }
 
-export async function startGame(): Promise<string | null> {
+export async function startGame(kast: string): Promise<string | null> {
   try {
+    const table = findTable(kast);
+    if (!table) return null;
     await limit("spel", 200, 600);
-    return must(await db().from("game_sessions").insert({}).select("id").single()).id;
+    return must(await db().from("game_sessions").insert({ kast: table.slug }).select("id").single()).id;
   } catch {
     return null; // spelen kan altijd, alleen de ranglijst doet dan niet mee
   }
@@ -197,14 +199,15 @@ export async function submitGameScore(session: string, rawName: string, rawScore
   return attempt(async () => {
     const name = str(rawName, "je naam", 2, 14).toUpperCase();
     if (!/^[\p{L}\d .'-]+$/u.test(name)) throw new UserError("Gebruik alleen letters en cijfers.");
-    const score = int(rawScore, "score", 1, 999_999_999);
+    const score = int(rawScore, "score", 1, 99_999_999_999);
     await limit("highscore", 60, 600);
     const now = new Date();
     const [game] = must(await db().from("game_sessions").update({ used_at: now.toISOString() })
-      .eq("id", uuid(session)).is("used_at", null).select("started_at"));
+      .eq("id", uuid(session)).is("used_at", null).select("started_at, kast"));
     const seconds = game ? (now.getTime() - new Date(game.started_at).getTime()) / 1000 : 0;
-    if (seconds < 5 || seconds > 4 * 3600 || score > seconds * MAX_POINTS_PER_SECOND) throw new UserError("Deze score kunnen we niet opslaan.");
-    must(await db().from("game_scores").insert({ session_id: session, name, score }).select("id"));
+    const table = findTable(game?.kast); // de kast komt uit de sessie, niet van de speler
+    if (!table || seconds < 5 || seconds > 4 * 3600 || score > seconds * table.max) throw new UserError("Deze score kunnen we niet opslaan.");
+    must(await db().from("game_scores").insert({ session_id: session, kast: table.slug, name, score }).select("id"));
     revalidatePath("/");
     revalidatePath("/spelen");
     return "Je staat op de lijst!";

@@ -1,120 +1,127 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { startGame, submitGameScore } from "@/app/actions/public";
-import { DotScreen, textWidth } from "@/lib/dots";
 import { number } from "@/lib/format";
 import { Icon } from "../Icon";
-import { type GameEvent, Pinball, TOTAL_BALLS } from "./engine";
+import { makeDisplay, type Show } from "./display";
+import { Machine } from "./engine";
+import { loadTable } from "./load";
 import { Renderer } from "./render";
 import { Sound } from "./sound";
+import { findTable, type Slug } from "./tables/catalog";
 
-type Show = Extract<GameEvent, { type: "show" }>;
+type Phase = "attract" | "playing" | "over";
 
-/** De speelbare Del Fuego-kast. Speelt zichzelf tot iemand op start drukt. */
-export function PinballGame({ champion, className = "" }: { champion?: { name: string; score: number }; className?: string }) {
+/** Een speelbare kast. Speelt zichzelf tot iemand op start drukt. */
+export function PinballGame({ kast = "blus", champion, onPhase, className = "" }: {
+  kast?: Slug; champion?: { name: string; score: number }; onPhase?: (phase: Phase) => void; className?: string;
+}) {
+  const info = findTable(kast)!;
   const box = useRef<HTMLDivElement>(null);
   const table = useRef<HTMLCanvasElement>(null);
-  const dmd = useRef<HTMLCanvasElement>(null);
-  const game = useRef<Pinball | null>(null);
+  const screen = useRef<HTMLCanvasElement>(null);
+  const game = useRef<Machine | null>(null);
   const sound = useRef<Sound | null>(null);
   const session = useRef<Promise<string | null>>(Promise.resolve(null));
   const show = useRef<{ e: Show; until: number } | null>(null);
-  const [phase, setPhase] = useState<"attract" | "playing" | "over">("attract");
+  const [ready, setReady] = useState(false);
+  const [phase, setPhase] = useState<Phase>("attract");
   const [score, setScore] = useState(0);
   const [muted, setMuted] = useState(false);
-  const championKey = champion ? `${champion.name}|${champion.score}` : "";
+  const champ = useRef(champion);
+  useEffect(() => { champ.current = champion; }, [champion]);
+
+  useEffect(() => { onPhase?.(phase); }, [phase, onPhase]);
 
   useEffect(() => {
-    const g = (game.current = new Pinball());
-    const s = (sound.current = new Sound());
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const render = new Renderer(table.current!, null, calm);
-    const screen = new DotScreen(128, 32);
-    const dots = dmd.current!, dctx = dots.getContext("2d")!;
-    const [champName, champScore] = championKey.split("|");
-    const idle = ["DEL FUEGO", "DRUK OP START", ...(champName ? [champName, number(Number(champScore))] : [])];
-    let frame = 0, last = performance.now(), visible = true, dotsAt = 0;
+    let gone = false, stopAll = () => {};
+    setReady(false);
+    setPhase("attract");
+    // Het lettertype moet er zijn voor de kast getekend wordt
+    const font = getComputedStyle(document.body).fontFamily, fonts = ["", "italic "].map((i) => document.fonts.load(`${i}800 20px ${font}`));
+    void Promise.all([loadTable(info.slug), Promise.allSettled(fonts)]).then(([{ table: spec, art }]) => {
+      if (gone || !table.current || !screen.current || !box.current) return;
+      const g = (game.current = new Machine(spec));
+      const s = (sound.current = new Sound(info.display));
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const render = new Renderer(table.current, g, art, null, calm);
+      const display = makeDisplay(info.display), glass = screen.current, dctx = glass.getContext("2d")!;
+      const idle = [info.name.toUpperCase(), "DRUK OP START", ...(champ.current ? [champ.current.name, number(champ.current.score)] : [])];
+      const queue: Show[] = [];
+      let frame = 0, last = performance.now(), visible = true, glassAt = 0;
 
-    const logo = new Image();
-    logo.onload = () => { render.setLogo(logo); if (calm) render.draw(g, 0); };
-    logo.src = "/brand/logo-klein.webp";
+      const logo = new Image();
+      logo.onload = () => { render.setLogo(logo); if (calm) render.draw(0); };
+      logo.src = "/brand/logo-klein.webp";
 
-    const resize = () => {
-      render.resize();
-      const dpr = Math.min(2, devicePixelRatio);
-      dots.width = dots.clientWidth * dpr;
-      dots.height = dots.clientHeight * dpr;
-      if (calm && g.phase === "attract") { render.draw(g, 0); paintDots(performance.now()); }
-    };
-    const paintDots = (now: number) => {
-      screen.clear();
-      const active = show.current && now < show.current.until ? show.current.e : null;
-      if (g.phase === "attract") {
-        if (!calm) screen.fire(0.5);
-        const line = idle[Math.floor(now / 2200) % idle.length];
-        const scale = textWidth(line, 2) <= 124 ? 2 : 1;
-        screen.text(line, scale === 2 ? 8 : 12, { scale });
-      } else if (active) {
-        if (active.big && !calm) screen.fire(0.75);
-        const scale = textWidth(active.text, 2) <= 124 ? 2 : 1;
-        if (!active.big || calm || Math.floor(now / 110) % 3) screen.text(active.text, active.sub ? 3 : 9, { scale });
-        if (active.sub) screen.text(active.sub, 22, { v: 2 });
-      } else {
-        const text = number(g.score);
-        screen.text(text, textWidth(text, 2) <= 126 ? 3 : 7, { scale: textWidth(text, 2) <= 126 ? 2 : 1 });
-        const hint = g.waiting && !g.charging && g.phase === "playing" && Math.floor(now / 500) % 2;
-        screen.text(hint ? "HOU VAST, LAAT LOS" : `BAL ${g.ballNr}/${TOTAL_BALLS}${g.mult > 1 ? `   X${g.mult}` : ""}`, 23, { v: 2 });
-      }
-      screen.draw(dctx, dots.width, dots.height);
-    };
-    const loop = (now: number) => {
-      frame = requestAnimationFrame(loop);
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      if (!visible && g.phase !== "playing") return;
-      g.update(dt);
-      const events = g.events.splice(0);
-      render.react(events);
-      if (g.phase !== "attract") s.react(events);
-      for (const e of events) {
-        if (e.type === "show") show.current = { e, until: now + (e.big ? 1900 : 1300) };
-        if (e.type === "over") { setScore(g.score); setPhase("over"); }
-      }
-      render.draw(g, dt);
-      if (now - dotsAt > 45) { dotsAt = now; paintDots(now); }
-    };
+      const paintGlass = (now: number) => display.paint(dctx, glass.width, glass.height, { g, now, show: show.current && now < show.current.until ? show.current.e : null, idle, calm });
+      const resize = () => {
+        render.resize();
+        const dpr = Math.min(2, devicePixelRatio);
+        glass.width = glass.clientWidth * dpr;
+        glass.height = glass.clientHeight * dpr;
+        if (calm && g.phase === "attract") { render.draw(0); paintGlass(performance.now()); }
+      };
+      const loop = (now: number) => {
+        frame = requestAnimationFrame(loop);
+        const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+        last = now;
+        if (!visible && g.phase !== "playing") return;
+        g.update(dt);
+        const events = g.events.splice(0);
+        render.react(events);
+        if (g.phase !== "attract") { s.react(events); s.drive(dt, g.phase === "playing" && !g.tilted ? g.rules.mood?.() ?? 0 : 0); }
+        for (const e of events) {
+          if (e.type === "show") queue.push(e);
+          if (e.type === "cue" && e.name === "over") { setScore(g.score); setPhase("over"); }
+        }
+        // Meldingen wachten kort op elkaar, een grote gaat voor
+        if (queue.length && (!show.current || now > show.current.until - (queue[0].big && !show.current.e.big ? 9999 : 550))) {
+          const e = queue.shift()!;
+          show.current = { e, until: now + (e.big ? 1900 : 1200) };
+          if (queue.length > 3) queue.splice(0, queue.length - 3);
+        }
+        render.draw(dt);
+        if (now - glassAt > 45) { glassAt = now; paintGlass(now); }
+      };
 
-    const watch = new ResizeObserver(resize);
-    watch.observe(table.current!);
-    const seen = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
-    seen.observe(table.current!);
-    resize();
-    // Wie minder beweging wil, ziet een stilstaande kast tot het potje begint.
-    const run = () => { if (!frame) { last = performance.now(); frame = requestAnimationFrame(loop); } };
-    if (!calm) run();
-    const node = box.current!;
-    node.addEventListener("fuego:start", run);
-    return () => {
-      node.removeEventListener("fuego:start", run);
-      cancelAnimationFrame(frame);
-      watch.disconnect();
-      seen.disconnect();
-      s.close();
-    };
-  }, [championKey]);
+      const watch = new ResizeObserver(resize);
+      watch.observe(table.current);
+      const seen = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+      seen.observe(table.current);
+      resize();
+      // Wie minder beweging wil, ziet een stilstaande kast tot het potje begint.
+      const run = () => { if (!frame) { last = performance.now(); frame = requestAnimationFrame(loop); } };
+      if (!calm) run();
+      const node = box.current;
+      node.addEventListener("fuego:start", run);
+      setReady(true);
+      stopAll = () => {
+        node.removeEventListener("fuego:start", run);
+        cancelAnimationFrame(frame);
+        watch.disconnect();
+        seen.disconnect();
+        s.close();
+        game.current = null;
+        show.current = null;
+      };
+    });
+    return () => { gone = true; stopAll(); };
+  }, [info]);
 
   const start = useCallback(() => {
-    session.current = startGame();
+    if (!game.current) return;
+    session.current = startGame(info.slug);
     sound.current!.wake();
     show.current = null;
-    game.current!.start();
+    game.current.start();
     setPhase("playing");
     box.current!.dispatchEvent(new Event("fuego:start"));
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-  }, []);
+  }, [info]);
 
   const stop = useCallback(() => {
-    game.current!.attract();
+    game.current?.attract();
     show.current = null;
     setPhase("attract");
   }, []);
@@ -125,7 +132,7 @@ export function PinballGame({ champion, className = "" }: { champion?: { name: s
     const down = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const g = game.current!, s = side(e);
-      if (s !== null) g.flip(s, true);
+      if (s !== null) { if (!e.repeat) g.flip(s, true); }
       else if (e.code === "Space" || e.code === "ArrowDown") { if (!e.repeat) g.pull(true); }
       else if (e.code === "ArrowUp") { if (!e.repeat) g.nudge(Math.random() < 0.5 ? -1 : 1); }
       else if (e.code === "Escape") stop();
@@ -137,7 +144,7 @@ export function PinballGame({ champion, className = "" }: { champion?: { name: s
       if (s !== null) g.flip(s, false);
       else if (e.code === "Space" || e.code === "ArrowDown") g.pull(false);
     };
-    const blur = () => { game.current!.flip(0, false); game.current!.flip(1, false); game.current!.pull(false); };
+    const blur = () => { const g = game.current; g?.flip(0, false); g?.flip(1, false); g?.pull(false); };
     addEventListener("keydown", down);
     addEventListener("keyup", up);
     addEventListener("blur", blur);
@@ -148,44 +155,49 @@ export function PinballGame({ champion, className = "" }: { champion?: { name: s
     };
   }, [phase, stop]);
 
-  // Tikken: linkerhelft en rechterhelft zijn de flippers. Ligt de bal klaar, dan span je de plunjer.
-  const fingers = useRef(new Map<number, 0 | 1 | "pull">());
+  // Tikken: links en rechts zijn de flippers. Ligt de bal klaar, dan span je de plunjer. Omhoog vegen is duwen.
+  const fingers = useRef(new Map<number, { what: 0 | 1 | "pull"; y: number; pushed: boolean }>());
   const press = (e: React.PointerEvent) => {
     if (phase !== "playing" || (e.target as HTMLElement).closest("button")) return;
     e.preventDefault();
-    const g = game.current!, rect = box.current!.getBoundingClientRect();
-    if (g.waiting && !g.multiball) {
-      fingers.current.set(e.pointerId, "pull");
-      g.pull(true);
-      return;
-    }
-    const s = e.clientX < rect.left + rect.width / 2 ? 0 : 1;
-    fingers.current.set(e.pointerId, s);
-    g.flip(s, true);
+    const g = game.current!, rect = box.current!.getBoundingClientRect(), left = e.clientX < rect.left + rect.width / 2;
+    const pulling = [...fingers.current.values()].some((f) => f.what === "pull");
+    const what = g.waiting && g.inPlay === 1 && !pulling ? "pull" : left ? 0 : 1;
+    fingers.current.set(e.pointerId, { what, y: e.clientY, pushed: false });
+    if (what === "pull") g.pull(true);
+    else g.flip(what, true);
+  };
+  const drag = (e: React.PointerEvent) => {
+    const f = fingers.current.get(e.pointerId);
+    if (!f || f.what === "pull" || f.pushed || f.y - e.clientY < 70) return;
+    f.pushed = true;
+    game.current!.nudge(f.what === 0 ? 1 : -1);
   };
   const release = (e: React.PointerEvent) => {
-    const what = fingers.current.get(e.pointerId);
+    const f = fingers.current.get(e.pointerId);
+    if (!f) return;
     fingers.current.delete(e.pointerId);
-    if (what === "pull") game.current!.pull(false);
-    else if (what !== undefined && ![...fingers.current.values()].includes(what)) game.current!.flip(what, false);
+    if (f.what === "pull") game.current?.pull(false);
+    else if (![...fingers.current.values()].some((x) => x.what === f.what)) game.current?.flip(f.what, false);
   };
 
-  const playing = phase === "playing";
+  const playing = phase === "playing", ratio = info.h / info.w + 0.25;
   return (
-    <div ref={box} onPointerDown={press} onPointerUp={release} onPointerCancel={release} onPointerLeave={release}
+    <div ref={box} onPointerDown={press} onPointerMove={drag} onPointerUp={release} onPointerCancel={release} onPointerLeave={release}
       className={`relative mx-auto select-none ${playing ? "touch-none max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:flex max-lg:items-center max-lg:justify-center max-lg:bg-roet" : ""} ${className}`}>
-      <div className={`relative mx-auto border-[6px] border-[#1d0d08] bg-black outline-2 outline-rand w-[min(100%,calc((100dvh-7.5rem)/2.09))] ${playing ? "max-lg:w-[min(100%,calc(100dvh/2.09))]" : ""}`}>
-        <canvas ref={dmd} aria-hidden className="block aspect-[4/1] w-full" />
-        <canvas ref={table} className="block aspect-[540/960] w-full" role="img"
-          aria-label="Flipperkast van Del Fuego. Speel met de pijltjestoetsen en de spatiebalk." />
+      <div style={{ "--ratio": ratio } as React.CSSProperties}
+        className={`relative mx-auto overflow-hidden rounded-xl border-[6px] border-[#1d0d08] bg-black outline-2 outline-rand w-[min(100%,calc((100dvh-7.5rem)/var(--ratio)))] ${playing ? "max-lg:w-[min(100%,calc((100dvh-12px)/var(--ratio)))]" : ""}`}>
+        <canvas ref={screen} aria-hidden className="block aspect-[4/1] w-full" />
+        <canvas ref={table} className="block w-full" style={{ aspectRatio: `${info.w} / ${info.h}` }} role="img"
+          aria-label={`${info.name}, flipperkast van Del Fuego. Speel met de pijltjestoetsen en de spatiebalk.`} />
 
-        {phase === "attract" && (
-          <div className="absolute inset-x-0 bottom-[17%] flex justify-center">
-            <button type="button" onClick={start} className="knop knop-vuur px-9 text-2xl"><Icon name="speel" />Start</button>
+        {phase === "attract" && ready && (
+          <div className="absolute inset-x-0 bottom-[21%] flex justify-center">
+            <button type="button" onClick={start} className="knop knop-vuur px-9 text-2xl shadow-[0_6px_0_#0008]"><Icon name="speel" />Start</button>
           </div>
         )}
         {playing && (
-          <div className="absolute inset-x-0 top-[12.5%] flex justify-between">
+          <div className="absolute inset-x-1 flex justify-between" style={{ top: `calc(${(25 / ratio).toFixed(2)}% + 0.25rem)` }}>
             <Small label={muted ? "Geluid aan" : "Geluid uit"} onClick={() => { sound.current!.muted = !muted; setMuted(!muted); }}><Speaker off={muted} /></Small>
             <Small label="Stop met spelen" onClick={stop}><Cross /></Small>
           </div>
@@ -199,7 +211,7 @@ export function PinballGame({ champion, className = "" }: { champion?: { name: s
 function Small({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" aria-label={label} title={label} onClick={onClick}
-      className="grid size-11 place-items-center text-as hover:text-goud">
+      className="grid size-10 place-items-center rounded-lg bg-roet/75 text-chroom hover:text-goud">
       {children}
     </button>
   );

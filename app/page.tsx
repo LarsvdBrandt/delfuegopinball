@@ -20,7 +20,7 @@ export const revalidate = 300;
 export default async function Home() {
   const club = await homeClub();
   const [tournaments, scores, machines, photos, ranking] = await Promise.all([
-    listTournaments(), topScores(5), listMachines(club.id), listPhotos(), clubRanking(new Date().getFullYear(), club.id),
+    listTournaments(), topScores(5, "blus"), listMachines(club.id), listPhotos(), clubRanking(new Date().getFullYear(), club.id),
   ]);
   const best = await bestScores({ machines: machines.map((m) => m.id) });
   const live = tournaments.filter((t) => t.status === "bezig");
@@ -30,7 +30,7 @@ export default async function Home() {
 
   return (
     <>
-      <section className="relative isolate overflow-hidden">
+      <section className="relative isolate overflow-hidden max-lg:has-[.touch-none]:z-50">
         <Flames className="-z-20 h-52 sm:h-72" />
         <Embers className="-z-10" />
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-12 sm:px-6 lg:min-h-[calc(100dvh-4.25rem)] lg:grid-cols-[1.15fr_1fr] lg:py-8">
