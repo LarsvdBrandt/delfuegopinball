@@ -204,6 +204,17 @@ export async function changeEntry(entryId: string, action: "verwijder" | "stop" 
   });
 }
 
+/** Afvinken bij de deur: is er, of heeft betaald. */
+export async function tickEntry(entryId: string, what: "here" | "paid", value: boolean): Promise<Result> {
+  return staff(async (me) => {
+    if (what !== "here" && what !== "paid") throw new UserError("Onbekende instelling.");
+    const { data: entry } = await db().from("entries").select("id, tournaments!inner(club_id)").eq("id", uuid(entryId)).maybeSingle();
+    if (!entry) throw new UserError("Deze speler staat niet meer op de lijst.");
+    own(me, entry.tournaments.club_id);
+    must(await db().from("entries").update({ [what]: Boolean(value) } as { here: boolean }).eq("id", entry.id).select("id"));
+  });
+}
+
 export async function setPlayerIfpa(entryId: string, ifpa: string): Promise<Result> {
   return staff(async (me) => {
     const { data: entry } = await db().from("entries").select("player_id, tournaments!inner(club_id)").eq("id", uuid(entryId)).maybeSingle();
@@ -249,9 +260,20 @@ async function drawRound(t: Tournament) {
   await saveRound(t, round, "finale", nextFinale(play.config, drawn, play.matches));
 }
 
-export async function startNextRound(id: string): Promise<Result> {
+/** Wie niet is afgevinkt gaat eruit, wie op de wachtlijst staat en er is mag meedoen. */
+async function keepPresent(t: Tournament) {
+  const entries = must(await db().from("entries").select("id, player_id, here").eq("tournament_id", t.id));
+  const here = entries.filter((e) => e.here), gone = entries.filter((e) => !e.here);
+  if (here.length < 2) throw new UserError("Vink eerst minstens 2 spelers af.");
+  must(await db().from("entries").update({ status: "aangemeld" }).in("id", here.map((e) => e.id)).select("id"));
+  if (gone.length) must(await db().from("entries").delete().in("id", gone.map((e) => e.id)).select("id"));
+  await tidyPlayers(gone.map((e) => e.player_id));
+}
+
+export async function startNextRound(id: string, onlyPresent = false): Promise<Result> {
   return staff(async (me) => {
     const t = await load(id, me);
+    if (onlyPresent && t.status === "gepland") await keepPresent(t);
     if (!isSolo(t.format)) return drawRound(t);
     const play = await getPlay(t);
     if (play.matches.length) return drawRound(t); // de finale is al bezig
@@ -434,7 +456,7 @@ export async function refreshFeed(key: string): Promise<Result> {
   return owner(async () => {
     const feed = FEEDS.find((f) => f.key === key);
     if (!feed) throw new UserError("Onbekende bron.");
-    const res = await runFeed(feed);
+    const res = await runFeed(feed, true);
     if (!res.ok) throw new UserError(`Niet gelukt: ${res.error}`);
     return `${res.count.toLocaleString("nl-NL")} opgehaald.`;
   });

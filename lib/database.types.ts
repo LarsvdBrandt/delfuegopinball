@@ -133,8 +133,10 @@ export type Database = {
           created_at: string
           dropped_round: number | null
           final_position: number | null
+          here: boolean
           id: string
           name: string
+          paid: boolean
           player_id: string
           status: string
           tournament_id: string
@@ -145,8 +147,10 @@ export type Database = {
           created_at?: string
           dropped_round?: number | null
           final_position?: number | null
+          here?: boolean
           id?: string
           name: string
+          paid?: boolean
           player_id: string
           status?: string
           tournament_id: string
@@ -156,8 +160,10 @@ export type Database = {
           created_at?: string
           dropped_round?: number | null
           final_position?: number | null
+          here?: boolean
           id?: string
           name?: string
+          paid?: boolean
           player_id?: string
           status?: string
           tournament_id?: string
@@ -184,6 +190,7 @@ export type Database = {
           count: number
           error: string | null
           key: string
+          mark: string | null
           ok_at: string | null
           tried_at: string | null
           value: NonNullable<Json>
@@ -193,6 +200,7 @@ export type Database = {
           count?: number
           error?: string | null
           key: string
+          mark?: string | null
           ok_at?: string | null
           tried_at?: string | null
           value?: NonNullable<Json>
@@ -201,6 +209,7 @@ export type Database = {
           count?: number
           error?: string | null
           key?: string
+          mark?: string | null
           ok_at?: string | null
           tried_at?: string | null
           value?: NonNullable<Json>
@@ -830,6 +839,46 @@ export type Database = {
         }
         Relationships: []
       }
+      world_next: {
+        Row: {
+          ifpa_id: number | null
+          key: string
+          last_on: string | null
+          low: number
+          mp_id: number | null
+          name: string
+          rank: number
+          rating: number
+          search: string
+          seen: string
+        }
+        ComputedFields: never
+        Insert: {
+          ifpa_id?: number | null
+          key: string
+          last_on?: string | null
+          low: number
+          mp_id?: number | null
+          name: string
+          rank: number
+          rating: number
+          search: string
+          seen?: string
+        }
+        Update: {
+          ifpa_id?: number | null
+          key?: string
+          last_on?: string | null
+          low?: number
+          mp_id?: number | null
+          name?: string
+          rank?: number
+          rating?: number
+          search?: string
+          seen?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       best_scores: {
@@ -884,7 +933,6 @@ export type Database = {
         Returns: boolean
       }
       home_club: { Args: Record<PropertyKey, never>; Returns: string }
-      load_world: { Args: { p_rows: Json }; Returns: number }
       merge_players: {
         Args: { p_from: string; p_to: string }
         Returns: undefined
@@ -963,6 +1011,9 @@ export type Database = {
       }
       slugify: { Args: { p: string }; Returns: string }
       withdraw: { Args: { p_entry: string }; Returns: string }
+      world_add: { Args: { p_rows: Json }; Returns: undefined }
+      world_begin: { Args: Record<PropertyKey, never>; Returns: undefined }
+      world_swap: { Args: Record<PropertyKey, never>; Returns: number }
     }
     Enums: {
       [_ in never]: never

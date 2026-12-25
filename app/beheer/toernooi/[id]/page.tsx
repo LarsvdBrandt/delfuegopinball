@@ -37,6 +37,8 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
   const views = matchViews(play, round);
   const open = views.filter((m) => !m.done).length;
   const joined = play.entries.filter((e) => e.status === "aangemeld");
+  const present = play.entries.filter((e) => e.here).length;
+  const split = present >= 2 && present < play.entries.length; // een deel is afgevinkt
   const left = activeEntries(play.config, play.entries, play.matches);
   const used = play.machines.filter((m) => play.config.machineIds.includes(m.id)).map((m) => ({ id: m.id, name: m.name }));
   const names = new Map(play.entries.map((e) => [e.id, e.name]));
@@ -91,9 +93,12 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
       {/* De ene volgende stap */}
       {t.status === "gepland" && (
         <section className="plaat space-y-5 p-6" style={{ "--lijn": "#ff6a00" } as React.CSSProperties}>
-          <h2 className="text-3xl">{joined.length < 2 ? "Voeg spelers toe" : `Klaar met ${joined.length} spelers?`}</h2>
+          <h2 className="text-3xl">{joined.length < 2 ? "Voeg spelers toe" : `${joined.length} spelers`}</h2>
           <AddPlayer tournament={t.id} />
-          {joined.length >= 2 && <ActionButton className="knop knop-vuur text-xl" action={startNextRound.bind(null, t.id)} confirm="Ja, begin nu"><Icon name="speel" />Start het toernooi</ActionButton>}
+          <div className="flex flex-wrap gap-3">
+            {split && <ActionButton className="knop knop-vuur" action={startNextRound.bind(null, t.id, true)} confirm="Ja, begin nu"><Icon name="speel" />Start met de {present} die er zijn</ActionButton>}
+            {joined.length >= 2 && <ActionButton className={split ? "knop" : "knop knop-vuur text-xl"} action={startNextRound.bind(null, t.id, false)} confirm="Ja, begin nu"><Icon name="speel" />{split ? "Start met iedereen" : "Start het toernooi"}</ActionButton>}
+          </div>
         </section>
       )}
       {t.status === "bezig" && !solo && (
@@ -110,6 +115,17 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
             <div className="mt-4"><ActionButton className="link" action={redrawRound.bind(null, t.id)} confirm="Zeker weten?"><Icon name="schud" /> Opnieuw loten</ActionButton></div>
           )}
         </section>
+      )}
+      {t.status === "bezig" && !inFinale && round > 1 && (
+        <details>
+          <summary className="link w-fit">Vorige rondes verbeteren</summary>
+          {Array.from({ length: round - 1 }, (_, i) => round - 1 - i).map((r) => (
+            <section key={r} className="mt-6">
+              <h3 className="mb-3 text-2xl">Ronde {r}</h3>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{matchViews(play, r).filter((m) => m.players.length > 1).map((m) => <AdminMatch key={m.id} match={m} machines={[]} machineId={null} old />)}</div>
+            </section>
+          ))}
+        </details>
       )}
       {t.status === "bezig" && solo && (
         <section className="grid gap-8 lg:grid-cols-2">
@@ -151,7 +167,7 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
       <section>
         <h2 className="mb-4 text-3xl">Spelers</h2>
         {t.status === "bezig" && <div className="mb-5 max-w-2xl"><AddPlayer tournament={t.id} /></div>}
-        <PlayerList status={t.status} rows={play.entries.map((e) => ({ id: e.id, name: e.name, status: e.status, ifpaId: e.ifpaId, played: playedIds.has(e.id) }))} />
+        <PlayerList status={t.status} fee={t.fee !== ""} rows={play.entries.map((e) => ({ id: e.id, name: e.name, status: e.status, ifpaId: e.ifpaId, played: playedIds.has(e.id), here: e.here, paid: e.paid }))} />
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2 lg:items-start">

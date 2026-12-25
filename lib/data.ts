@@ -52,7 +52,7 @@ export async function getTournament(by: { slug: string } | { id: string } | { sc
 }
 
 export type EntryRow = Entry & {
-  playerId: string; slug: string | null; ifpaId: number | null; finalPosition: number | null; clubPoints: number | null;
+  playerId: string; slug: string | null; ifpaId: number | null; here: boolean; paid: boolean; finalPosition: number | null; clubPoints: number | null;
 };
 export type Play = { config: Config; entries: EntryRow[]; matches: Match[]; scores: (Score & { id: string })[]; machines: MachineView[] };
 
@@ -64,7 +64,8 @@ export async function getPlay(t: Tournament): Promise<Play> {
     isSolo(t.format) ? db().from("scores").select("*").eq("tournament_id", t.id).order("created_at", { ascending: false }).limit(5000) : { data: [], error: null },
     listMachines(t.club_id),
   ]);
-  const chosen = t.machine_ids.filter((id) => machines.some((m) => m.id === id));
+  // Een kast die uitvalt en in het beheer uit gaat, wordt niet meer geloot.
+  const chosen = t.machine_ids.filter((id) => machines.some((m) => m.id === id && (m.active || t.status === "afgelopen")));
   return {
     config: {
       format: t.format, groupSize: t.group_size as 2 | 4, strikes: t.strikes, options: t.options,
@@ -72,7 +73,7 @@ export async function getPlay(t: Tournament): Promise<Play> {
     },
     entries: must(entries).map((e) => ({
       id: e.id, name: e.name, status: e.status as Entry["status"], droppedRound: e.dropped_round, playerId: e.player_id,
-      slug: e.players?.hidden ? null : (e.players?.slug ?? null), ifpaId: e.players?.ifpa_id ?? null,
+      slug: e.players?.hidden ? null : (e.players?.slug ?? null), ifpaId: e.players?.ifpa_id ?? null, here: e.here, paid: e.paid,
       finalPosition: e.final_position, clubPoints: e.club_points,
     })),
     matches: must(matches).map((m) => ({

@@ -8,8 +8,8 @@ export type MatchView = {
 };
 
 /** Tik de spelers aan van winnaar tot laatste. De laatste vult zichzelf in en dan wordt het meteen bewaard. */
-export function MatchCard({ match, save, locked = false, canClear = false, children }: {
-  match: MatchView; save?: (id: string, order: string[]) => Promise<Result>; locked?: boolean; canClear?: boolean; children?: React.ReactNode;
+export function MatchCard({ match, save, locked = false, canClear = false, canFix = canClear, children }: {
+  match: MatchView; save?: (id: string, order: string[]) => Promise<Result>; locked?: boolean; canClear?: boolean; canFix?: boolean; children?: React.ReactNode;
 }) {
   const [picked, setPicked] = useState<string[] | null>(null);
   const [error, setError] = useState("");
@@ -17,7 +17,7 @@ export function MatchCard({ match, save, locked = false, canClear = false, child
   const stored = [...match.players].filter((p) => p.place).sort((a, b) => a.place! - b.place!).map((p) => p.id);
   const order = picked ?? stored;
   const bye = match.players.length === 1;
-  const open = save && !locked && !bye && (!match.done || canClear);
+  const open = save && !locked && !bye && (!match.done || canFix);
 
   const send = (next: string[]) => run(async () => {
     setError("");

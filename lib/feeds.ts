@@ -11,9 +11,19 @@ import type { Json } from "./database.types";
 // Alles wat we van buiten halen, een keer per dag. Elke bron staat los: valt er een weg, dan blijft de vorige stand staan.
 
 type Outcome = { count: number; value?: unknown };
-export type Feed = { key: string; label: string; source: string; needs?: SecretName; run: () => Promise<Outcome> };
+export type Feed = { key: string; label: string; source: string; needs?: SecretName; file?: string; run: () => Promise<Outcome> };
 
 const CDN = "https://mp-data.sfo3.cdn.digitaloceanspaces.com";
+const FILES = {
+  kasten: `${CDN}/opdb-v2.json`, tips: `${CDN}/latest-pintips.json`,
+  wereld: "https://mp-ratings.sfo3.cdn.digitaloceanspaces.com/latest-ratings.csv",
+};
+
+/** Kenmerk van een bestand. Is het hetzelfde als de vorige keer, dan hoeven we het niet opnieuw in te lezen. */
+async function markOf(url: string): Promise<string | null> {
+  const res = await fetch(url, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  return res?.ok ? (res.headers.get("etag") ?? res.headers.get("last-modified")) : null;
+}
 
 async function download(url: string): Promise<Response> {
   const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(60_000) });
@@ -40,7 +50,7 @@ const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").
 const http = (u?: string | null) => (u?.startsWith("https://") ? u : undefined);
 
 async function loadCatalog(): Promise<Outcome> {
-  const { entries } = (await (await download(`${CDN}/opdb-v2.json`)).json()) as { entries: OpdbEntry[] };
+  const { entries } = (await (await download(FILES.kasten)).json()) as { entries: OpdbEntry[] };
   const real = entries.filter((e) => e.physicalMachine && e.name);
   if (real.length < 1500) throw new Error("het register is onvolledig");
   const machines = new Map(entries.map((e) => [e.opdbId, e]));
@@ -69,7 +79,7 @@ async function loadCatalog(): Promise<Outcome> {
 
 async function loadTips(): Promise<Outcome> {
   type Tip = { tipId: number; opdbId: string; voteTotal: number; text: string };
-  const tips = ((await (await download(`${CDN}/latest-pintips.json`)).json()) as Tip[]).filter((t) => t.text && t.voteTotal >= 0);
+  const tips = ((await (await download(FILES.tips)).json()) as Tip[]).filter((t) => t.text && t.voteTotal >= 0);
   if (tips.length < 1000) throw new Error("de tips zijn onvolledig");
   const rows = tips.map((t) => ({ id: t.tipId, opdb_id: t.opdbId, text: t.text.trim().slice(0, 600), votes: t.voteTotal }));
   await inBatches(rows, 600, 2, async (batch) => void must(await db().from("tips").upsert(batch).select("id")));
@@ -77,7 +87,7 @@ async function loadTips(): Promise<Outcome> {
 }
 
 async function loadWorld(): Promise<Outcome> {
-  const [head, ...rows] = parseCsv(await (await download("https://mp-ratings.sfo3.cdn.digitaloceanspaces.com/latest-ratings.csv")).text());
+  const [head, ...rows] = parseCsv(await (await download(FILES.wereld)).text());
   const at = (name: string) => {
     const i = head.findIndex((h) => h.startsWith(name));
     if (i < 0) throw new Error(`de kolom ${name} ontbreekt in de ratings`);
@@ -93,16 +103,17 @@ async function loadWorld(): Promise<Outcome> {
     if (i === 0 || r[low] !== all[i - 1][low]) rank = i + 1;
     return [id(r[mp]) ? `m${r[mp]}` : id(r[ifpa]) ? `i${r[ifpa]}` : "", id(r[mp]), id(r[ifpa]), r[name].trim().slice(0, 80), rank, r[rating], r[low], r[last].trim()];
   }).filter((r) => r[0]);
-  await inBatches(list, 5000, 3, async (batch) => void must(await db().rpc("load_world", { p_rows: batch as unknown as Json })));
-  // Wie een week niet meer in hun lijst staat, halen we weg.
-  await db().from("world").delete().lt("seen", new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10));
+  const check = ({ error }: { error: { message: string } | null }) => { if (error) throw new Error(error.message); };
+  check(await db().rpc("world_begin"));
+  await inBatches(list, 4000, 2, async (batch) => check(await db().rpc("world_add", { p_rows: batch as unknown as Json })));
+  check(await db().rpc("world_swap"));
   return { count: all.length };
 }
 
 export const FEEDS: Feed[] = [
-  { key: "kasten", label: "Kastenregister", source: "OPDB", run: loadCatalog },
-  { key: "tips", label: "Speeltips", source: "PinTips", run: loadTips },
-  { key: "wereld", label: "Wereldranglijst", source: "Match Play Ratings", run: loadWorld },
+  { key: "kasten", label: "Kastenregister", source: "OPDB", file: FILES.kasten, run: loadCatalog },
+  { key: "tips", label: "Speeltips", source: "PinTips", file: FILES.tips, run: loadTips },
+  { key: "wereld", label: "Wereldranglijst", source: "Match Play Ratings", file: FILES.wereld, run: loadWorld },
   { key: "matchplay", label: "Onze toernooien", source: "Match Play", needs: "matchplay", run: importOwnMatchplay },
   { key: "ifpa_spelers", label: "Onze spelers", source: "IFPA", needs: "ifpa", run: ifpaPlayers },
   { key: "ifpa_wereld", label: "WPPR wereld", source: "IFPA", needs: "ifpa", run: ifpaWorld },
@@ -121,14 +132,22 @@ export async function feedStates(): Promise<FeedState[]> {
   });
 }
 
-/** Haalt een bron op en onthoudt hoe het ging. */
-export async function runFeed(feed: Feed): Promise<{ ok: boolean; count: number; error?: string }> {
+/** Haalt een bron op en onthoudt hoe het ging. Een bestand dat niet is veranderd slaan we over, tenzij je het afdwingt. */
+export async function runFeed(feed: Feed, force = false): Promise<{ ok: boolean; count: number; error?: string }> {
   const tried_at = new Date().toISOString();
   try {
     if (feed.needs && !(await readSecret(feed.needs))) return { ok: false, count: 0, error: "geen sleutel" };
+    const mark = feed.file ? await markOf(feed.file) : null;
+    if (mark && !force) {
+      const { data: last } = await db().from("feeds").select("count, mark, error").eq("key", feed.key).maybeSingle();
+      if (last?.mark === mark && !last.error) {
+        await db().from("feeds").update({ tried_at, ok_at: tried_at }).eq("key", feed.key);
+        return { ok: true, count: last.count };
+      }
+    }
     const { count, value } = await feed.run();
     must(await db().from("feeds").upsert({
-      key: feed.key, count, tried_at, ok_at: new Date().toISOString(), error: null, ...(value === undefined ? {} : { value: value as NonNullable<Json> }),
+      key: feed.key, count, tried_at, ok_at: new Date().toISOString(), error: null, mark, ...(value === undefined ? {} : { value: value as NonNullable<Json> }),
     }).select("key"));
     return { ok: true, count };
   } catch (e) {

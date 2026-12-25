@@ -1,11 +1,11 @@
 "use client";
-import { useState } from "react";
-import { addEntry, changeEntry, setPlayerIfpa } from "@/app/actions/admin";
-import { Icon } from "@/components/Icon";
+import { useOptimistic, useState, useTransition } from "react";
+import { addEntry, changeEntry, setPlayerIfpa, tickEntry } from "@/app/actions/admin";
+import { Fact, Icon, type IconName } from "@/components/Icon";
 import { NameField, NOBODY, type Who } from "@/components/NameField";
 import { ActionButton, Note, useAct } from "../ui";
 
-export type PlayerRow = { id: string; name: string; status: string; ifpaId: number | null; played: boolean };
+export type PlayerRow = { id: string; name: string; status: string; ifpaId: number | null; played: boolean; here: boolean; paid: boolean };
 
 export function AddPlayer({ tournament }: { tournament: string }) {
   const [who, setWho] = useState<Who>(NOBODY);
@@ -19,18 +19,38 @@ export function AddPlayer({ tournament }: { tournament: string }) {
   );
 }
 
-export function PlayerList({ rows, status }: { rows: PlayerRow[]; status: string }) {
-  if (!rows.length) return <p className="text-as">Nog geen spelers.</p>;
+/** Vinkje bij de deur. Springt meteen om en gaat terug als het opslaan mislukt. */
+function Tick({ player, what, icon, label }: { player: PlayerRow; what: "here" | "paid"; icon: IconName; label: string }) {
+  const [on, setOn] = useOptimistic(player[what]);
+  const [, start] = useTransition();
   return (
+    <button type="button" aria-pressed={on} aria-label={`${player.name}: ${label}`} title={label} onClick={() => start(async () => { setOn(!on); await tickEntry(player.id, what, !on); })}
+      className={`grid size-11 shrink-0 place-items-center rounded-lg border-2 ${on ? "border-goud bg-goud text-roet" : "border-dashed border-rand text-as hover:border-goud"}`}><Icon name={icon} className="size-6" /></button>
+  );
+}
+
+export function PlayerList({ rows, status, fee }: { rows: PlayerRow[]; status: string; fee: boolean }) {
+  if (!rows.length) return <p className="text-as">Nog geen spelers.</p>;
+  const here = rows.filter((p) => p.here).length, paid = rows.filter((p) => p.paid).length;
+  return (
+    <>
+    {status !== "afgelopen" && (
+      <p className="mb-2 flex flex-wrap gap-x-6 gap-y-1 font-bold text-as">
+        {status === "gepland" && <Fact icon="ok">{here} van {rows.length} aanwezig</Fact>}
+        {fee && <Fact icon="munt">{paid} van {rows.length} betaald</Fact>}
+      </p>
+    )}
     <ul>
       {rows.map((p) => (
-        <li key={p.id} className="border-b-2 border-rand">
-          <details className="group">
-            <summary className="flex min-h-12 items-center gap-3 py-1.5 marker:content-none">
-              <span className={`flex-1 font-bold ${p.status === "gestopt" ? "text-as line-through" : ""}`}>{p.name}</span>
+        <li key={p.id} className="flex items-start gap-2 border-b-2 border-rand py-1">
+          {status === "gepland" && <Tick player={p} what="here" icon="ok" label="Aanwezig" />}
+          {fee && <Tick player={p} what="paid" icon="munt" label="Betaald" />}
+          <details className="group min-w-0 flex-1">
+            <summary className="flex min-h-11 items-center gap-3 pl-1 marker:content-none">
+              <span className={`min-w-0 flex-1 font-bold [overflow-wrap:anywhere] ${p.status === "gestopt" ? "text-as line-through" : ""}`}>{p.name}</span>
               {p.status === "wachtlijst" && <span className="text-sm text-goud"><Icon name="klok" /> wachtlijst</span>}
-              {p.ifpaId && <span className="text-sm text-as">IFPA {p.ifpaId}</span>}
-              <span aria-hidden className="text-as transition-transform group-open:rotate-90">›</span>
+              {p.ifpaId && <span className="text-sm text-as max-xs:hidden">IFPA {p.ifpaId}</span>}
+              <span aria-hidden className="px-2 text-as transition-transform group-open:rotate-90">›</span>
             </summary>
             <div className="flex flex-wrap items-start gap-2 pb-4 pt-1">
               <IfpaField player={p} />
@@ -45,6 +65,7 @@ export function PlayerList({ rows, status }: { rows: PlayerRow[]; status: string
         </li>
       ))}
     </ul>
+    </>
   );
 }
 
