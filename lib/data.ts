@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
-import { db, must } from "./db";
+import { getStaff } from "./auth";
+import { db, every, must } from "./db";
 import { type Config, type Entry, type Format, isSolo, type Match, type Options, readOptions, type Score } from "./engine";
 import { type MatchplaySnapshot, saveResults, syncMatchplay } from "./matchplay";
 import type { Tables } from "./database.types";
@@ -51,8 +52,12 @@ export async function getTournament(by: { slug: string } | { id: string } | { sc
   return data && asTournament(data);
 }
 
+/** Een verborgen toernooi is alleen te zien voor de eigen club. */
+export const mayPreview = async (t: Tournament) => { const me = await getStaff(); return Boolean(me && (me.role === "eigenaar" || me.club_id === t.club_id)); };
+
 export type EntryRow = Entry & {
   playerId: string; slug: string | null; ifpaId: number | null; here: boolean; paid: boolean; finalPosition: number | null; clubPoints: number | null;
+  claim: { ifpa: number | null; mp: number | null } | null;
 };
 export type Play = { config: Config; entries: EntryRow[]; matches: Match[]; scores: (Score & { id: string })[]; machines: MachineView[] };
 
@@ -61,7 +66,7 @@ export async function getPlay(t: Tournament): Promise<Play> {
   const [entries, matches, scores, machines] = await Promise.all([
     db().from("entries").select("*, players(slug, ifpa_id, hidden)").eq("tournament_id", t.id).order("created_at"),
     db().from("matches").select("*, match_players(entry_id, seat, place)").eq("tournament_id", t.id).order("round").order("position"),
-    isSolo(t.format) ? db().from("scores").select("*").eq("tournament_id", t.id).order("created_at", { ascending: false }).limit(5000) : { data: [], error: null },
+    isSolo(t.format) ? every((from, to) => db().from("scores").select("*").eq("tournament_id", t.id).order("created_at", { ascending: false }).order("id").range(from, to)) : [],
     listMachines(t.club_id),
   ]);
   // Een kast die uitvalt en in het beheer uit gaat, wordt niet meer geloot.
@@ -75,12 +80,14 @@ export async function getPlay(t: Tournament): Promise<Play> {
       id: e.id, name: e.name, status: e.status as Entry["status"], droppedRound: e.dropped_round, playerId: e.player_id,
       slug: e.players?.hidden ? null : (e.players?.slug ?? null), ifpaId: e.players?.ifpa_id ?? null, here: e.here, paid: e.paid,
       finalPosition: e.final_position, clubPoints: e.club_points,
+      claim: e.claim_ifpa || e.claim_mp ? { ifpa: e.claim_ifpa, mp: e.claim_mp } : null,
     })),
     matches: must(matches).map((m) => ({
       id: m.id, round: m.round, phase: m.phase as Match["phase"], position: m.position, machineId: m.machine_id, done: m.done,
       players: m.match_players.map((p) => ({ entryId: p.entry_id, seat: p.seat, place: p.place })).sort((a, b) => a.seat - b.seat),
     })),
-    scores: must(scores).map((s) => ({ id: s.id, entryId: s.entry_id, machineId: s.machine_id, score: s.score })),
+    // Een kast die de host tijdens het toernooi uitvinkt, telt voor niemand meer mee.
+    scores: scores.filter((s) => !t.machine_ids.length || t.machine_ids.includes(s.machine_id)).map((s) => ({ id: s.id, entryId: s.entry_id, machineId: s.machine_id, score: s.score })),
     machines,
   };
 }
@@ -88,8 +95,11 @@ export async function getPlay(t: Tournament): Promise<Play> {
 /** Stand van een gekoppeld Match Play-toernooi, zo vers als hun API toestaat. */
 export async function matchplayStandings(t: Tournament): Promise<MatchplaySnapshot | null> {
   if (!t.matchplay_id) return null;
-  if (t.matchplay_snapshot?.status === "completed") return t.matchplay_snapshot;
   try {
+    if (t.matchplay_snapshot?.status === "completed") {
+      if (t.status !== "afgelopen") await saveResults(t.id, t.matchplay_snapshot); // de link is pas achteraf geplakt
+      return t.matchplay_snapshot;
+    }
     const started = t.matchplay_snapshot?.status === "started" || t.status === "bezig";
     const fresh = await syncMatchplay(t.id, t.matchplay_id, started ? 20 : 900);
     if (fresh?.status === "completed" && t.status !== "afgelopen") await saveResults(t.id, fresh);
@@ -149,12 +159,11 @@ export type Best = { machineId: string; playerId: string | null; slug: string | 
 
 /** Beste scores op echte kasten: van een kast, van een speler, of de nummer 1 van elke kast. */
 export async function bestScores(by: { machine: string } | { player: string } | { machines: string[] }): Promise<Best[]> {
-  let query = db().from("best_scores").select("*").order("score", { ascending: false }).limit(1000);
-  if ("machine" in by) query = query.eq("machine_id", by.machine);
-  else if ("player" in by) query = query.eq("player_id", by.player);
-  else if (by.machines.length) query = query.in("machine_id", by.machines);
-  else return [];
-  const rows = must(await query);
+  if ("machines" in by && !by.machines.length) return [];
+  const rows = await every((from, to) => {
+    const query = db().from("best_scores").select("*").order("score", { ascending: false }).order("at").order("machine_id").order("name").range(from, to);
+    return "machine" in by ? query.eq("machine_id", by.machine) : "player" in by ? query.eq("player_id", by.player) : query.in("machine_id", by.machines);
+  });
   const ids = [...new Set(rows.map((r) => r.player_id).filter((x) => x !== null))];
   const players = ids.length ? must(await db().from("players").select("id, slug, hidden").in("id", ids)) : [];
   const slugs = new Map(players.filter((p) => !p.hidden).map((p) => [p.id, p.slug]));
@@ -186,14 +195,17 @@ export type ClubRow = {
   id: string; slug: string | null; name: string; points: number; events: number; wins: number; ifpaId: number | null; ifpaRank: number | null;
 };
 export async function clubRanking(year: number, club?: string): Promise<ClubRow[]> {
-  let query = db().from("entries")
+  const rows = await every((from, to) => {
+    let query = db().from("entries")
     .select("club_points, final_position, players(id, slug, name, hidden, ifpa_id, ifpa_rank), tournaments!inner(starts_at, status, visible, club_id)")
     .eq("tournaments.status", "afgelopen").eq("tournaments.visible", true)
     .gte("tournaments.starts_at", `${year}-01-01`).lt("tournaments.starts_at", `${year + 1}-01-01`)
-    .not("club_points", "is", null).limit(10000);
-  if (club) query = query.eq("tournaments.club_id", club);
+    .not("club_points", "is", null).order("id").range(from, to);
+    if (club) query = query.eq("tournaments.club_id", club);
+    return query;
+  });
   const table = new Map<string, ClubRow>();
-  for (const r of must(await query)) {
+  for (const r of rows) {
     const p = r.players;
     if (!p || p.hidden) continue;
     const row = table.get(p.id) ?? { id: p.id, slug: p.slug, name: p.name, points: 0, events: 0, wins: 0, ifpaId: p.ifpa_id, ifpaRank: p.ifpa_rank };

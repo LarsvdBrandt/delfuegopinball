@@ -133,7 +133,7 @@ export async function claimEntry(key: string, entryId: string): Promise<Result> 
   });
 }
 
-async function insertScore(t: { id: string; format: string; club_id: string }, input: { entry: string; machine: string; score: string }) {
+async function insertScore(t: { id: string; format: string; club_id: string; machine_ids: string[] }, input: { entry: string; machine: string; score: string }) {
   if (!isSolo(t.format as Format)) throw new UserError("Dit toernooi werkt niet met losse scores.");
   const score = t.format === "pingolf" ? int(input.score, "slagen", 1, 20) : int(input.score, "de score", 1, 999_999_999_999);
   const [{ data: entry }, { data: machine }, { count: finale }] = await Promise.all([
@@ -142,7 +142,7 @@ async function insertScore(t: { id: string; format: string; club_id: string }, i
     db().from("matches").select("id", { count: "exact", head: true }).eq("tournament_id", t.id),
   ]);
   if (!entry) throw new UserError("Kies een speler.");
-  if (!machine) throw new UserError("Kies een kast.");
+  if (!machine || (t.machine_ids.length && !t.machine_ids.includes(machine.id))) throw new UserError("Deze kast hoort niet bij dit toernooi.");
   if (finale) throw new UserError("De finale is begonnen, de voorronde is dicht.");
   must(await db().from("scores").insert({ tournament_id: t.id, entry_id: entry.id, machine_id: machine.id, score }).select("id"));
 }

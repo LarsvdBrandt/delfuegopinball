@@ -62,6 +62,9 @@ export async function announceRound(t: Tournament, only?: string) {
   if (!round) return;
   const title = roundTitle(play.matches, round);
   const notes = new Map<string, Note>();
+  const finale = play.matches.some((m) => m.phase === "finale");
+  if (!only) for (const m of matchViews(play, round)) if (m.players.length === 1)
+    notes.set(m.players[0].id, { ...page(t), title: finale ? "Vrije ronde, je bent door" : "Vrije ronde", body: `${title}. Je speelt de volgende ronde weer.` });
   for (const m of matchViews(play, round)) if (!m.done && m.players.length > 1 && (!only || m.id === only)) for (const p of m.players) {
     notes.set(p.id, { ...page(t), title: m.machine ? `Speel op ${m.machine}` : "Je moet spelen", body: `${title}, tegen ${and.format(m.players.filter((o) => o.id !== p.id).map((o) => o.name))}` });
   }

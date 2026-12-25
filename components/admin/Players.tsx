@@ -1,11 +1,11 @@
 "use client";
 import { useOptimistic, useState, useTransition } from "react";
-import { addEntry, changeEntry, setPlayerIfpa, tickEntry } from "@/app/actions/admin";
+import { addEntry, changeEntry, judgeClaim, setPlayerIfpa, tickEntry } from "@/app/actions/admin";
 import { Fact, Icon, type IconName } from "@/components/Icon";
 import { NameField, NOBODY, type Who } from "@/components/NameField";
 import { ActionButton, Note, useAct } from "../ui";
 
-export type PlayerRow = { id: string; name: string; status: string; ifpaId: number | null; played: boolean; here: boolean; paid: boolean };
+export type PlayerRow = { id: string; name: string; status: string; ifpaId: number | null; played: boolean; here: boolean; paid: boolean; claim: string | null };
 
 export function AddPlayer({ tournament }: { tournament: string }) {
   const [who, setWho] = useState<Who>(NOBODY);
@@ -49,9 +49,18 @@ export function PlayerList({ rows, status, fee }: { rows: PlayerRow[]; status: s
             <summary className="flex min-h-11 items-center gap-3 pl-1 marker:content-none">
               <span className={`min-w-0 flex-1 font-bold [overflow-wrap:anywhere] ${p.status === "gestopt" ? "text-as line-through" : ""}`}>{p.name}</span>
               {p.status === "wachtlijst" && <span className="text-sm text-goud"><Icon name="klok" /> wachtlijst</span>}
+              {p.claim && <span className="text-goud"><Icon name="wereld" /><span className="sr-only">Vraag over de wereldlijst</span></span>}
               {p.ifpaId && <span className="text-sm text-as max-xs:hidden">IFPA {p.ifpaId}</span>}
               <span aria-hidden className="px-2 text-as transition-transform group-open:rotate-90">›</span>
             </summary>
+            {p.claim && (
+              <div className="flex flex-wrap items-center gap-2 pb-3 pt-1">
+                <p className="basis-full font-bold"><Fact icon="wereld">Zegt: {p.claim}</Fact></p>
+                <ActionButton className="knop knop-klein knop-vuur" action={judgeClaim.bind(null, p.id, "zelfde")}><Icon name="ok" />Klopt</ActionButton>
+                <ActionButton className="knop knop-klein" action={judgeClaim.bind(null, p.id, "nieuw")}><Icon name="spelers" />Is een naamgenoot</ActionButton>
+                <ActionButton className="knop knop-klein" action={judgeClaim.bind(null, p.id, "nee")}><Icon name="kruis" />Klopt niet</ActionButton>
+              </div>
+            )}
             <div className="flex flex-wrap items-start gap-2 pb-4 pt-1">
               <IfpaField player={p} />
               {status !== "afgelopen" && (

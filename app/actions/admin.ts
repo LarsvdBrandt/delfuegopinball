@@ -11,7 +11,7 @@ import {
 } from "@/lib/engine";
 import { attempt, type Result, UserError } from "@/lib/errors";
 import { FEEDS, runFeed } from "@/lib/feeds";
-import { FORMATS, fromLocalInput } from "@/lib/format";
+import { FORMATS, fromLocalInput, weekLater } from "@/lib/format";
 import { type IfpaPlayer, searchIfpa, testIfpa } from "@/lib/ifpa";
 import { fetchMatchplay, parseMatchplayId, saveResults, syncMatchplay, testMatchplay } from "@/lib/matchplay";
 import { cleanList } from "@/lib/pick";
@@ -100,8 +100,12 @@ export async function updateTournament(_: Result | null, form: FormData): Promis
     const values = readTournament(form);
     // Tijdens het spelen blijven spelvorm en telling staan. Uitgeschakelde velden sturen niets mee.
     const fixed = t.status === "gepland" ? {} : { format: t.format, group_size: t.group_size, strikes: t.strikes, options: t.options as unknown as NonNullable<Json> };
+    if (t.status === "bezig" && isSolo(t.format) && !values.machine_ids.length) throw new UserError("Kies minstens een kast.");
+    const tell = await watchWaitlist(t.id);
     must(await db().from("tournaments").update({ ...values, ...fixed }).eq("id", t.id).select("id"));
-    return "Opgeslagen.";
+    const moved = must(await db().rpc("fill_up", { p_tournament: t.id }));
+    after(tell);
+    return moved.length ? `Opgeslagen. Van de wachtlijst: ${moved.join(", ")}.` : "Opgeslagen.";
   });
 }
 
@@ -109,10 +113,8 @@ export async function updateTournament(_: Result | null, form: FormData): Promis
 export async function repeatTournament(id: string): Promise<Result> {
   return staff(async (me) => {
     const t = await load(id, me);
-    const next = new Date(t.starts_at);
-    do next.setDate(next.getDate() + 7); while (next.getTime() < Date.now());
     const copy = await insertTournament(me, {
-      name: t.name, description: t.description, starts_at: next.toISOString(), format: t.format, group_size: t.group_size === 2 ? 2 : 4,
+      name: t.name, description: t.description, starts_at: weekLater(t.starts_at), format: t.format, group_size: t.group_size === 2 ? 2 : 4,
       rounds_planned: t.rounds_planned, strikes: t.strikes, max_players: t.max_players, machine_ids: t.machine_ids, fee: t.fee,
       options: t.options as unknown as NonNullable<Json>, visible: false,
     });
@@ -174,7 +176,8 @@ export async function addEntry(id: string, input: { name: string; ifpa: number |
       p_mp: optionalInt(input.mp, "het Match Play-nummer", 1, 99_999_999) as number, p_by_staff: true,
     }));
     if (row.already) return `${name} stond al op de lijst.`;
-    return row.entry_status === "wachtlijst" ? `${name} staat op de wachtlijst.` : `${name} doet mee.`;
+    if (row.entry_status === "wachtlijst") return `${name} staat op de wachtlijst.`;
+    return t.status === "bezig" && t.format === "afval" ? `${name} doet mee. Loot de ronde opnieuw.` : `${name} doet mee.`;
   });
 }
 
@@ -222,15 +225,42 @@ export async function tickEntry(entryId: string, what: "here" | "paid", value: b
 
 export async function setPlayerIfpa(entryId: string, ifpa: string): Promise<Result> {
   return staff(async (me) => {
-    const { data: entry } = await db().from("entries").select("player_id, tournaments!inner(club_id)").eq("id", uuid(entryId)).maybeSingle();
+    const { data: entry } = await db().from("entries").select("player_id, players(ifpa_id), tournaments!inner(club_id)").eq("id", uuid(entryId)).maybeSingle();
     if (!entry) throw new UserError("Deze speler staat niet meer op de lijst.");
     own(me, entry.tournaments.club_id);
     const value = optionalInt(ifpa, "het IFPA-nummer", 1, 9_999_999);
+    // Spelers zijn van alle clubs samen. Een nummer dat een andere club gebruikt, past alleen de eigenaar aan.
+    if (me.role !== "eigenaar" && entry.players?.ifpa_id && entry.players.ifpa_id !== value) {
+      const { count } = await db().from("entries").select("id, tournaments!inner(club_id)", { count: "exact", head: true }).eq("player_id", entry.player_id).neq("tournaments.club_id", me.club_id);
+      if (count) throw new UserError("Deze speler speelt ook bij een andere club. Vraag de beheerder van de site.");
+    }
     const { error } = await db().from("players")
       .update({ ifpa_id: value, ifpa_rank: null, ifpa_points: null, ifpa_synced_at: null }).eq("id", entry.player_id);
     if (error?.code === "23505") throw new UserError("Dit IFPA-nummer hoort al bij een andere speler.");
     if (error) throw new Error(error.message);
     return "IFPA-nummer opgeslagen.";
+  });
+}
+
+/** Iemand meldde zich aan met een nummer van de wereldlijst en de naam van een bekende speler. De host zegt of dat klopt. */
+export async function judgeClaim(entryId: string, answer: "zelfde" | "nieuw" | "nee"): Promise<Result> {
+  return staff(async (me) => {
+    const { data: entry } = await db().from("entries").select("id, name, player_id, claim_ifpa, claim_mp, tournaments!inner(club_id)").eq("id", uuid(entryId)).maybeSingle();
+    if (!entry) throw new UserError("Deze speler staat niet meer op de lijst.");
+    own(me, entry.tournaments.club_id);
+    if (answer === "nieuw") {
+      const { data: fresh, error } = await db().from("players").insert({ name: entry.name, ifpa_id: entry.claim_ifpa, mp_id: entry.claim_mp }).select("id").single();
+      if (error?.code === "23505") throw new UserError("Dit nummer hoort al bij een andere speler.");
+      if (error) throw new Error(error.message);
+      must(await db().from("entries").update({ player_id: fresh.id, claim_ifpa: null, claim_mp: null }).eq("id", entry.id).select("id"));
+      return;
+    }
+    if (answer === "zelfde") for (const [column, value] of [["ifpa_id", entry.claim_ifpa], ["mp_id", entry.claim_mp]] as const) if (value) {
+      const { error } = await db().from("players").update({ [column]: value } as { ifpa_id: number }).eq("id", entry.player_id).is(column, null);
+      if (error?.code === "23505") throw new UserError("Dit nummer hoort al bij een andere speler.");
+      if (error) throw new Error(error.message);
+    }
+    must(await db().from("entries").update({ claim_ifpa: null, claim_mp: null }).eq("player_id", entry.player_id).select("id"));
   });
 }
 
@@ -285,7 +315,8 @@ export async function startNextRound(id: string, onlyPresent = false): Promise<R
     if (play.matches.length) return drawRound(t); // de finale is al bezig
     if (activeEntries(play.config, play.entries, []).length < 2) throw new UserError("Er zijn minstens 2 spelers nodig.");
     if (!play.config.machineIds.length) throw new UserError("Kies eerst minstens een kast.");
-    must(await db().from("tournaments").update({ status: "bezig", signup_open: false }).eq("id", t.id).eq("status", "gepland").select("id"));
+    // De kasten liggen vanaf nu vast, zodat een kast die er later bijkomt de stand niet verandert.
+    must(await db().from("tournaments").update({ status: "bezig", signup_open: false, machine_ids: play.config.machineIds }).eq("id", t.id).eq("status", "gepland").select("id"));
     after(() => announceStart(t));
   });
 }
@@ -322,6 +353,26 @@ export async function redrawRound(id: string): Promise<Result> {
   });
 }
 
+/** De ronde die net begon terugdraaien, om een uitslag uit de vorige te verbeteren. */
+export async function undoRound(id: string): Promise<Result> {
+  return staff(async (me) => {
+    const t = await load(id, me);
+    must(await db().rpc("undo_round", { p_tournament: t.id }));
+    return "Teruggedraaid.";
+  });
+}
+
+/** Een kast die uitvalt telt voor niemand meer mee, ook niet voor wie hem al speelde. */
+export async function dropFromTournament(id: string, machineId: string): Promise<Result> {
+  return staff(async (me) => {
+    const t = await load(id, me);
+    if (t.status !== "bezig" || !isSolo(t.format)) throw new UserError("Dit kan alleen tijdens het toernooi.");
+    const rest = t.machine_ids.filter((m) => m !== uuid(machineId));
+    if (!rest.length) throw new UserError("Dit is de laatste kast.");
+    must(await db().from("tournaments").update({ machine_ids: rest }).eq("id", t.id).select("id"));
+  });
+}
+
 async function matchOf(me: Staff, matchId: string) {
   const { data } = await db().from("matches").select("id, tournaments!inner(*)").eq("id", uuid(matchId)).maybeSingle();
   if (!data) throw new UserError("Dit potje bestaat niet meer. Ververs de pagina.");
@@ -355,7 +406,7 @@ export async function addScore(id: string, input: { entry: string; machine: stri
     const { data: entry } = await db().from("entries").select("id").eq("id", uuid(input.entry)).eq("tournament_id", t.id).maybeSingle();
     if (!entry) throw new UserError("Kies een speler.");
     const { data: machine } = await db().from("machines").select("id").eq("id", uuid(input.machine)).eq("club_id", t.club_id).maybeSingle();
-    if (!machine) throw new UserError("Kies een kast.");
+    if (!machine || (t.machine_ids.length && !t.machine_ids.includes(machine.id))) throw new UserError("Kies een kast van dit toernooi.");
     const score = t.format === "pingolf" ? int(input.score, "slagen", 1, 20) : int(input.score, "de score", 1, 999_999_999_999);
     must(await db().from("scores").insert({ tournament_id: t.id, entry_id: entry.id, machine_id: machine.id, score }).select("id"));
     return "Opgeslagen.";
@@ -387,7 +438,8 @@ export async function finishTournament(id: string): Promise<Result> {
 export async function reopenTournament(id: string): Promise<Result> {
   return staff(async (me) => {
     const t = await load(id, me);
-    if (t.matchplay_id) throw new UserError("Deze uitslag komt van Match Play. Pas hem daar aan.");
+    const play = await getPlay(t);
+    if (t.matchplay_id && !play.matches.length && !play.scores.length) throw new UserError("Deze uitslag komt van Match Play. Pas hem daar aan.");
     must(await db().from("entries").update({ final_position: null, club_points: null }).eq("tournament_id", t.id).select("id"));
     must(await db().from("tournaments").update({ status: "bezig", finished_at: null }).eq("id", t.id).select("id"));
   });
@@ -594,6 +646,17 @@ export async function judgeRecord(id: string, good: boolean): Promise<Result> {
 export async function renamePlayer(id: string, name: string): Promise<Result> {
   return owner(async () => {
     must(await db().rpc("rename_player", { p_player: uuid(id), p_name: playerName(name) }).select());
+    return "Opgeslagen.";
+  });
+}
+
+/** Nummers op de wereldlijst en bij de IFPA verbeteren. Leeg haalt de koppeling weg. */
+export async function setPlayerNumbers(id: string, ifpa: string, mp: string): Promise<Result> {
+  return owner(async () => {
+    const ifpa_id = optionalInt(ifpa, "het IFPA-nummer", 1, 9_999_999), mp_id = optionalInt(mp, "het Match Play-nummer", 1, 99_999_999);
+    const { error } = await db().from("players").update({ ifpa_id, mp_id, ifpa_rank: null, ifpa_points: null, ifpa_synced_at: null }).eq("id", uuid(id));
+    if (error?.code === "23505") throw new UserError("Dit nummer hoort al bij een andere speler.");
+    if (error) throw new Error(error.message);
     return "Opgeslagen.";
   });
 }

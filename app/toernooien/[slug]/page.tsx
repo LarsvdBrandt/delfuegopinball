@@ -11,33 +11,32 @@ import { Notify } from "@/components/Notify";
 import { FORMAT_ICON } from "@/components/Rules";
 import { SignupForm } from "@/components/SignupForm";
 import { Standings } from "@/components/Standings";
-import { getStaff } from "@/lib/auth";
-import { getPlay, getTournament, matchplayStandings } from "@/lib/data";
-import { isSolo, standings } from "@/lib/engine";
+import { getPlay, getTournament, matchplayStandings, mayPreview } from "@/lib/data";
+import { isSolo } from "@/lib/engine";
 import { clock, FORMATS, longDate, number } from "@/lib/format";
 import { matchplayUrl } from "@/lib/matchplay";
 import { readMe } from "@/lib/me";
 import { pushKey } from "@/lib/push";
-import { boards, bracket, lastRound, matchViews, roundTitle } from "@/lib/view";
+import { boards, bracket, lastRound, matchViews, ranking, roundTitle } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps<"/toernooien/[slug]">): Promise<Metadata> {
   const t = await getTournament({ slug: (await params).slug });
-  if (!t) return {};
+  if (!t?.visible) return { robots: { index: false } }; // naam en datum van een verborgen toernooi blijven binnen
   return {
-    title: t.name, robots: t.visible ? undefined : { index: false },
+    title: t.name,
     description: `Flippertoernooi op ${longDate(t.starts_at)} om ${clock(t.starts_at)} uur.`,
   };
 }
 
 export default async function TournamentPage({ params }: PageProps<"/toernooien/[slug]">) {
   const t = await getTournament({ slug: (await params).slug });
-  if (!t || (!t.visible && !(await getStaff()))) notFound();
+  if (!t || (!t.visible && !(await mayPreview(t)))) notFound();
   const [play, mp, me] = await Promise.all([getPlay(t), matchplayStandings(t), readMe()]);
   const joined = play.entries.filter((e) => e.status !== "wachtlijst");
   const waiting = play.entries.filter((e) => e.status === "wachtlijst");
-  const table = standings(play.config, play.entries, play.matches, play.scores);
+  const table = ranking(play);
   const round = lastRound(play.matches);
   const views = round ? matchViews(play, round) : [];
   const full = t.max_players !== null && joined.length >= t.max_players;
@@ -79,6 +78,7 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
           {mine.map((e) => {
             const place = table.find((s) => s.entryId === e.id);
             const match = views.find((m) => m.players.length > 1 && m.players.some((p) => p.id === e.id));
+            const free = views.some((m) => m.players.length === 1 && m.players[0].id === e.id); // vrije ronde
             return (
               <section key={e.id} className="space-y-3">
                 <h2 className="flex items-center gap-3 text-3xl"><Icon name="speler" className="size-8 text-vlam" /><span className="min-w-0 [overflow-wrap:anywhere]">{e.name}</span></h2>
@@ -93,8 +93,10 @@ export default async function TournamentPage({ params }: PageProps<"/toernooien/
                 {scoring && e.status === "aangemeld" && <MyScore entry={{ id: e.id, name: e.name }} strokes={t.format === "pingolf"} machines={machines.map((m) => ({ id: m.id, name: m.name }))} />}
                 {started && place && (place.played > 0 || !scoring) && (
                   <p className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xl font-bold">
-                    <Fact icon={place.position === 1 ? "kroon" : "beker"}>Plek {place.position}</Fact>
-                    {t.status === "bezig" && !match && !scoring && <span className="text-as">{place.out || rounds.length ? "Je bent uitgespeeld" : "Wacht op de volgende ronde"}</span>}
+                    {(place.played > 0 || t.status === "afgelopen") && <Fact icon={place.position === 1 ? "kroon" : "beker"}>Plek {place.position}</Fact>}
+                    {t.status === "bezig" && !match && !scoring && (free
+                      ? <span className="text-goud"><Fact icon="ok">{rounds.length ? "Vrije ronde, je bent door" : "Vrije ronde"}</Fact></span>
+                      : <span className="text-as">{place.out || rounds.length ? "Je bent uitgespeeld" : "Wacht op de volgende ronde"}</span>)}
                   </p>
                 )}
               </section>

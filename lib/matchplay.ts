@@ -116,17 +116,18 @@ export async function importOwnMatchplay() {
 /** Zet de eindstand van Match Play om naar deelnemers, zodat hij meetelt voor profielen en de clubranglijst. */
 export async function saveResults(id: string, snapshot: MatchplaySnapshot) {
   const now = new Date().toISOString();
+  const [matches, scores] = await Promise.all((["matches", "scores"] as const).map((x) => db().from(x).select("id", { count: "exact", head: true }).eq("tournament_id", id)));
+  if (matches.count || scores.count) return; // hier op de site gespeeld, dan telt onze eigen uitslag
   const rows = snapshot.standings.filter((s) => s.name.trim().length >= 2);
-  const { count } = await db().from("entries").select("id", { count: "exact", head: true }).eq("tournament_id", id);
-  if (!count) {
-    for (const s of rows) {
-      const name = s.name.trim().slice(0, 40);
-      const player = must(await db().rpc("player_for", { p_name: name, p_ifpa: (s.ifpa ?? null) as number, p_mp: (s.mp ?? null) as number }));
-      await db().from("entries").upsert({
-        tournament_id: id, player_id: player, name, final_position: s.position,
-        club_points: 1 + rows.filter((o) => o.position > s.position).length,
-      }, { onConflict: "tournament_id,player_id" });
-    }
+  const known = new Set(must(await db().from("entries").select("player_id").eq("tournament_id", id)).map((e) => e.player_id));
+  for (const s of rows) {
+    const name = s.name.trim().slice(0, 40);
+    const player = must(await db().rpc("player_for", { p_name: name, p_ifpa: (s.ifpa ?? null) as number, p_mp: (s.mp ?? null) as number }));
+    const result = { final_position: s.position, club_points: 1 + rows.filter((o) => o.position > s.position).length };
+    // Wie zich hier had aangemeld, houdt de naam van zijn aanmelding.
+    must(known.has(player)
+      ? await db().from("entries").update({ ...result, status: "aangemeld" }).eq("tournament_id", id).eq("player_id", player).select("id")
+      : await db().from("entries").upsert({ tournament_id: id, player_id: player, name, ...result }, { onConflict: "tournament_id,player_id" }).select("id"));
   }
   must(await db().from("tournaments").update({ matchplay_snapshot: snapshot, matchplay_synced_at: now, status: "afgelopen", finished_at: now })
     .eq("id", id).select("id"));

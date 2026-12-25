@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  addScore, createPractice, deleteTournament, finishTournament, redrawRound, reopenTournament, repeatTournament, setFlag, startNextRound,
+  addScore, createPractice, deleteTournament, dropFromTournament, finishTournament, redrawRound, reopenTournament, repeatTournament, setFlag, startNextRound, undoRound,
 } from "@/app/actions/admin";
 import { FinaleStart } from "@/components/admin/FinaleStart";
 import { LinkField } from "@/components/admin/Links";
@@ -18,12 +18,13 @@ import { Standings } from "@/components/Standings";
 import { ActionButton, Copy, Toggle } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getPlay, getTournament } from "@/lib/data";
-import { activeEntries, finaleCut, finaleDone, isSolo, standings } from "@/lib/engine";
+import { db, must } from "@/lib/db";
+import { activeEntries, finaleCut, finaleDone, isSolo } from "@/lib/engine";
 import { clock, FORMATS, longDate, shortDate, STATUS, toLocalInput } from "@/lib/format";
 import { matchplayUrl } from "@/lib/matchplay";
 import { toPick } from "@/lib/pick";
 import { siteUrl } from "@/lib/site";
-import { bracket, lastRound, matchViews, roundTitle } from "@/lib/view";
+import { bracket, lastRound, matchViews, ranking, roundTitle } from "@/lib/view";
 
 export const maxDuration = 30;
 
@@ -32,7 +33,7 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
   const t = await getTournament({ id: (await params).id });
   if (!t || (me.role !== "eigenaar" && t.club_id !== me.club_id)) notFound();
   const [play, site] = await Promise.all([getPlay(t), siteUrl()]);
-  const table = standings(play.config, play.entries, play.matches, play.scores);
+  const table = ranking(play);
   const round = lastRound(play.matches);
   const views = matchViews(play, round);
   const open = views.filter((m) => !m.done).length;
@@ -43,6 +44,7 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
   const used = play.machines.filter((m) => play.config.machineIds.includes(m.id)).map((m) => ({ id: m.id, name: m.name }));
   const names = new Map(play.entries.map((e) => [e.id, e.name]));
   const machineNames = new Map(play.machines.map((m) => [m.id, m.name]));
+  const log = t.status === "bezig" ? play.scores.map((s) => ({ id: s.id, player: names.get(s.entryId) ?? "?", machine: machineNames.get(s.machineId) ?? "?", score: s.score })) : [];
   const playedIds = new Set([...play.matches.flatMap((m) => m.players.map((p) => p.entryId)), ...play.scores.map((s) => s.entryId)]);
 
   const inFinale = play.matches.some((m) => m.phase === "finale");
@@ -54,6 +56,18 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
   const canNext = !solo && !open && !over && (inFinale || left.length > 1);
   const cut = finaleNext && played ? finaleCut(play.config, play.entries, play.matches, play.scores) : null;
   const canRedraw = t.format === "afval" ? round === 1 : !inFinale;
+  const untouched = views.every((m) => !m.done || m.players.length === 1); // nog geen uitslag in deze ronde
+  const canUndo = untouched && (round > 1 || (round === 1 && isSolo(t.format)));
+  // Bij losse scores telt een kast die uitviel nog mee, tot de host zegt van niet.
+  const broken = t.status === "bezig" && solo ? play.machines.filter((m) => !m.active && t.machine_ids.includes(m.id)) : [];
+  const claims = play.entries.flatMap((e) => (e.claim ? [e.claim] : []));
+  const claimed = claims.length ? must(await db().from("world").select("mp_id, ifpa_id, name, rank")
+    .or([`mp_id.in.(${claims.map((c) => c.mp ?? 0)})`, `ifpa_id.in.(${claims.map((c) => c.ifpa ?? 0)})`].join())) : [];
+  const claimOf = (c: { ifpa: number | null; mp: number | null } | null) => {
+    if (!c) return null;
+    const w = claimed.find((x) => (c.mp && x.mp_id === c.mp) || (c.ifpa && x.ifpa_id === c.ifpa));
+    return w ? `${w.name}, nummer ${w.rank} van de wereld` : c.ifpa ? `IFPA ${c.ifpa}` : `Match Play ${c.mp}`;
+  };
   const actions = (
     <>
       {canNext && <ActionButton className={enough ? "knop" : "knop knop-vuur"} action={startNextRound.bind(null, t.id)}><Icon name="pijl" />{inFinale ? "Volgende ronde" : `Start ronde ${round + 1}`}</ActionButton>}
@@ -111,8 +125,11 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {views.map((m) => <AdminMatch key={m.id} match={m} machines={used} machineId={play.matches.find((x) => x.id === m.id)?.machineId ?? null} />)}
           </div>
-          {canRedraw && views.every((m) => !m.done || m.players.length === 1) && (
-            <div className="mt-4"><ActionButton className="link" action={redrawRound.bind(null, t.id)} confirm="Zeker weten?"><Icon name="schud" /> Opnieuw loten</ActionButton></div>
+          {((canRedraw && untouched) || canUndo) && (
+            <div className="mt-4 flex flex-wrap gap-6">
+              {canRedraw && untouched && <ActionButton className="link" action={redrawRound.bind(null, t.id)} confirm="Zeker weten?"><Icon name="schud" /> Opnieuw loten</ActionButton>}
+              {canUndo && <ActionButton className="link" action={undoRound.bind(null, t.id)} confirm="Zeker weten?"><Icon name="opnieuw" /> Ronde terugdraaien</ActionButton>}
+            </div>
           )}
         </section>
       )}
@@ -127,6 +144,12 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
           ))}
         </details>
       )}
+      {broken.map((m) => (
+        <section key={m.id} className="plaat flex flex-wrap items-center gap-4 p-5" style={{ "--lijn": "#ffb81c" } as React.CSSProperties}>
+          <p className="flex-1 basis-56 text-xl font-bold"><Fact icon="steek">{m.name} staat uit</Fact></p>
+          <ActionButton className="knop" noteClass="mt-2" action={dropFromTournament.bind(null, t.id, m.id)} confirm="Ja, voor niemand"><Icon name="kruis" />Telt niet mee</ActionButton>
+        </section>
+      ))}
       {t.status === "bezig" && solo && (
         <section className="grid gap-8 lg:grid-cols-2">
           <div>
@@ -136,10 +159,13 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
           </div>
           <div>
             <h2 className="mb-4 text-3xl">Laatste scores</h2>
-            {play.scores.length ? <ScoreLog rows={play.scores.slice(0, 30).map((s) => ({ id: s.id, player: names.get(s.entryId) ?? "?", machine: machineNames.get(s.machineId) ?? "?", score: s.score }))} />
-              : <p className="text-as">Nog geen scores.</p>}
+            {log.length ? <ScoreLog rows={log} /> : <p className="text-as">Nog geen scores.</p>}
           </div>
         </section>
+      )}
+
+      {t.status === "bezig" && inFinale && log.length > 0 && (
+        <details><summary className="link w-fit">Scores van de voorronde</summary><div className="mt-4 max-w-2xl"><ScoreLog rows={log} /></div></details>
       )}
 
       {inFinale && <section><h2 className="mb-4 text-4xl">Schema</h2><Bracket rounds={bracket(play)} /></section>}
@@ -160,7 +186,7 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
       <section>
         <h2 className="mb-4 text-3xl">Spelers</h2>
         {t.status === "bezig" && <div className="mb-5 max-w-2xl"><AddPlayer tournament={t.id} /></div>}
-        <PlayerList status={t.status} fee={t.fee !== ""} rows={play.entries.map((e) => ({ id: e.id, name: e.name, status: e.status, ifpaId: e.ifpaId, played: playedIds.has(e.id), here: e.here, paid: e.paid }))} />
+        <PlayerList status={t.status} fee={t.fee !== ""} rows={play.entries.map((e) => ({ id: e.id, name: e.name, status: e.status, ifpaId: e.ifpaId, played: playedIds.has(e.id), here: e.here, paid: e.paid, claim: claimOf(e.claim) }))} />
       </section>
 
       {t.status !== "afgelopen" && (

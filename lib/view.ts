@@ -1,6 +1,14 @@
 import type { Play } from "./data";
-import { isFinalRound, type Match } from "./engine";
+import { isFinalRound, type Match, type Standing, standings } from "./engine";
 import type { MatchView } from "@/components/MatchCard";
+
+/** De stand. Kwam de uitslag van Match Play, dan zijn er geen potjes en gelden de opgeslagen plekken. */
+export function ranking(play: Play): Standing[] {
+  const saved = play.entries.filter((e) => e.finalPosition !== null);
+  if (play.matches.length || play.scores.length || !saved.length) return standings(play.config, play.entries, play.matches, play.scores);
+  return saved.map((e) => ({ entryId: e.id, name: e.name, position: e.finalPosition!, points: 0, wins: 0, played: 0, out: false }))
+    .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
+}
 
 export const lastRound = (matches: Match[]) => Math.max(0, ...matches.map((m) => m.round));
 
@@ -34,7 +42,8 @@ export const bracket = (play: Play): BracketRound[] =>
 export function boards(play: Play) {
   const low = play.config.format === "pingolf";
   const names = new Map(play.entries.map((e) => [e.id, e.name]));
-  return play.machines.filter((m) => play.config.machineIds.includes(m.id)).map((m) => {
+  const scored = new Set(play.scores.map((s) => s.machineId));
+  return play.machines.filter((m) => scored.has(m.id) || play.config.machineIds.includes(m.id)).map((m) => {
     const best = new Map<string, number>();
     for (const s of play.scores) if (s.machineId === m.id) {
       const old = best.get(s.entryId);

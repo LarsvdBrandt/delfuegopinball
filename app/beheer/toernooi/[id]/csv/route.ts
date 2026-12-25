@@ -1,6 +1,6 @@
 import { getStaff } from "@/lib/auth";
 import { getPlay, getTournament } from "@/lib/data";
-import { standings } from "@/lib/engine";
+import { ranking } from "@/lib/view";
 
 const cell = (v: string | number) => {
   const s = String(v);
@@ -15,7 +15,7 @@ export async function GET(_: Request, { params }: RouteContext<"/beheer/toernooi
   if (!t || (me.role !== "eigenaar" && t.club_id !== me.club_id)) return new Response("Niet gevonden", { status: 404 });
   const play = await getPlay(t);
   const ifpa = new Map(play.entries.map((e) => [e.id, e.ifpaId]));
-  const rows = standings(play.config, play.entries, play.matches, play.scores)
+  const rows = ranking(play)
     .map((s) => [s.position, s.name, ifpa.get(s.entryId) ?? ""].map(cell).join(","));
   return new Response(`\uFEFFPosition,Name,IFPA Number\r\n${rows.join("\r\n")}\r\n`, {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${t.slug}.csv"` },

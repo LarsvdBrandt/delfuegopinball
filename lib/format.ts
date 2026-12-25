@@ -26,6 +26,16 @@ export function fromLocalInput(local: string): string | null {
   return new Date(result.getTime() - drift).toISOString();
 }
 
+/** Zelfde dag en tijd in een volgende week, ook over de klokwissel heen. Slaat weken over die al voorbij zijn. */
+export function weekLater(iso: string, now = Date.now()): string {
+  const d = new Date(`${toLocalInput(iso)}:00Z`);
+  for (;;) {
+    d.setUTCDate(d.getUTCDate() + 7);
+    const next = fromLocalInput(d.toISOString().slice(0, 16))!;
+    if (new Date(next).getTime() > now) return next;
+  }
+}
+
 /** Hoelang geleden, kort. */
 export function ago(iso: string | Date): string {
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);

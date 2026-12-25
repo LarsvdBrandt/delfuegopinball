@@ -6,17 +6,19 @@ import { Icon } from "@/components/Icon";
 import { TournamentList } from "@/components/TournamentList";
 import { requireStaff } from "@/lib/auth";
 import { listMachines, listTournaments } from "@/lib/data";
+import { db } from "@/lib/db";
 
 export default async function Dashboard() {
   const me = await requireStaff();
-  const [all, machines] = await Promise.all([listTournaments({ all: true, club: me.role === "eigenaar" ? undefined : me.club_id }), listMachines(me.club_id)]);
+  const [all, machines, club] = await Promise.all([listTournaments({ all: true, club: me.role === "eigenaar" ? undefined : me.club_id }), listMachines(me.club_id), db().from("clubs").select("slug").eq("id", me.club_id).maybeSingle()]);
   const open = all.filter((t) => t.status !== "afgelopen").reverse();
   const done = all.filter((t) => t.status === "afgelopen");
   return (
     <div className="space-y-14">
       <div className="flex flex-wrap items-center gap-4">
         <h1 className="chroom w-fit text-5xl">Toernooien</h1>
-        <Link href="/beheer/nieuw" className="knop knop-vuur sm:ml-auto"><Icon name="plus" />Nieuw toernooi</Link>
+        <Link href={`/tv?club=${club.data?.slug ?? ""}`} className="knop sm:ml-auto"><Icon name="tv" />Scherm in de hal</Link>
+        <Link href="/beheer/nieuw" className="knop knop-vuur"><Icon name="plus" />Nieuw toernooi</Link>
       </div>
       {!machines.length && (
         <Link href="/beheer/kasten" className="knop w-full"><Icon name="kast" />Voeg eerst jullie kasten toe</Link>

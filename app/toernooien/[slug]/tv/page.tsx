@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { Awake } from "@/components/Awake";
 import { Bracket } from "@/components/Bracket";
 import { Dmd } from "@/components/Dmd";
 import { Fit } from "@/components/Fit";
@@ -9,38 +10,41 @@ import { Live } from "@/components/Live";
 import { MatchCard } from "@/components/MatchCard";
 import { Qr } from "@/components/Qr";
 import { Standings } from "@/components/Standings";
-import { getStaff } from "@/lib/auth";
-import { getPlay, getTournament, matchplayStandings } from "@/lib/data";
-import { isSolo, type Standing, standings } from "@/lib/engine";
+import { getPlay, getTournament, matchplayStandings, mayPreview } from "@/lib/data";
+import { isSolo, type Standing } from "@/lib/engine";
 import { matchplayUrl } from "@/lib/matchplay";
 import { siteUrl } from "@/lib/site";
 import { number } from "@/lib/format";
-import { boards, bracket, lastRound, matchViews, roundTitle } from "@/lib/view";
+import { boards, bracket, lastRound, matchViews, ranking, roundTitle } from "@/lib/view";
 import logo from "@/public/brand/logo-klein.webp";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Groot scherm", robots: { index: false } };
 
-export default async function Tv({ params }: PageProps<"/toernooien/[slug]/tv">) {
-  const t = await getTournament({ slug: (await params).slug });
-  if (!t || (!t.visible && !(await getStaff()))) notFound();
+export default async function Tv({ params, searchParams }: PageProps<"/toernooien/[slug]/tv">) {
+  const [t, { hal }] = await Promise.all([params.then(({ slug }) => getTournament({ slug })), searchParams]);
+  // Het vaste scherm in de hal laat de eindstand nog 20 minuten staan en gaat dan terug.
+  if (typeof hal === "string" && (!t?.visible || t.status === "gepland" || (t.status === "afgelopen" && Date.now() - new Date(t.finished_at ?? 0).getTime() > 20 * 60e3)))
+    redirect(`/tv?club=${encodeURIComponent(hal)}`);
+  if (!t || (!t.visible && !(await mayPreview(t)))) notFound();
   const [play, mp, site] = await Promise.all([getPlay(t), matchplayStandings(t), siteUrl()]);
   const external = Boolean(t.matchplay_id && mp && !play.matches.length && !play.scores.length);
   const table: Standing[] = external
     ? mp!.standings.map((s, i) => ({ entryId: String(i), name: s.name, position: s.position, points: s.points ?? 0, wins: 0, played: 1, out: false }))
-    : standings(play.config, play.entries, play.matches, play.scores);
+    : ranking(play);
   const round = lastRound(play.matches);
   const rounds = bracket(play);
   const solo = isSolo(t.format) && !rounds.length ? boards(play).filter((b) => b.rows.length) : [];
   const cols = table.length > 40 ? 3 : table.length > 12 ? 2 : 1;
   const size = Math.ceil(table.length / cols);
   const onlyBracket = t.format === "afval" && rounds.length > 0 && t.status !== "afgelopen"; // het schema zegt dan alles
-  const lines = [t.name, t.status === "afgelopen" ? `WINNAAR: ${table[0]?.name ?? "?"}` : round ? roundTitle(play.matches, round).toUpperCase() : "WELKOM", ...(table[0] && round > 1 ? [`OP KOP: ${table[0].name}`] : [])];
+  const first = table.filter((s) => s.position === 1).map((s) => s.name);
+  const lines = [t.name, t.status === "afgelopen" && first.length ? `${first.length > 1 ? "WINNAARS" : "WINNAAR"}: ${first.slice(0, 4).join(" & ")}` : round ? roundTitle(play.matches, round).toUpperCase() : "WELKOM", ...(table[0] && round > 1 ? [`OP KOP: ${table[0].name}`] : [])];
   const link = external ? matchplayUrl(t.matchplay_id!) : `${site}/toernooien/${t.slug}`;
 
   return (
     <div className="flex min-h-dvh flex-col gap-[3vh] p-[2.5vw] lg:h-dvh lg:overflow-hidden">
-      <Live seconds={8} />
+      <Live seconds={8} /><Awake />
       <header className="grid grid-cols-[auto_1fr_auto] items-center gap-[2vw]">
         <Image src={logo} alt="Del Fuego Pinball" className="h-[14vh] w-auto" />
         <div>

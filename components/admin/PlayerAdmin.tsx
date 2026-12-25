@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { forgetPlayer, mergePlayers, renamePlayer } from "@/app/actions/admin";
+import { forgetPlayer, mergePlayers, renamePlayer, setPlayerNumbers } from "@/app/actions/admin";
 import { Fact, Icon } from "@/components/Icon";
 import { ActionButton, Note, useAct } from "../ui";
 
@@ -14,6 +14,7 @@ export function PlayerAdmin({ rows, all }: { rows: Row[]; all: { id: string; nam
 function Player({ p, all }: { p: Row; all: { id: string; name: string }[] }) {
   const [name, setName] = useState(p.name);
   const [other, setOther] = useState("");
+  const [ifpa, setIfpa] = useState(String(p.ifpa ?? "")), [mp, setMp] = useState(String(p.mp ?? ""));
   const { busy, res, act } = useAct();
   return (
     <li className="border-b-2 border-rand">
@@ -28,6 +29,11 @@ function Player({ p, all }: { p: Row; all: { id: string; name: string }[] }) {
           <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); act(() => renamePlayer(p.id, name)); }}>
             <input className="veld min-w-0 flex-1 basis-48" value={name} onChange={(e) => setName(e.target.value)} aria-label="Naam" required minLength={2} maxLength={40} />
             <button className="knop" disabled={busy}><Icon name="ok" />Wijzig naam</button>
+          </form>
+          <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); act(() => setPlayerNumbers(p.id, ifpa, mp)); }}>
+            <label className="min-w-0 flex-1 basis-32 text-sm font-bold">IFPA-nummer<input className="veld mt-1" inputMode="numeric" value={ifpa} onChange={(e) => setIfpa(e.target.value)} /></label>
+            <label className="min-w-0 flex-1 basis-32 text-sm font-bold">Match Play-nummer<input className="veld mt-1" inputMode="numeric" value={mp} onChange={(e) => setMp(e.target.value)} /></label>
+            <button className="knop" disabled={busy}><Icon name="wereld" />Bewaar</button>
           </form>
           <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); act(() => mergePlayers(p.id, other)); }}>
             <select className="veld min-w-0 flex-1 basis-48" value={other} onChange={(e) => setOther(e.target.value)} aria-label="Is dezelfde speler als" required>

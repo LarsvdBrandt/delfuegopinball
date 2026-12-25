@@ -25,6 +25,8 @@ Volgorde is door de opdrachtgever bepaald: echte toernooien op de echte kasten e
 - [x] Kast valt uit: storing melden vanaf de kast, host zet hem uit, hij wordt niet meer geloot
 - [x] Hele kastenlijst in een keer plakken
 - [x] Groot scherm past zich aan het aantal spelers aan
+- [x] Nagelopen door een tweede lezer: nummers van bekende spelers, vrije ronde, ronde terugdraaien, uitgevallen kast, wachtlijst, Match Play achteraf
+- [x] Vast scherm in de hal (`/tv`): records, ranglijst, volgende toernooi; springt vanzelf naar een toernooi en terug
 - [x] Seintje op je telefoon als je moet spelen, ook als de site dicht is
 - [x] Deelplaatje per toernooi, na afloop met de top 3
 ## 2. Externe data, elke dag

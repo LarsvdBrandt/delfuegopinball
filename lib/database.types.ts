@@ -129,6 +129,8 @@ export type Database = {
       }
       entries: {
         Row: {
+          claim_ifpa: number | null
+          claim_mp: number | null
           club_points: number | null
           created_at: string
           dropped_round: number | null
@@ -143,6 +145,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          claim_ifpa?: number | null
+          claim_mp?: number | null
           club_points?: number | null
           created_at?: string
           dropped_round?: number | null
@@ -156,6 +160,8 @@ export type Database = {
           tournament_id: string
         }
         Update: {
+          claim_ifpa?: number | null
+          claim_mp?: number | null
           club_points?: number | null
           created_at?: string
           dropped_round?: number | null
@@ -1032,6 +1038,7 @@ export type Database = {
           entry_status: string
         }[]
       }
+      fill_up: { Args: { p_tournament: string }; Returns: string[] }
       finish_tournament: {
         Args: { p_result: Json; p_tournament: string }
         Returns: undefined
@@ -1048,7 +1055,12 @@ export type Database = {
       }
       plain: { Args: { p: string }; Returns: string }
       player_for: {
-        Args: { p_ifpa: number; p_mp: number; p_name: string }
+        Args: {
+          p_ifpa: number
+          p_mp: number
+          p_name: string
+          p_trust?: boolean
+        }
         Returns: string
       }
       popular_catalog: {
@@ -1144,6 +1156,7 @@ export type Database = {
         }[]
       }
       slugify: { Args: { p: string }; Returns: string }
+      undo_round: { Args: { p_tournament: string }; Returns: number }
       withdraw: { Args: { p_entry: string }; Returns: string }
       world_add: { Args: { p_rows: Json }; Returns: undefined }
       world_begin: { Args: Record<PropertyKey, never>; Returns: undefined }
