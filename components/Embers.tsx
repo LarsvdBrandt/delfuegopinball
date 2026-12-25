@@ -1,68 +1,67 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { tik } from "@/lib/tik";
 
-/** Vonken achter elke pagina. Ze stijgen op en springen weg voor je muis of vinger. */
+/**
+ * Vonken achter elke pagina. Ze stijgen op en springen weg voor je muis of vinger.
+ * Elke vonk is een los puntje. Een doek zo groot als het scherm ziet er hetzelfde uit, maar dan tekent de browser steeds de hele pagina opnieuw.
+ */
 export function Embers() {
-  const ref = useRef<HTMLCanvasElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const canvas = ref.current!, ctx = canvas.getContext("2d")!;
-    let w = 0, h = 0, frame = 0, last = performance.now(), visible = true;
+    const box = ref.current!;
+    let w = 0, h = 0, last = performance.now(), beat = 0;
     const mouse = { x: -999, y: -999, vx: 0, vy: 0 };
-    type P = { x: number; y: number; vx: number; vy: number; r: number; life: number; age: number };
-    const make = (anywhere: boolean): P => ({
+    const make = (anywhere: boolean) => ({
       x: Math.random() * w, y: anywhere ? Math.random() * h : h + 10, vx: 0, vy: -30 - Math.random() * 70,
-      r: 0.8 + Math.random() * 2.2, life: 4 + Math.random() * 6, age: anywhere ? Math.random() * 5 : 0,
+      life: 4 + Math.random() * 6, age: anywhere ? Math.random() * 5 : 0,
     });
-    let parts: P[] = [];
+    let parts: (ReturnType<typeof make> & { dot: HTMLElement })[] = [];
     const size = () => {
-      w = canvas.clientWidth; h = canvas.clientHeight;
-      canvas.width = w; canvas.height = h;
-      parts = Array.from({ length: Math.min(55, Math.round(w / 24)) }, () => make(true));
+      w = box.clientWidth; h = box.clientHeight;
+      const want = Math.min(36, Math.round(w / 34));
+      while (parts.length > want) parts.pop()!.dot.remove();
+      while (parts.length < want) {
+        const dot = document.createElement("i"), i = parts.length, r = (0.8 + Math.random() * 2.2) * 2;
+        dot.className = "vonk";
+        dot.style.cssText = `width:${r}px;height:${r}px;background:${i % 5 === 0 ? "#ffd257" : i % 3 === 0 ? "#e1350c" : "#ff7a10"}`;
+        box.append(dot);
+        parts.push({ ...make(true), dot });
+      }
     };
-    const move = (e: PointerEvent) => {
-      const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      mouse.vx = x - mouse.x; mouse.vy = y - mouse.y; mouse.x = x; mouse.y = y;
-    };
-    const loop = (now: number) => {
-      frame = requestAnimationFrame(loop);
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      if (!visible) return;
-      ctx.clearRect(0, 0, w, h);
-      ctx.globalCompositeOperation = "lighter";
+    const move = (e: PointerEvent) => { mouse.vx = e.clientX - mouse.x; mouse.vy = e.clientY - mouse.y; mouse.x = e.clientX; mouse.y = e.clientY; };
+    const loop = tik((now) => {
+      const dt = Math.min(0.08, (now - last) / 1000);
+      last = now; beat++;
       parts.forEach((p, i) => {
         p.age += dt;
         const dx = p.x - mouse.x, dy = p.y - mouse.y, d2 = dx * dx + dy * dy;
         if (d2 < 14000) {
-          const k = (1 - d2 / 14000) * 26;
-          p.vx += (dx / (Math.sqrt(d2) + 1)) * k + Math.max(-30, Math.min(30, mouse.vx)) * 0.7;
-          p.vy += (dy / (Math.sqrt(d2) + 1)) * k + Math.max(-30, Math.min(30, mouse.vy)) * 0.7;
+          const k = (1 - d2 / 14000) * 1600 * dt, d = Math.sqrt(d2) + 1;
+          p.vx += (dx / d) * k + Math.max(-30, Math.min(30, mouse.vx)) * 0.7;
+          p.vy += (dy / d) * k + Math.max(-30, Math.min(30, mouse.vy)) * 0.7;
         }
         p.vx = p.vx * (1 - 1.6 * dt) + Math.sin(now / 900 + i) * 26 * dt;
         p.vy = p.vy * (1 - 0.9 * dt) - 52 * dt;
         p.x += p.vx * dt; p.y += p.vy * dt;
-        const fade = Math.min(1, p.age * 2, (p.life - p.age) * 0.8);
-        if (fade <= 0 || p.y < -10) { parts[i] = make(false); return; }
-        ctx.globalAlpha = fade * (0.55 + 0.45 * Math.sin(now / 130 + i * 3));
-        ctx.fillStyle = i % 5 === 0 ? "#ffd257" : i % 3 === 0 ? "#e1350c" : "#ff7a10";
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+        let fade = Math.min(1, p.age * 2, (p.life - p.age) * 0.8);
+        if (fade <= 0 || p.y < -10) { Object.assign(p, make(false)); fade = 0; }
+        p.dot.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`;
+        // Flikkeren hoeft niet elke keer: om de beurt, dat scheelt de helft van het werk
+        if (fade === 0 || (beat + i) % 4 === 0) p.dot.style.opacity = (fade * (0.55 + 0.45 * Math.sin(now / 130 + i * 3))).toFixed(2);
       });
-      ctx.globalAlpha = 1;
-    };
+      mouse.vx = mouse.vy = 0;
+    }, 34, () => document.hasFocus());
     const watch = new ResizeObserver(size);
-    watch.observe(canvas);
-    const seen = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
-    seen.observe(canvas);
+    watch.observe(box);
     addEventListener("pointermove", move, { passive: true });
-    frame = requestAnimationFrame(loop);
+    addEventListener("focus", loop.wek);
     return () => {
-      cancelAnimationFrame(frame);
-      watch.disconnect(); seen.disconnect();
-      removeEventListener("pointermove", move);
+      loop.stop(); watch.disconnect();
+      removeEventListener("pointermove", move); removeEventListener("focus", loop.wek);
+      parts.forEach((p) => p.dot.remove()); parts = [];
     };
   }, []);
-  return (
-    <div aria-hidden className="gloed pointer-events-none fixed inset-0 -z-10 print:hidden"><canvas ref={ref} className="size-full" /></div>
-  );
+  return <div aria-hidden ref={ref} className="gloed pointer-events-none fixed inset-0 -z-10 overflow-hidden print:hidden" />;
 }

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { DotScreen, textWidth } from "@/lib/dots";
+import { tik } from "@/lib/tik";
 
 /** Het oranje puntjesscherm. Toont om de beurt elke regel; te lange regels schuiven door. Met `wide` vult het de hele breedte zonder heel hoog te worden. */
 export function Dmd({ lines, className = "", fire = true, wide = false }: { lines: string[]; className?: string; fire?: boolean; wide?: boolean }) {
@@ -13,14 +14,16 @@ export function Dmd({ lines, className = "", fire = true, wide = false }: { line
     let screen = new DotScreen(128, 20);
     const list = key.split("\n");
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let at = 0, since = performance.now(), frame = 0, last = 0, visible = true;
+    let at = 0, since = performance.now(), s = 1, fresh = true, visible = true;
 
     const size = () => {
       const dpr = Math.min(2, devicePixelRatio);
       canvas.width = canvas.clientWidth * dpr;
       canvas.height = canvas.clientHeight * dpr;
-      const cols = Math.round((20 * canvas.clientWidth) / (canvas.clientHeight || 1)) || 128; // breder scherm, meer puntjes
+      s = Math.max(1, Math.floor(canvas.height / 20)); // hele pixels per puntje, zo blijft het scherp
+      const cols = Math.floor(canvas.width / s) || 128; // breder scherm, meer puntjes
       if (cols !== screen.w) screen = new DotScreen(cols, 20);
+      fresh = true;
       paint(performance.now());
     };
     const paint = (now: number) => {
@@ -37,22 +40,17 @@ export function Dmd({ lines, className = "", fire = true, wide = false }: { line
       const age = now - since;
       if (scroll && !still) screen.text(line, 6, { x: Math.round(w - age / 28) });
       else screen.text(line, still ? 6 : Math.max(6, 20 - Math.floor(age / 22)), scroll ? { x: 3 } : {});
-      screen.draw(ctx, canvas.width, canvas.height);
+      screen.update(ctx, s, fresh);
+      fresh = false;
     };
-    const loop = (now: number) => {
-      frame = requestAnimationFrame(loop);
-      if (!visible || now - last < 45) return;
-      last = now;
-      paint(now);
-    };
+    const loop = still ? null : tik(paint, 50, () => visible);
     const resize = new ResizeObserver(size);
     resize.observe(canvas);
-    const seen = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+    const seen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; loop?.wek(); });
     seen.observe(canvas);
     size();
-    if (!still) frame = requestAnimationFrame(loop);
     return () => {
-      cancelAnimationFrame(frame);
+      loop?.stop();
       resize.disconnect();
       seen.disconnect();
     };

@@ -26,10 +26,14 @@ export function eachDot(text: string, x: number, y: number, scale: number, put: 
   });
 }
 
+const COLORS = ["#2a1006", "#8a3300", "#e06000", "#ffb340"];
+
 /** Puntjesscherm met helderheid 0 tot 3 per puntje. */
 export class DotScreen {
   readonly px: Uint8Array;
   private heat: Uint8Array;
+  private shown?: Uint8Array;
+  private sheet?: HTMLCanvasElement;
   constructor(readonly w: number, readonly h: number) {
     this.px = new Uint8Array(w * h);
     this.heat = new Uint8Array(w * (h + 1));
@@ -55,14 +59,35 @@ export class DotScreen {
         if (level > this.px[y * w + x]) this.px[y * w + x] = level;
       }
   }
+  /** Tekent alleen de puntjes die anders zijn dan de vorige keer. `s` is de maat van een puntje in hele pixels; `fresh` begint opnieuw. */
+  update(ctx: CanvasRenderingContext2D, s: number, fresh = false) {
+    const ox = (ctx.canvas.width - s * this.w) >> 1, oy = (ctx.canvas.height - s * this.h) >> 1;
+    if (fresh || !this.shown || !this.sheet) {
+      this.shown = new Uint8Array(this.px.length).fill(255);
+      const sheet = (this.sheet = document.createElement("canvas")), c = sheet.getContext("2d")!;
+      sheet.width = s * 4; sheet.height = s;
+      COLORS.forEach((color, v) => {
+        c.fillStyle = "#0b0402"; c.fillRect(v * s, 0, s, s);
+        c.fillStyle = color; c.beginPath();
+        if (s < 3) c.rect(v * s, 0, s * 0.8, s * 0.8); else c.arc(v * s + s / 2, s / 2, s * 0.42, 0, 7);
+        c.fill();
+      });
+      ctx.fillStyle = "#0b0402"; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    }
+    const { px, shown, sheet, w } = this;
+    for (let i = 0; i < px.length; i++) {
+      if (px[i] === shown[i]) continue;
+      shown[i] = px[i];
+      ctx.drawImage(sheet, px[i] * s, 0, s, s, ox + (i % w) * s, oy + ((i / w) | 0) * s, s, s);
+    }
+  }
   draw(ctx: CanvasRenderingContext2D, width: number, height: number) {
     const s = Math.min(width / this.w, height / this.h);
     const ox = (width - s * this.w) / 2, oy = (height - s * this.h) / 2;
     ctx.fillStyle = "#0b0402";
     ctx.fillRect(0, 0, width, height);
-    const colors = ["#2a1006", "#8a3300", "#e06000", "#ffb340"];
     for (let v = 0; v < 4; v++) {
-      ctx.fillStyle = colors[v];
+      ctx.fillStyle = COLORS[v];
       ctx.beginPath();
       for (let i = 0; i < this.px.length; i++) {
         if (this.px[i] !== v) continue;

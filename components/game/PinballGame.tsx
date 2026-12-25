@@ -65,6 +65,7 @@ export function PinballGame({ kast = "blus", champion, onPhase, className = "" }
       };
       const loop = (now: number) => {
         frame = requestAnimationFrame(loop);
+        if (now - last < (g.phase === "playing" ? 15 : 48)) return; // rustig aan zolang er niemand speelt, en nooit meer dan 60 beelden per seconde
         const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
         last = now;
         if (!visible && g.phase !== "playing") return;
