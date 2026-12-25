@@ -1051,6 +1051,31 @@ export type Database = {
         Args: { p_ifpa: number; p_mp: number; p_name: string }
         Returns: string
       }
+      popular_catalog: {
+        Args: { p_limit?: number }
+        Returns: {
+          designer: string | null
+          display: string | null
+          group_id: string
+          image: string | null
+          ipdb_id: number | null
+          kind: string | null
+          links: NonNullable<Json>
+          maker: string | null
+          name: string
+          opdb_id: string
+          players: number | null
+          search: string
+          short_name: string | null
+          year: number | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "catalog"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       rename_player: {
         Args: { p_name: string; p_player: string }
         Returns: undefined

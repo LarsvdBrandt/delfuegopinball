@@ -20,7 +20,9 @@ export default async function Ranking({ searchParams }: PageProps<"/ranglijst">)
   const one = (k: string) => (typeof query[k] === "string" ? query[k] : "");
   const [wppr, nl] = await Promise.all([feedValue<RankRow[]>("ifpa_wereld"), feedValue<RankRow[]>("ifpa_nl")]);
   const tabs = TABS.filter(([k]) => (k !== "wppr" || wppr) && (k !== "nederland" || nl));
-  const tab = tabs.find(([k]) => k === one("lijst"))?.[0] ?? "club";
+  const asked = tabs.find(([k]) => k === one("lijst"))?.[0] ?? (one("jaar") ? "club" : null);
+  // Zolang de club nog geen uitslagen heeft, begin je bij de wereld.
+  const tab = asked ?? ((await clubRanking(new Date().getFullYear(), (await homeClub()).id)).length ? "club" : "wereld");
   const page = Math.min(2000, Math.max(1, Math.trunc(Number(one("p"))) || 1));
   const list = tab === "wppr" ? wppr : tab === "nederland" ? nl : null;
   return (
@@ -29,7 +31,7 @@ export default async function Ranking({ searchParams }: PageProps<"/ranglijst">)
       <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6 xl:max-w-7xl">
         <nav aria-label="Ranglijsten" className="mb-8 flex flex-wrap gap-2">
           {tabs.map(([k, label, icon]) => (
-            <Link key={k} href={k === "club" ? "/ranglijst" : `/ranglijst?lijst=${k}`} aria-current={k === tab ? "page" : undefined} className={`knop knop-klein ${k === tab ? "knop-vuur" : ""}`}><Icon name={icon} />{label}</Link>
+            <Link key={k} href={`/ranglijst?lijst=${k}`} aria-current={k === tab ? "page" : undefined} className={`knop knop-klein ${k === tab ? "knop-vuur" : ""}`}><Icon name={icon} />{label}</Link>
           ))}
         </nav>
         {tab === "club" && <Club asked={Number(one("jaar"))} />}

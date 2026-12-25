@@ -129,6 +129,16 @@ export async function searchCatalog(q: string, limit = 24): Promise<Catalog[]> {
   return q.trim() ? must(await db().rpc("search_catalog", { p_q: q.slice(0, 60), p_limit: limit })) : [];
 }
 
+export const popularCatalog = async (limit = 24): Promise<Catalog[]> => must(await db().rpc("popular_catalog", { p_limit: limit }));
+
+/** Alle kasten uit een tijdperk, 60 per pagina. */
+export async function catalogDecade(decade: number, page: number, size = 60): Promise<{ rows: Catalog[]; total: number }> {
+  const { data, count, error } = await db().from("catalog").select("*", { count: "exact" }).gte("year", decade).lt("year", decade + 10)
+    .order("year").order("name").order("opdb_id").range((page - 1) * size, page * size - 1);
+  if (error && error.code !== "PGRST103") throw new Error(error.message); // voorbij de laatste pagina
+  return { rows: data ?? [], total: count ?? 0 };
+}
+
 export async function tipsFor(opdbId: string, limit = 5) {
   const parts = opdbId.split("-");
   const ids = parts.map((_, i) => parts.slice(0, i + 1).join("-"));
