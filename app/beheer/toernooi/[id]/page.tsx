@@ -106,6 +106,7 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
         <div className="mt-5 flex flex-wrap gap-3">
           <Link className="knop knop-klein" href={`/toernooien/${t.slug}`}><Icon name="oog" />Bekijk</Link>
           <Link className="knop knop-klein" href={`/toernooien/${t.slug}/tv`}><Icon name="tv" />Groot scherm</Link>
+          {t.status !== "afgelopen" && <Link className="knop knop-klein" href={`/beheer/toernooi/${t.id}/poster`}><Icon name="print" />Posters</Link>}
         </div>
       </header>
 

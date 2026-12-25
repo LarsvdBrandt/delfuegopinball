@@ -116,3 +116,12 @@
   html { scroll-behavior: auto; }
   *, ::before, ::after { animation: none !important; transition: none !important; }
 }
+
+/* Vel A4 op het scherm en uit de printer. Maten binnenin zijn in cqw, dus het schaalt vanzelf mee. */
+.vel { container-type: inline-size; aspect-ratio: 210 / 297; overflow: hidden; background: #fff; color: #070403; border-radius: 0.75rem; border-block: 1.2rem solid #ff6a00; print-color-adjust: exact; }
+@page vel { size: A4 portrait; margin: 0; }
+@media print {
+  html, body { background: #fff; color: #000; }
+  .vel { page: vel; width: 210mm; height: 296.5mm; border-radius: 0; border-block-width: 4mm; break-after: page; }
+  .vel:last-child { break-after: auto; }
+}

@@ -26,8 +26,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/beheer/instellingen", label: "Instellingen", icon: "regel" },
   ];
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-14">
-      <div className="mb-8 sm:mb-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
+    <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-14 print:max-w-none print:p-0">
+      <div className="print:hidden mb-8 sm:mb-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
         <AdminNav links={links} />
         <form action={logout} className="flex items-center max-sm:w-full max-sm:justify-end gap-4 text-as"><span className="flex items-center gap-2"><Icon name="speler" />{me.display_name}</span><button className="hover:text-goud" aria-label="Uitloggen" title="Uitloggen"><Icon name="uit" className="size-6" /></button></form>
       </div>

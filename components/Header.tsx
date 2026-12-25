@@ -16,7 +16,7 @@ export function Header() {
   const path = usePathname();
   if (path.endsWith("/tv")) return null;
   return (
-    <header className="sticky top-0 z-40 bg-roet">
+    <header className="print:hidden sticky top-0 z-40 bg-roet">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 max-xs:px-2.5 sm:px-6 md:gap-6">
         <Link href="/" aria-label="Del Fuego Pinball, naar de voorpagina" className="relative z-10 mt-6 shrink-0 sm:mt-9 transition-transform hover:scale-105">
           <Image src={logo} alt="" className="h-20 w-auto max-xs:h-[4.5rem] sm:h-24" priority />

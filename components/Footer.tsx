@@ -9,7 +9,7 @@ export async function Footer() {
   const club = await homeClub();
   return (
     <HideOnTv>
-      <footer className="mt-20">
+      <footer className="mt-20 print:hidden">
         <div className="vuurlijn" />
         <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-10 sm:flex-row sm:items-center sm:px-6">
           <Image src={logo} alt="Del Fuego Pinball" className="h-28 w-auto self-start" />
