@@ -1,6 +1,9 @@
 import type { Play } from "./data";
 import { frenzyQueue, isFinalRound, type Match, type Standing, standings } from "./engine";
 import type { MatchView } from "@/components/MatchCard";
+import { type T, vertaler } from "./taal";
+
+const NL = vertaler(null);
 
 /** De stand. Kwam de uitslag van Match Play, dan zijn er geen potjes en gelden de opgeslagen plekken. */
 export function ranking(play: Play): Standing[] {
@@ -21,17 +24,17 @@ export const waiting = (play: Play) => frenzyQueue(play.entries, play.matches).m
 
 export const lastRound = (matches: Match[]) => Math.max(0, ...matches.map((m) => m.round));
 
-const STAGE: Record<number, string> = { 1: "Finale", 2: "Halve finale", 4: "Kwartfinale", 8: "Achtste finale" };
+export const STAGE: Record<number, string> = { 1: "Finale", 2: "Halve finale", 4: "Kwartfinale", 8: "Achtste finale" };
 
-export function roundTitle(matches: Match[], round: number): string {
+export function roundTitle(matches: Match[], round: number, t: T = NL): string {
   const now = matches.filter((m) => m.round === round);
-  if (now[0]?.phase !== "finale") return `Ronde ${round}`;
-  if (isFinalRound(matches.filter((m) => m.phase === "finale"), round)) return "Finale";
-  return STAGE[now.length] ?? `Laatste ${now.length * 2}`;
+  if (now[0]?.phase !== "finale") return t("Ronde {n}", { n: round });
+  if (isFinalRound(matches.filter((m) => m.phase === "finale"), round)) return t("Finale");
+  return STAGE[now.length] ? t(STAGE[now.length]) : t("Laatste {n}", { n: now.length * 2 });
 }
 
 /** De potjes van een ronde. Bij Flip Frenzy alleen wat nu loopt, of met `done` juist wat klaar is (nieuwste eerst). */
-export function matchViews(play: Play, round: number, done = false): MatchView[] {
+export function matchViews(play: Play, round: number, t: T = NL, done = false): MatchView[] {
   const names = new Map(play.entries.map((e) => [e.id, e.name]));
   const machines = new Map(play.machines.map((m) => [m.id, m.name]));
   const free = inFrenzy(play);
@@ -40,15 +43,15 @@ export function matchViews(play: Play, round: number, done = false): MatchView[]
   const final = now[0]?.phase === "finale" && isFinalRound(play.matches.filter((m) => m.phase === "finale"), round);
   return now.map((m) => ({
     id: m.id, position: m.position, done: m.done, machine: m.machineId ? (machines.get(m.machineId) ?? null) : null,
-    label: final ? (m.position === 1 ? "Finale" : "Om plek 3") : `Potje ${m.position}`,
+    label: final ? t(m.position === 1 ? "Finale" : "Om plek 3") : t("Potje {n}", { n: m.position }), bronze: final && m.position !== 1,
     players: m.players.map((p) => ({ id: p.entryId, name: names.get(p.entryId) ?? "?", place: p.place })),
   }));
 }
 
 export type BracketRound = { round: number; title: string; matches: MatchView[] };
-export const bracket = (play: Play): BracketRound[] =>
+export const bracket = (play: Play, t: T = NL): BracketRound[] =>
   [...new Set(play.matches.filter((m) => m.phase === "finale").map((m) => m.round))].sort((a, b) => a - b)
-    .map((round) => ({ round, title: roundTitle(play.matches, round), matches: matchViews(play, round) }));
+    .map((round) => ({ round, title: roundTitle(play.matches, round, t), matches: matchViews(play, round, t) }));
 
 /** Beste resultaat van iedere speler per kast, voor highscore en pingolf. */
 export function boards(play: Play) {

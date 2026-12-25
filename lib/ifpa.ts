@@ -15,7 +15,7 @@ async function get<T>(path: string, params: Record<string, string>, key?: string
     signal: AbortSignal.timeout(8000),
   });
   if (res.status === 401 || res.status === 403) throw new UserError("De IFPA weigert deze sleutel.");
-  if (!res.ok) throw new UserError(`De IFPA geeft nu een fout (${res.status}). Probeer het later opnieuw.`);
+  if (!res.ok) throw new UserError("De IFPA geeft nu een fout ({status}). Probeer het later opnieuw.", { status: res.status });
   return res.json() as Promise<T>;
 }
 

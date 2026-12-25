@@ -37,6 +37,10 @@ Volgorde is door de opdrachtgever bepaald: echte toernooien op de echte kasten e
 - [x] Slechte wifi: nette melding, telefoons en schermen blijven staan
 - [x] Zuinig verversen: telefoons halen de pagina alleen opnieuw als er iets verandert, zodat een volle zaal gratis blijft
 - [x] Elke dag een reservekopie, downloaden in Beheer, terugzetten met een script
+- [x] Een stijl over de hele site: zwevende balk op volle breedte, dezelfde kaart voor elke kast, pillen, vonken overal, Font Awesome, alles komt rustig in beeld bij het scrollen
+- [x] Nederlands (`/`) en Engels (`/en`), site en beheer. De Nederlandse tekst is de sleutel, `lib/en` vertaalt; `lib/taal.test.ts` ziet wat mist
+- [x] Zoeken en vragen in de balk (`/`): spelers, kasten, toernooien, clubs en antwoord op gewone vragen. Zonder betaalde dienst
+- [x] Verhaal per echte kast, alleen met feiten uit bronnen (`lib/verhalen.ts`)
 ## 2. Externe data, elke dag
 - [ ] IFPA: wereldranglijst, Nederland, agenda, spelers (gebouwd, ongetest tot er een sleutel is)
 - [ ] Match Play: verbonden op 25 december, ophalen lukt. Nog te bekijken met een echt toernooi erin

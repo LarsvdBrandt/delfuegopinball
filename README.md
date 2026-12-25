@@ -18,6 +18,9 @@ npm test
 | `lib/engine.ts` | Toernooi-engine: loten, punten, strikes, eindstand. Puur rekenwerk, getest |
 | `components/game/` | De online flipperkast: physics en regels (`engine.ts`), beeld, geluid |
 | `app/actions/` | Alle wijzigingen aan de database. `admin.ts` vraagt altijd om een login |
+| `app/[lang]/`, `lib/en/` | De pagina's, in twee talen. Schrijf de tekst in het Nederlands in `t("...")` en zet de vertaling in `lib/en` |
+| `lib/vraag.ts`, `lib/zoek.ts` | De zoekbalk: begrijpt gewone vragen en antwoordt met wat er in de database staat |
+| `lib/verhalen.ts` | Hoe bekende kasten zijn ontstaan. Alleen feiten uit bronnen |
 | `lib/feeds.ts` | Alles wat we elke dag van buiten halen: kastenregister, tips, wereldranglijst, Match Play, IFPA, Pinball Map |
 | `lib/matchplay.ts`, `lib/ifpa.ts`, `lib/pinballmap.ts` | Koppelingen, allemaal alleen-lezen |
 | `lib/me.ts` | Onthoudt met een ondertekende cookie welke aanmeldingen bij deze telefoon horen |

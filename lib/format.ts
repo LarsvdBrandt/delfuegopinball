@@ -1,14 +1,36 @@
+import type { Taal } from "./taal";
+
 const TZ = "Europe/Amsterdam";
-const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("nl-NL", { timeZone: TZ, ...o });
 
-const long = fmt({ weekday: "long", day: "numeric", month: "long" });
-const short = fmt({ day: "numeric", month: "short", year: "numeric" });
-const time = fmt({ hour: "2-digit", minute: "2-digit" });
-
-export const longDate = (iso: string | Date) => long.format(new Date(iso));
-export const shortDate = (iso: string | Date) => short.format(new Date(iso));
-export const clock = (iso: string | Date) => time.format(new Date(iso));
-export const number = (n: number) => n.toLocaleString("nl-NL");
+/** Datums, tijden en getallen zoals je ze in deze taal schrijft. */
+export function notatie(taal: Taal) {
+  const en = taal === "en", locale = en ? "en-GB" : "nl-NL";
+  const fmt = (o: Intl.DateTimeFormatOptions) => { const f = new Intl.DateTimeFormat(locale, { timeZone: TZ, ...o }); return (iso: string | Date) => f.format(new Date(iso)); };
+  const countries = new Intl.DisplayNames([locale], { type: "region" });
+  const number = (n: number, digits = 3) => n.toLocaleString(locale, { maximumFractionDigits: digits });
+  return {
+    longDate: fmt({ weekday: "long", day: "numeric", month: "long" }),
+    shortDate: fmt({ day: "numeric", month: "short", year: "numeric" }),
+    day: fmt({ day: "numeric" }), month: fmt({ month: "short" }),
+    clock: fmt({ hour: "2-digit", minute: "2-digit" }),
+    number,
+    /** Plek 1 is 1e, in het Engels 1st. */
+    rank: (n: number) => (en ? `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}` : `${n}e`),
+    /** Hoelang geleden, kort. */
+    ago(iso: string | Date): string {
+      const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000), hours = Math.round(min / 60), days = Math.round(min / 1440);
+      if (min < 2) return en ? "just now" : "zojuist";
+      if (min < 60) return en ? `${min} min ago` : `${min} min geleden`;
+      if (min < 60 * 36) return en ? `${hours} ${hours === 1 ? "hour" : "hours"} ago` : `${hours} uur geleden`;
+      return en ? `${days} days ago` : `${days} dagen geleden`;
+    },
+    countryName: (code: string) => { try { return countries.of(code) ?? code; } catch { return code; } },
+    /** Speeltijd: 45 minuten, 1,5 uur. */
+    duration: (minutes: number) => (minutes < 60 ? `${minutes} ${en ? "minutes" : "minuten"}` : `${number(minutes / 60, 1)} ${en ? (minutes === 60 ? "hour" : "hours") : "uur"}`),
+  };
+}
+// Nederlands is de standaard, voor wat buiten een pagina om gaat.
+export const { longDate, shortDate, clock, number, ago, countryName, duration } = notatie("nl");
 
 const parts = new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, dateStyle: "short", timeStyle: "short" });
 
@@ -35,21 +57,6 @@ export function weekLater(iso: string, now = Date.now()): string {
     if (new Date(next).getTime() > now) return next;
   }
 }
-
-/** Hoelang geleden, kort. */
-export function ago(iso: string | Date): string {
-  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (min < 2) return "zojuist";
-  if (min < 60) return `${min} min geleden`;
-  if (min < 60 * 36) return `${Math.round(min / 60)} uur geleden`;
-  return `${Math.round(min / 1440)} dagen geleden`;
-}
-
-const countries = new Intl.DisplayNames(["nl"], { type: "region" });
-export const countryName = (code: string) => { try { return countries.of(code) ?? code; } catch { return code; } };
-
-/** Speeltijd: 45 minuten, 1,5 uur. */
-export const duration = (minutes: number) => (minutes < 60 ? `${minutes} minuten` : `${(minutes / 60).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} uur`);
 
 export const FORMATS = {
   matchplay: {

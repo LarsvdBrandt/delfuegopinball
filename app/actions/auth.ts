@@ -1,5 +1,5 @@
 "use server";
-import { redirect } from "next/navigation";
+import { ga } from "@/lib/actietaal";
 import { authClient, loginEmail } from "@/lib/auth";
 import { attempt, type Result, UserError } from "@/lib/errors";
 import { limit } from "@/lib/secrets";
@@ -14,12 +14,12 @@ export async function login(_: Result | null, form: FormData): Promise<Result> {
     const { error } = await supabase.auth.signInWithPassword({ email: loginEmail(username), password });
     if (error) throw new UserError("Deze gebruikersnaam en dit wachtwoord horen niet bij elkaar.");
     await forget(); // alleen mislukte pogingen tellen
-    redirect("/beheer");
+    await ga("/beheer");
   });
 }
 
 export async function logout() {
   const supabase = await authClient();
   await supabase.auth.signOut();
-  redirect("/");
+  await ga("/");
 }

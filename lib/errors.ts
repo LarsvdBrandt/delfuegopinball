@@ -1,6 +1,9 @@
+import { notatie } from "./format";
+import { type Vars, vertaler } from "./taal";
+
 export type Result = { ok: true; message?: string } | { ok: false; error: string };
 
-const TEXT: Record<string, string> = {
+export const TEXT: Record<string, string> = {
   TOERNOOI_ONBEKEND: "Dit toernooi bestaat niet meer.",
   AFGELOPEN: "Dit toernooi is al afgelopen.",
   INSCHRIJVING_DICHT: "De inschrijving is gesloten.",
@@ -22,20 +25,33 @@ const TEXT: Record<string, string> = {
   POTJE_ONBEKEND: "Dit potje bestaat niet meer. Ververs de pagina.",
 };
 
-/** Fout met een tekst die de bezoeker mag zien. */
-export class UserError extends Error {}
+/** Fout met een tekst die de bezoeker mag zien. Vul iets in met {naam}, dan kan de tekst vertaald worden. */
+export class UserError extends Error {
+  constructor(message: string, readonly vars?: Vars) { super(message); }
+}
 
-export async function attempt(work: () => Promise<string | void>): Promise<Result> {
+/** Een melding in de taal van de pagina waar de bezoeker op zit. */
+async function zeg(text: string, vars?: Vars) {
+  const { actieTaal } = await import("./actietaal");
+  const taal = await actieTaal(), t = vertaler(taal === "en" ? (await import("./en")).EN : null);
+  const { number } = notatie(taal);
+  return t(text, vars && Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, k === "label" ? t(String(v)) : typeof v === "number" ? number(v) : v])));
+}
+
+/** Tekst om terug te geven, eventueel met iets ingevuld: ["{n} spelers erbij", { n: 3 }]. */
+export type Melding = string | [text: string, vars: Vars] | void;
+
+export async function attempt(work: () => Promise<Melding>): Promise<Result> {
   try {
     const message = await work();
-    return { ok: true, message: message ?? undefined };
+    return { ok: true, message: message ? await (typeof message === "string" ? zeg(message) : zeg(...message)) : undefined };
   } catch (err) {
     if (err && typeof err === "object" && "digest" in err) throw err; // redirect() en notFound()
-    if (err instanceof UserError) return { ok: false, error: err.message };
+    if (err instanceof UserError) return { ok: false, error: await zeg(err.message, err.vars) };
     const raw = err instanceof Error ? err.message : String(err);
     const known = Object.keys(TEXT).find((k) => raw.includes(k));
-    if (known) return { ok: false, error: TEXT[known] };
+    if (known) return { ok: false, error: await zeg(TEXT[known]) };
     console.error(err);
-    return { ok: false, error: "Er ging iets mis. Probeer het nog een keer." };
+    return { ok: false, error: await zeg("Er ging iets mis. Probeer het nog een keer.") };
   }
 }

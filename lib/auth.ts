@@ -1,8 +1,8 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { cache } from "react";
+import { ga } from "./actietaal";
 import { db } from "./db";
 import { UserError } from "./errors";
 
@@ -39,8 +39,7 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
 
 export async function requireStaff(): Promise<Staff> {
   const staff = await getStaff();
-  if (!staff) redirect("/login");
-  return staff;
+  return staff ?? (await ga("/login"));
 }
 
 /** Eigenaar van de hele site: clubs, koppelingen en spelers. */

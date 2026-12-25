@@ -3,10 +3,12 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/Icon";
 import type { Result } from "@/lib/errors";
 import { reach } from "./reach";
+import { useTaal } from "./Taal";
 
 export function Note({ res }: { res: Result | null }) {
+  const { t } = useTaal(); // wat de server zegt is al vertaald, wat we hier zelf melden nog niet
   if (!res || (res.ok && !res.message)) return null;
-  return <span role={res.ok ? "status" : "alert"} className={`flex items-center gap-2 font-bold ${res.ok ? "text-chroom" : "text-goud"}`}><Icon name={res.ok ? "ok" : "kruis"} />{res.ok ? res.message : res.error}</span>;
+  return <span role={res.ok ? "status" : "alert"} className={`flex items-center gap-2 font-bold ${res.ok ? "text-chroom" : "text-goud"}`}><Icon name={res.ok ? "ok" : "kruis"} /><span>{t((res.ok ? res.message : res.error) ?? "")}</span></span>;
 }
 
 export function useAct() {
@@ -36,7 +38,7 @@ export function ActionButton({ action, children, confirm, className = "knop", no
   action: () => Promise<Result>; children: React.ReactNode; confirm?: string; className?: string; noteClass?: string;
 }) {
   const { busy, res, act } = useAct();
-  const [sure, setSure] = useState(false);
+  const [sure, setSure] = useState(false), { t } = useTaal();
   useEffect(() => {
     if (!sure) return;
     const t = setTimeout(() => setSure(false), 5000);
@@ -46,7 +48,7 @@ export function ActionButton({ action, children, confirm, className = "knop", no
     <span className="inline-block max-w-full">
       <button type="button" disabled={busy} className={className}
         onClick={() => { if (confirm && !sure) return setSure(true); setSure(false); act(action); }}>
-        {busy ? "Bezig..." : sure ? confirm : children}
+        {busy ? t("Bezig...") : sure ? confirm : children}
       </button>
       {res && <span className={`block ${noteClass}`}><Note res={res} /></span>}
     </span>
@@ -58,7 +60,7 @@ export function Toggle({ on, action, children }: { on: boolean; action: (next: b
   return (
     <div>
       <button type="button" role="switch" aria-checked={on} disabled={busy} onClick={() => act(() => action(!on))} className="flex min-h-11 items-center gap-3 text-left font-bold">
-        <span className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors ${on ? "border-vlam bg-vlam" : "border-[#54443b] bg-sintel"}`}>
+        <span className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors ${on ? "border-vlam bg-vlam" : "border-white/20 bg-white/8"}`}>
           <span className={`absolute top-[3px] size-5 rounded-full bg-chroom transition-all ${on ? "left-[1.45rem]" : "left-[3px]"}`} />
         </span>
         {children}
@@ -69,7 +71,7 @@ export function Toggle({ on, action, children }: { on: boolean; action: (next: b
 }
 
 export function Copy({ text, children, className = "knop knop-klein" }: { text: string; children: React.ReactNode; className?: string }) {
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(false), { t } = useTaal();
   const area = useRef<HTMLTextAreaElement>(null);
   const [fallback, setFallback] = useState(false);
   return (
@@ -83,8 +85,8 @@ export function Copy({ text, children, className = "knop knop-klein" }: { text: 
           setFallback(true);
           setTimeout(() => area.current?.select());
         }
-      }}>{done ? <><Icon name="ok" />Gekopieerd</> : <><Icon name="kopie" />{children}</>}</button>
-      {fallback && <textarea ref={area} readOnly value={text} rows={4} className="veld mt-2" aria-label="Tekst om te kopiëren" />}
+      }}>{done ? <><Icon name="ok" />{t("Gekopieerd")}</> : <><Icon name="kopie" />{children}</>}</button>
+      {fallback && <textarea ref={area} readOnly value={text} rows={4} className="veld mt-2" aria-label={t("Tekst om te kopiëren")} />}
     </span>
   );
 }

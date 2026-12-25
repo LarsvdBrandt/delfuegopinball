@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-/** Vonken die opstijgen en wegspringen voor je muis of vinger. */
-export function Embers({ className = "" }: { className?: string }) {
+/** Vonken achter elke pagina. Ze stijgen op en springen weg voor je muis of vinger. */
+export function Embers() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -62,5 +62,7 @@ export function Embers({ className = "" }: { className?: string }) {
       removeEventListener("pointermove", move);
     };
   }, []);
-  return <canvas ref={ref} aria-hidden className={`pointer-events-none absolute inset-0 size-full ${className}`} />;
+  return (
+    <div aria-hidden className="gloed pointer-events-none fixed inset-0 -z-10 print:hidden"><canvas ref={ref} className="size-full" /></div>
+  );
 }

@@ -9,6 +9,16 @@ const config: NextConfig = {
   },
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   poweredByHeader: false,
+  // Nederlands staat op /, Engels op /en. Vanbinnen heet Nederlands /nl.
+  async rewrites() {
+    return { beforeFiles: [], fallback: [], afterFiles: [
+      { source: "/", destination: "/nl" },
+      { source: "/:path((?!(?:en|nl|api|_next)(?:/|$)).*)", destination: "/nl/:path" },
+    ] };
+  },
+  async redirects() {
+    return [{ source: "/nl", destination: "/", permanent: false }, { source: "/nl/:path((?!.*opengraph-image).*)", destination: "/:path", permanent: false }];
+  },
   async headers() {
     return [
       {

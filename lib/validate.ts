@@ -2,8 +2,8 @@ import { UserError } from "./errors";
 
 export function str(value: unknown, label: string, min: number, max: number): string {
   const s = typeof value === "string" ? value.normalize("NFC").replace(/\s+/g, " ").trim() : "";
-  if (s.length < min) throw new UserError(min === 1 ? `Vul ${label} in.` : `Vul ${label} in, minimaal ${min} tekens.`);
-  if (s.length > max) throw new UserError(`Maak ${label} korter, maximaal ${max} tekens.`);
+  if (s.length < min) throw min === 1 ? new UserError("Vul {label} in.", { label }) : new UserError("Vul {label} in, minimaal {min} tekens.", { label, min });
+  if (s.length > max) throw new UserError("Maak {label} korter, maximaal {max} tekens.", { label, max });
   return s;
 }
 
@@ -12,9 +12,9 @@ export function multiline(value: unknown, max: number): string {
 }
 
 export function int(value: unknown, label: string, min: number, max: number): number {
-  const n = Number(typeof value === "string" ? value.replace(/[.\s]/g, "") : value);
+  const n = Number(typeof value === "string" ? value.replace(/[.,\s]/g, "") : value);
   if (value === "" || value === null || !Number.isInteger(n) || n < min || n > max)
-    throw new UserError(`Vul bij ${label} een getal in van ${min.toLocaleString("nl-NL")} tot ${max.toLocaleString("nl-NL")}.`);
+    throw new UserError("Vul bij {label} een getal in van {min} tot {max}.", { label, min, max });
   return n;
 }
 

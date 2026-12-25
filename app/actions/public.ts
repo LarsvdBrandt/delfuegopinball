@@ -1,8 +1,8 @@
 "use server";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { ga } from "@/lib/actietaal";
 import { findTable } from "@/components/game/tables/catalog";
 import { getTournament } from "@/lib/data";
 import { db, must } from "@/lib/db";
@@ -15,6 +15,9 @@ import { readSubscription, watchWaitlist } from "@/lib/push";
 import { limit } from "@/lib/secrets";
 import { int, multiline, optionalInt, playerName, str, uuid } from "@/lib/validate";
 
+/** Ververst een pagina in beide talen. */
+const fresh = (path: string) => { for (const taal of ["nl", "en"]) revalidatePath(`/${taal}${path}`); };
+
 export async function signup(_: Result | null, form: FormData): Promise<Result> {
   return attempt(async () => {
     if (form.get("website")) return "Je bent aangemeld."; // honeypot: alleen bots vullen dit in
@@ -26,7 +29,7 @@ export async function signup(_: Result | null, form: FormData): Promise<Result> 
     const [row] = must(await db().rpc("enroll", {
       p_tournament: tournament, p_name: name, p_ifpa: ifpa as number, p_mp: mp as number, p_by_staff: false,
     }));
-    if (row.already) return `${name} staat al op de lijst. Ben jij dat? Dan doe je mee. Iemand anders? Zet je achternaam erbij.`;
+    if (row.already) return ["{name} staat al op de lijst. Ben jij dat? Dan doe je mee. Iemand anders? Zet je achternaam erbij.", { name }];
     await rememberEntry(row.entry_id, { name, ifpa, mp });
     revalidatePath("/", "layout");
     return row.entry_status === "wachtlijst" ? "Je staat op de wachtlijst." : "Je doet mee!";
@@ -81,7 +84,7 @@ export async function saveMyMatch(entryId: string, matchId: string, order: strin
     if (!seat || !Array.isArray(order) || !order.length) throw new UserError("Dit is niet jouw potje.");
     must(await db().rpc("save_match", { p_match: matchId, p_order: order.map(uuid), p_only_open: true }).select());
     if (entry.tournaments.format === "frenzy") after(await refill(entry.tournaments.id));
-    revalidatePath(`/toernooien/${entry.tournaments.slug}`);
+    fresh(`/toernooien/${entry.tournaments.slug}`);
   });
 }
 
@@ -91,7 +94,7 @@ export async function addMyScore(entryId: string, input: { entry: string; machin
     const entry = await mine(entryId);
     if (entry.tournaments.status !== "bezig") throw new UserError("Dit toernooi is niet bezig.");
     await insertScore(entry.tournaments, { ...input, entry: entry.id });
-    revalidatePath(`/toernooien/${entry.tournaments.slug}`);
+    fresh(`/toernooien/${entry.tournaments.slug}`);
     return "Opgeslagen.";
   });
 }
@@ -112,7 +115,7 @@ export async function saveMatchByKey(key: string, matchId: string, order: string
     if (match?.tournament_id !== t.id || !Array.isArray(order) || !order.length) throw new UserError("Dit potje hoort niet bij dit toernooi.");
     must(await db().rpc("save_match", { p_match: matchId, p_order: order.map(uuid), p_only_open: true }).select());
     if (t.format === "frenzy") after(await refill(t.id));
-    revalidatePath(`/toernooien/${t.slug}`);
+    fresh(`/toernooien/${t.slug}`);
   });
 }
 
@@ -120,7 +123,7 @@ export async function addScoreByKey(key: string, input: { entry: string; machine
   return attempt(async () => {
     const t = await byKey(key);
     await insertScore(t, input);
-    revalidatePath(`/toernooien/${t.slug}`);
+    fresh(`/toernooien/${t.slug}`);
     return "Opgeslagen.";
   });
 }
@@ -132,7 +135,7 @@ export async function claimEntry(key: string, entryId: string): Promise<Result> 
     const { data: entry } = await db().from("entries").select("id, name").eq("id", uuid(entryId)).eq("tournament_id", t.id).maybeSingle();
     if (!entry) throw new UserError("Kies je naam.");
     await rememberEntry(entry.id, { name: entry.name });
-    redirect(`/toernooien/${t.slug}`);
+    await ga(`/toernooien/${t.slug}`);
   });
 }
 
@@ -169,7 +172,7 @@ export async function sendRecord(_: Result | null, form: FormData): Promise<Resu
     }
     must(await db().from("records").insert({ machine_id: machine.id, name, score, photo }).select("id"));
     await writeMe({ name });
-    revalidatePath("/beheer", "layout");
+    revalidatePath("/[lang]/beheer", "layout");
     return "Verstuurd. Een host kijkt ernaar.";
   });
 }
@@ -184,7 +187,7 @@ export async function reportFault(machineId: string, kind: string, note: string)
     const text = multiline(note, 200);
     const { data: open } = await db().from("faults").select("id").eq("machine_id", machine.id).eq("kind", kind).eq("note", text).is("solved_at", null).limit(1);
     if (!open?.length) must(await db().from("faults").insert({ machine_id: machine.id, kind, note: text }).select("id"));
-    revalidatePath("/beheer", "layout");
+    revalidatePath("/[lang]/beheer", "layout");
     return "Bedankt, een host kijkt ernaar.";
   });
 }
@@ -205,7 +208,7 @@ export async function registerClub(_: Result | null, form: FormData): Promise<Re
     const first = await db().from("clubs").insert({ ...row, slug });
     if (first.error?.code === "23505") must(await db().from("clubs").insert({ ...row, slug: `${slug}-${randomBytes(2).toString("hex")}` }).select("id"));
     else if (first.error) throw new Error(first.error.message);
-    revalidatePath("/beheer", "layout");
+    revalidatePath("/[lang]/beheer", "layout");
     return "Verstuurd! Je hoort van ons per mail.";
   });
 }
@@ -234,8 +237,8 @@ export async function submitGameScore(session: string, rawName: string, rawScore
     const table = findTable(game?.kast); // de kast komt uit de sessie, niet van de speler
     if (!table || seconds < 5 || seconds > 4 * 3600 || score > seconds * table.max) throw new UserError("Deze score kunnen we niet opslaan.");
     must(await db().from("game_scores").insert({ session_id: session, kast: table.slug, name, score }).select("id"));
-    revalidatePath("/");
-    revalidatePath("/spelen");
+    fresh("");
+    fresh("/spelen");
     return "Je staat op de lijst!";
   });
 }

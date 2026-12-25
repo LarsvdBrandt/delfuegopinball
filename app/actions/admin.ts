@@ -1,15 +1,15 @@
 "use server";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { actieTaal, ga } from "@/lib/actietaal";
 import { authClient, loginEmail, own, requireManager, requireOwner, requireStaff, type Staff } from "@/lib/auth";
 import { getCatalog, getPlay, getTournament, type MachineView, searchCatalog, type Tournament, withInfo } from "@/lib/data";
 import { db, must } from "@/lib/db";
 import {
   activeEntries, clubPoints, finaleCut, finaleDone, finalists, isSolo, type NewMatch, nextFinale, nextRound, readOptions, standings,
 } from "@/lib/engine";
-import { attempt, type Result, UserError } from "@/lib/errors";
+import { attempt, type Melding, type Result, UserError } from "@/lib/errors";
 import { FEEDS, runFeed } from "@/lib/feeds";
 import { FORMATS, fromLocalInput, weekLater } from "@/lib/format";
 import { frenzyOpen, refill } from "@/lib/frenzy";
@@ -24,7 +24,7 @@ import { int, multiline, optionalInt, playerName, str, uuid } from "@/lib/valida
 import type { Json } from "@/lib/database.types";
 
 /** Elke beheeractie loopt hierdoor: eerst controleren wie het is, daarna alle pagina's verversen. */
-const as = (who: () => Promise<Staff>) => (work: (me: Staff) => Promise<string | void>): Promise<Result> =>
+const as = (who: () => Promise<Staff>) => (work: (me: Staff) => Promise<Melding>): Promise<Result> =>
   attempt(async () => {
     const me = await who();
     const message = await work(me);
@@ -92,7 +92,7 @@ export async function createTournament(_: Result | null, form: FormData): Promis
   return staff(async (me) => {
     const id = await insertTournament(me, readTournament(form));
     revalidatePath("/", "layout");
-    redirect(`/beheer/toernooi/${id}`);
+    await ga(`/beheer/toernooi/${id}`);
   });
 }
 
@@ -108,7 +108,7 @@ export async function updateTournament(_: Result | null, form: FormData): Promis
     const moved = must(await db().rpc("fill_up", { p_tournament: t.id }));
     after(tell);
     after(await refill(t.id)); // er kan een kast bij zijn
-    return moved.length ? `Opgeslagen. Van de wachtlijst: ${moved.join(", ")}.` : "Opgeslagen.";
+    return moved.length ? ["Opgeslagen. Van de wachtlijst: {namen}.", { namen: moved.join(", ") }] : "Opgeslagen.";
   });
 }
 
@@ -122,7 +122,7 @@ export async function repeatTournament(id: string): Promise<Result> {
       options: t.options as unknown as NonNullable<Json>, visible: false,
     });
     revalidatePath("/", "layout");
-    redirect(`/beheer/toernooi/${copy}`);
+    await ga(`/beheer/toernooi/${copy}`);
   });
 }
 
@@ -135,7 +135,7 @@ export async function createPractice(): Promise<Result> {
     });
     for (let i = 1; i <= 8; i++)
       must(await db().rpc("enroll", { p_tournament: id, p_name: `Oefenspeler ${i}`, p_ifpa: null as never, p_mp: null as never, p_by_staff: true }));
-    redirect(`/beheer/toernooi/${id}`);
+    await ga(`/beheer/toernooi/${id}`);
   });
 }
 
@@ -156,7 +156,7 @@ export async function deleteTournament(id: string): Promise<Result> {
     const { data: entries } = await db().from("entries").select("player_id").eq("tournament_id", t.id);
     must(await db().from("tournaments").delete().eq("id", t.id).select("id"));
     await tidyPlayers((entries ?? []).map((e) => e.player_id));
-    redirect("/beheer");
+    await ga("/beheer");
   });
 }
 
@@ -178,10 +178,10 @@ export async function addEntry(id: string, input: { name: string; ifpa: number |
       p_tournament: t.id, p_name: name, p_ifpa: optionalInt(input.ifpa, "het IFPA-nummer", 1, 9_999_999) as number,
       p_mp: optionalInt(input.mp, "het Match Play-nummer", 1, 99_999_999) as number, p_by_staff: true,
     }));
-    if (row.already) return `${name} stond al op de lijst.`;
-    if (row.entry_status === "wachtlijst") return `${name} staat op de wachtlijst.`;
+    if (row.already) return ["{naam} stond al op de lijst.", { naam: name }];
+    if (row.entry_status === "wachtlijst") return ["{naam} staat op de wachtlijst.", { naam: name }];
     after(await refill(t.id));
-    return t.status === "bezig" && t.format === "afval" ? `${name} doet mee. Loot de ronde opnieuw.` : `${name} doet mee.`;
+    return [t.status === "bezig" && t.format === "afval" ? "{naam} doet mee. Loot de ronde opnieuw." : "{naam} doet mee.", { naam: name }];
   });
 }
 
@@ -202,7 +202,7 @@ export async function changeEntry(entryId: string, action: "verwijder" | "stop" 
         const promoted = must(await db().rpc("withdraw", { p_entry: entry.id }).select()) as unknown as string | null;
         await tidyPlayers([entry.player_id]);
         after(tell);
-        return promoted ? `${promoted} schuift door van de wachtlijst.` : undefined;
+        return promoted ? ["{naam} schuift door van de wachtlijst.", { naam: promoted }] : undefined;
       }
       must(await db().from("entries").delete().eq("id", entry.id).select("id"));
       await tidyPlayers([entry.player_id]);
@@ -348,7 +348,7 @@ export async function startFinale(id: string, chosen: string[] = []): Promise<Re
     if (play.matches.some((m) => !m.done)) throw new UserError("Vul eerst alle potjes van deze ronde in.");
     const { sure, tied, places } = finaleCut(play.config, play.entries, play.matches, play.scores);
     const extra = tied.map((s) => s.entryId).filter((e) => chosen.includes(e));
-    if (extra.length !== places) throw new UserError(`Kies wie er doorgaat: nog ${places} ${places === 1 ? "plek" : "plekken"}.`);
+    if (extra.length !== places) throw new UserError(places === 1 ? "Kies wie er doorgaat: nog 1 plek." : "Kies wie er doorgaat: nog {n} plekken.", { n: places });
     const seeds = [...sure, ...extra];
     await saveRound(t, lastRound(play.matches) + 1, "finale", nextFinale(play.config, seeds, play.matches));
   });
@@ -502,7 +502,7 @@ export async function linkMatchplay(id: string, link: string): Promise<Result> {
     if (!mp) return "Koppeling verwijderd.";
     if (!(await readSecret("matchplay"))) return "Gekoppeld. De stand loopt mee zodra er een Match Play-token is ingevuld.";
     const snapshot = await syncMatchplay(t.id, mp, 0);
-    return `Gekoppeld aan ${snapshot?.name || `Match Play ${mp}`}.`;
+    return ["Gekoppeld aan {naam}.", { naam: snapshot?.name || `Match Play ${mp}` }];
   });
 }
 
@@ -511,7 +511,7 @@ export async function importMatchplay(link: string): Promise<Result> {
     const mp = parseMatchplayId(link);
     if (!mp) throw new UserError("Plak de link van je toernooi op app.matchplay.events.");
     const { data: known } = await db().from("tournaments").select("id").eq("matchplay_id", mp).eq("club_id", me.club_id).maybeSingle();
-    if (known) redirect(`/beheer/toernooi/${known.id}`);
+    if (known) await ga(`/beheer/toernooi/${known.id}`);
     const found = await fetchMatchplay(mp);
     const starts = found.startsAt ? new Date(found.startsAt) : new Date();
     const id = await insertTournament(me, {
@@ -522,7 +522,7 @@ export async function importMatchplay(link: string): Promise<Result> {
     must(await db().from("tournaments").update({ matchplay_snapshot: found as unknown as Json, matchplay_synced_at: new Date().toISOString(), signup_open: false }).eq("id", id).select("id"));
     if (found.status === "completed") await saveResults(id, found);
     revalidatePath("/", "layout");
-    redirect(`/beheer/toernooi/${id}`);
+    await ga(`/beheer/toernooi/${id}`);
   });
 }
 
@@ -555,7 +555,7 @@ export async function saveApiKey(name: SecretName, value: string): Promise<Resul
     // Meteen vullen, dan hoef je niet tot morgen te wachten.
     const results = [];
     for (const feed of FEEDS.filter((f) => f.needs === name)) results.push(await runFeed(feed));
-    return results.every((r) => r.ok) ? `${API[name].name} werkt. Alles is opgehaald.` : `${API[name].name} werkt, maar niet alles kwam binnen.`;
+    return [results.every((r) => r.ok) ? "{naam} werkt. Alles is opgehaald." : "{naam} werkt, maar niet alles kwam binnen.", { naam: API[name].name }];
   });
 }
 
@@ -564,8 +564,8 @@ export async function refreshFeed(key: string): Promise<Result> {
     const feed = FEEDS.find((f) => f.key === key);
     if (!feed) throw new UserError("Onbekende bron.");
     const res = await runFeed(feed, true);
-    if (!res.ok) throw new UserError(`Niet gelukt: ${res.error}`);
-    return `${res.count.toLocaleString("nl-NL")} opgehaald.`;
+    if (!res.ok) throw new UserError("Niet gelukt: {label}", { label: res.error ?? "" }); // {label} wordt zelf ook vertaald
+    return ["{n} opgehaald.", { n: res.count.toLocaleString((await actieTaal()) === "en" ? "en-GB" : "nl-NL") }];
   });
 }
 
@@ -614,7 +614,7 @@ export async function placeList(list: MachineInput[]): Promise<Result> {
   return staff(async (me) => {
     if (!Array.isArray(list) || !list.length) throw new UserError("Kies minstens 1 kast.");
     for (const input of list.slice(0, 200)) await placeMachine(input, me.club_id);
-    return list.length === 1 ? "1 kast staat in de zaal." : `${list.length} kasten staan in de zaal.`;
+    return list.length === 1 ? "1 kast staat in de zaal." : ["{n} kasten staan in de zaal.", { n: list.length }];
   });
 }
 
@@ -755,7 +755,7 @@ export async function saveClub(_: Result | null, form: FormData): Promise<Result
   return manager(async (me) => {
     const link = (key: string, host: string) => {
       const v = String(form.get(key) ?? "").trim().slice(0, 200);
-      if (v && !new RegExp(`^https://(www\\.)?${host}(/[^\\s"<>]*)?$`).test(v)) throw new UserError(`Plak de volledige link, die begint met https://.`);
+      if (v && !new RegExp(`^https://(www\\.)?${host}(/[^\\s"<>]*)?$`).test(v)) throw new UserError("Plak de volledige link, die begint met https://.");
       return v;
     };
     const email = multiline(form.get("email"), 120);
@@ -832,7 +832,7 @@ export async function addStaff(_: Result | null, form: FormData): Promise<Result
     if (error?.message.includes("already")) throw new UserError("Deze gebruikersnaam bestaat al.");
     if (error || !data.user) throw new Error(error?.message);
     must(await db().from("staff").insert({ user_id: data.user.id, username, display_name, role: "host", club_id: me.club_id }).select("user_id"));
-    return `${display_name} kan nu inloggen als ${username}.`;
+    return ["{naam} kan nu inloggen als {gebruiker}.", { naam: display_name, gebruiker: username }];
   });
 }
 

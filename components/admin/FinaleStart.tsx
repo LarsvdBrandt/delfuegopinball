@@ -2,17 +2,19 @@
 import { useState } from "react";
 import { startFinale } from "@/app/actions/admin";
 import { Icon } from "@/components/Icon";
+import { useTaal } from "@/components/Taal";
 import { ActionButton } from "../ui";
 
 /** Begint de finale. Staan er spelers gelijk om de laatste plek, dan wijst de host aan wie er doorgaat. */
 export function FinaleStart({ tournament, tied, places, main }: { tournament: string; tied: { id: string; name: string }[]; places: number; main: boolean }) {
+  const { t } = useTaal();
   const [chosen, setChosen] = useState<string[]>([]);
   const short = chosen.length !== places;
   return (
     <div className="space-y-3">
       {places > 0 && (
         <fieldset>
-          <legend className="mb-2 font-bold">Gelijke stand. Wie {places === 1 ? "gaat" : "gaan"} door? <span className="text-goud">{chosen.length} van {places}</span></legend>
+          <legend className="mb-2 font-bold">{t(places === 1 ? "Gelijke stand. Wie gaat door?" : "Gelijke stand. Wie gaan door?")} <span className="pil pil-goud">{t("{n} van {totaal}", { n: chosen.length, totaal: places })}</span></legend>
           <div className="flex flex-wrap gap-2">
             {tied.map((p) => {
               const on = chosen.includes(p.id);
@@ -24,7 +26,7 @@ export function FinaleStart({ tournament, tied, places, main }: { tournament: st
           </div>
         </fieldset>
       )}
-      {(!places || !short) && <ActionButton className={main ? "knop knop-vuur" : "knop"} action={() => startFinale(tournament, chosen)} confirm="Ja, begin de finale"><Icon name="kroon" />Start de finale</ActionButton>}
+      {(!places || !short) && <ActionButton className={main ? "knop knop-vuur" : "knop"} action={() => startFinale(tournament, chosen)} confirm={t("Ja, begin de finale")}><Icon name="kroon" />{t("Start de finale")}</ActionButton>}
     </div>
   );
 }

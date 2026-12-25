@@ -1,10 +1,11 @@
-import Link from "next/link";
 import type { Best } from "@/lib/data";
-import { number, shortDate } from "@/lib/format";
-import { Icon } from "./Icon";
+import { vertaal } from "@/lib/i18n";
+import { Fact, Icon } from "./Icon";
+import { Link } from "./Taal";
 
-export function Records({ rows }: { rows: Best[] }) {
-  if (!rows.length) return <p className="text-as">Nog leeg. Wie wordt nummer 1?</p>;
+export async function Records({ rows }: { rows: Best[] }) {
+  const { t, number, shortDate } = await vertaal();
+  if (!rows.length) return <Fact icon="kroon">{t("Nog leeg. Wie wordt nummer 1?")}</Fact>;
   return (
     <ol>
       {rows.map((r, i) => (

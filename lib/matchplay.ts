@@ -30,7 +30,7 @@ async function get(path: string, token: string): Promise<unknown> {
   });
   if (res.status === 401 || res.status === 403) throw new UserError("Match Play weigert de API-token. Maak een nieuwe aan.");
   if (res.status === 404) throw new UserError("Dit toernooi is niet gevonden op Match Play.");
-  if (!res.ok) throw new UserError(`Match Play geeft nu een fout (${res.status}). Probeer het later opnieuw.`);
+  if (!res.ok) throw new UserError("Match Play geeft nu een fout ({status}). Probeer het later opnieuw.", { status: res.status });
   return res.json();
 }
 

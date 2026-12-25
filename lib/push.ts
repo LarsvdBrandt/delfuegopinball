@@ -3,8 +3,11 @@ import { generateVAPIDKeys, sendNotification } from "web-push";
 import { getPlay, type Tournament } from "./data";
 import type { MatchView } from "@/components/MatchCard";
 import { db, must } from "./db";
+import { EN } from "./en";
 import { UserError } from "./errors";
+import { notatie } from "./format";
 import { readSecret, saveSecret } from "./secrets";
+import { type T, type Taal, vertaler } from "./taal";
 import { inFrenzy, lastRound, matchViews, roundTitle } from "./view";
 
 // Meldingen gaan rechtstreeks naar de dienst van de browser (Google, Mozilla, Apple of Microsoft). Gratis en zonder account.
@@ -35,7 +38,9 @@ export function readSubscription(input: unknown) {
   return { endpoint, p256dh: k!.p256dh as string, auth: k!.auth as string };
 }
 
-export type Note = { title: string; body: string; tag: string; url: string };
+type Text = { title: string; body: string };
+/** Een seintje gaat in twee talen mee; sw.js kiest de taal waarin iemand hem aanzette. */
+export type Note = { nl: Text; en: Text; tag: string; url: string };
 
 /** Stuurt elke aanmelding zijn eigen bericht. Een mislukt bericht houdt niets op, een vervallen telefoon ruimen we op. */
 export async function notify(notes: Map<string, Note>) {
@@ -54,34 +59,39 @@ export async function notify(notes: Map<string, Note>) {
   }));
 }
 
-const page = (t: Tournament) => ({ tag: `toernooi-${t.id}`, url: `/toernooien/${t.slug}` });
-const and = new Intl.ListFormat("nl");
+const words: Record<Taal, T> = { nl: vertaler(null), en: vertaler(EN) };
+const note = (x: Tournament, write: (t: T, taal: Taal) => Text): Note => ({ tag: `toernooi-${x.id}`, url: `/toernooien/${x.slug}`, nl: write(words.nl, "nl"), en: write(words.en, "en") });
+const and = { nl: new Intl.ListFormat("nl"), en: new Intl.ListFormat("en") };
 
 /** De ronde is geloot: iedereen hoort op welke kast en tegen wie. Met `only` alleen de potjes die erbij horen. */
 export async function announceRound(t: Tournament, only?: (m: MatchView) => boolean) {
   const play = await getPlay(t), round = lastRound(play.matches);
   if (!round) return;
-  const title = roundTitle(play.matches, round);
   const free = inFrenzy(play);
   const notes = new Map<string, Note>();
   const finale = play.matches.some((m) => m.phase === "finale");
   if (!only) for (const m of matchViews(play, round)) if (m.players.length === 1)
-    notes.set(m.players[0].id, { ...page(t), title: finale ? "Vrije ronde, je bent door" : "Vrije ronde", body: `${title}. Je speelt de volgende ronde weer.` });
+    notes.set(m.players[0].id, note(t, (w) => ({ title: w(finale ? "Vrije ronde, je bent door" : "Vrije ronde"), body: w("{ronde}. Je speelt de volgende ronde weer.", { ronde: roundTitle(play.matches, round, w) }) })));
   for (const m of matchViews(play, round)) if (!m.done && m.players.length > 1 && (!only || only(m))) for (const p of m.players) {
-    notes.set(p.id, { ...page(t), title: m.machine ? `Speel op ${m.machine}` : "Je moet spelen", body: `${free ? "Tegen" : `${title}, tegen`} ${and.format(m.players.filter((o) => o.id !== p.id).map((o) => o.name))}` });
+    notes.set(p.id, note(t, (w, taal) => {
+      const wie = and[taal].format(m.players.filter((o) => o.id !== p.id).map((o) => o.name));
+      return { title: m.machine ? w("Speel op {kast}", { kast: m.machine }) : w("Je moet spelen"), body: free ? w("Tegen {wie}", { wie }) : w("{ronde}, tegen {wie}", { ronde: roundTitle(play.matches, round, w), wie }) };
+    }));
   }
   await notify(notes);
 }
 
 export async function announceStart(t: Tournament) {
   const ids = must(await db().from("entries").select("id").eq("tournament_id", t.id).eq("status", "aangemeld"));
-  await notify(new Map(ids.map((e) => [e.id, { ...page(t), title: "We zijn begonnen", body: `Vul je scores van ${t.name} in op je telefoon` }])));
+  await notify(new Map(ids.map((e) => [e.id, note(t, (w) => ({ title: w("We zijn begonnen"), body: w("Vul je scores van {toernooi} in op je telefoon", { toernooi: t.name }) }))])));
 }
 
 /** De eindstand, en daarna vergeten we de telefoons. */
 export async function announceResult(t: Tournament) {
   const rows = must(await db().from("entries").select("id, final_position").eq("tournament_id", t.id).not("final_position", "is", null));
-  await notify(new Map(rows.map((e) => [e.id, { ...page(t), title: e.final_position === 1 ? "Je hebt gewonnen!" : `Je bent ${e.final_position}e geworden`, body: `${t.name}, ${rows.length} spelers` }])));
+  await notify(new Map(rows.map((e) => [e.id, note(t, (w, taal) => ({
+    title: e.final_position === 1 ? w("Je hebt gewonnen!") : w("Je bent {plek} geworden", { plek: notatie(taal).rank(e.final_position!) }), body: w("{toernooi}, {n} spelers", { toernooi: t.name, n: rows.length }),
+  }))])));
   if (rows.length) await db().from("push_subs").delete().in("entry_id", rows.map((e) => e.id));
 }
 
@@ -91,6 +101,6 @@ export async function watchWaitlist(tournamentId: string) {
   return async () => {
     if (!waiting.length) return;
     const moved = must(await db().from("entries").select("id, tournaments!inner(*)").in("id", waiting).eq("status", "aangemeld"));
-    await notify(new Map(moved.map((e) => [e.id, { ...page(e.tournaments as unknown as Tournament), title: "Je doet mee!", body: `Er kwam een plek vrij bij ${e.tournaments.name}` }])));
+    await notify(new Map(moved.map((e) => [e.id, note(e.tournaments as unknown as Tournament, (w) => ({ title: w("Je doet mee!"), body: w("Er kwam een plek vrij bij {toernooi}", { toernooi: e.tournaments.name }) }))])));
   };
 }

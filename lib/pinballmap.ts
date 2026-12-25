@@ -17,9 +17,9 @@ async function get(path: string, params: Record<string, string>, key?: string): 
     headers: { "X-Api-Token": token, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(20_000),
   });
   if (res.status === 401 || res.status === 403) throw new UserError("Pinball Map weigert deze token.");
-  if (!res.ok) throw new UserError(`Pinball Map geeft nu een fout (${res.status}). Probeer het later opnieuw.`);
+  if (!res.ok) throw new UserError("Pinball Map geeft nu een fout ({status}). Probeer het later opnieuw.", { status: res.status });
   const data = obj(await res.json());
-  if (typeof data.error === "string") throw new UserError(/token|key/i.test(data.error) ? "Pinball Map weigert deze token." : `Pinball Map: ${data.error.slice(0, 120)}`);
+  if (typeof data.error === "string") throw /token|key/i.test(data.error) ? new UserError("Pinball Map weigert deze token.") : new UserError("Pinball Map: {fout}", { fout: data.error.slice(0, 120) });
   return data;
 }
 

@@ -1,9 +1,11 @@
+"use client";
 import type { HighScore } from "@/lib/data";
-import { Icon } from "./Icon";
-import { number } from "@/lib/format";
+import { Fact, Icon } from "./Icon";
+import { useTaal } from "./Taal";
 
 export function HighScores({ rows }: { rows: HighScore[] }) {
-  if (!rows.length) return <p className="text-as">Nog leeg. Wie wordt nummer 1?</p>;
+  const { t, number } = useTaal();
+  if (!rows.length) return <Fact icon="kroon">{t("Nog leeg. Wie wordt nummer 1?")}</Fact>;
   return (
     <ol>
       {rows.map((r, i) => (

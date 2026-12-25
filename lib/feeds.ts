@@ -7,6 +7,7 @@ import { ifpaAgenda, ifpaCountry, ifpaPlayers, ifpaWorld } from "./ifpa";
 import { importOwnMatchplay } from "./matchplay";
 import { mapScores } from "./pinballmap";
 import { readSecret, type SecretName } from "./secrets";
+import { vertaler } from "./taal";
 import type { Json } from "./database.types";
 
 // Alles wat we van buiten halen, een keer per dag. Elke bron staat los: valt er een weg, dan blijft de vorige stand staan.
@@ -154,7 +155,7 @@ export async function runFeed(feed: Feed, force = false): Promise<{ ok: boolean;
     }).select("key"));
     return { ok: true, count };
   } catch (e) {
-    const error = (e instanceof Error ? e.message : String(e)).slice(0, 200);
+    const error = (e instanceof UserError ? vertaler(null)(e.message, e.vars) : e instanceof Error ? e.message : String(e)).slice(0, 200);
     if (!(e instanceof UserError)) console.error(feed.key, e);
     await db().from("feeds").upsert({ key: feed.key, tried_at, error }).select("key");
     return { ok: false, count: 0, error };
