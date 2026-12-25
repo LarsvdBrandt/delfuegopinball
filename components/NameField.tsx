@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
 import { useTaal } from "./Taal";
 
@@ -8,13 +8,12 @@ type Found = Who & { own: boolean };
 export const NOBODY: Who = { name: "", ifpa: null, mp: null };
 
 /** Naamveld dat meezoekt in de wereldranglijst. Tik je jezelf aan, dan kloppen je nummers meteen. */
-export function NameField({ who, onChange, label, min = 4, focus = 0 }: { who: Who; onChange: (w: Who) => void; label: string; min?: number; focus?: number }) {
+export function NameField({ who, onChange, label }: { who: Who; onChange: (w: Who) => void; label: string }) {
   const [found, setFound] = useState<{ q: string; rows: Found[] }>({ q: "", rows: [] });
-  const input = useRef<HTMLInputElement>(null), { t, number } = useTaal();
+  const { t, number } = useTaal(), min = 4;
   const q = who.name.trim();
   const linked = who.ifpa !== null || who.mp !== null;
 
-  useEffect(() => { if (focus) input.current?.focus(); }, [focus]);
   useEffect(() => {
     if (q.length < min || linked) return;
     const stop = new AbortController();
@@ -22,13 +21,13 @@ export function NameField({ who, onChange, label, min = 4, focus = 0 }: { who: W
       fetch(`/api/spelers?q=${encodeURIComponent(q)}`, { signal: stop.signal }).then((r) => (r.ok ? r.json() : [])).then((rows) => setFound({ q, rows })).catch(() => {});
     }, 300);
     return () => { clearTimeout(timer); stop.abort(); };
-  }, [q, linked, min]);
+  }, [q, linked]);
 
   const rows = !linked && q.length >= min && q.toLowerCase().startsWith(found.q.toLowerCase().slice(0, min)) ? found.rows : [];
   return (
     <div>
       <label className="block font-bold">{label}
-        <input ref={input} name="name" className="veld mt-1" value={who.name} onChange={(e) => onChange({ ...NOBODY, name: e.target.value })} required minLength={2} maxLength={40} autoComplete="name" />
+        <input name="name" className="veld mt-1" value={who.name} onChange={(e) => onChange({ ...NOBODY, name: e.target.value })} required minLength={2} maxLength={40} autoComplete="name" />
       </label>
       {linked && (
         <p className="pil pil-goud pil-groot mt-2"><Icon name="wereld" />

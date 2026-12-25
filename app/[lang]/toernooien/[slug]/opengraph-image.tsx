@@ -21,8 +21,7 @@ const files = () => Promise.all([
 export default async function Image({ params }: { params: Promise<{ slug: string; lang: string }> }) {
   const { slug, lang } = await params, taal = lang === "en" ? "en" : "nl"; // vertaal() werkt niet in een plaatje
   const t = vertaler(taal === "en" ? EN : null), { clock, longDate } = notatie(taal);
-  const [found, [small, plain, logo]] = await Promise.all([getTournament({ slug }), files()]);
-  const shown = found?.visible ? found : null;
+  const [shown, [small, plain, logo]] = await Promise.all([getTournament({ slug }), files()]);
   const [club, best] = shown ? await Promise.all([
     db().from("clubs").select("name, city").eq("id", shown.club_id).maybeSingle(),
     shown.status === "afgelopen" ? db().from("entries").select("name, final_position").eq("tournament_id", shown.id).lte("final_position", 3).order("final_position").limit(3) : null,

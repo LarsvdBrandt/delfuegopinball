@@ -20,7 +20,7 @@ import { Standings } from "@/components/Standings";
 import { Timer } from "@/components/Timer";
 import { ActionButton, Copy, Toggle } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
-import { openTournament, showPlay } from "@/lib/data";
+import { knownPlayers, openTournament, showPlay } from "@/lib/data";
 import { db, must } from "@/lib/db";
 import { activeEntries, finaleCut, finaleDone, isSolo } from "@/lib/engine";
 import { FORMATS, STATUS, toLocalInput } from "@/lib/format";
@@ -38,7 +38,9 @@ export default async function ManageTournament({ params }: PageProps<"/[lang]/be
   const { t, taal, clock, longDate, number, shortDate } = await vertaal();
   const { t: event, stamp } = await openTournament({ id: (await params).id });
   if (!event || (me.role !== "eigenaar" && event.club_id !== me.club_id)) notFound();
-  const [play, site] = await Promise.all([showPlay(event, stamp), siteUrl()]);
+  const [play, site, { rows: known }] = await Promise.all([showPlay(event, stamp), siteUrl(), knownPlayers(event.club_id)]);
+  const inIt = new Set(play.entries.map((e) => e.playerId)), knownBy = new Map(known.map((p) => [p.id, p]));
+  const others = known.filter((p) => !inIt.has(p.id)); // wie nog niet meedoet
   const table = ranking(play);
   const round = lastRound(play.matches);
   const views = matchViews(play, round, t);
@@ -106,7 +108,6 @@ export default async function ManageTournament({ params }: PageProps<"/[lang]/be
           <Fact icon={FORMAT_ICON[event.format]}>{t(FORMATS[event.format].name)}</Fact>
           <Fact icon="spelers" label={t("Spelers")}>{joined.length}</Fact>
           {event.fee && <Fact icon="munt" label={t("Inschrijfgeld")}>{event.fee}</Fact>}
-          {!event.visible && <Fact icon="slot">{t("Verborgen")}</Fact>}
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link className="knop knop-klein" href={`/toernooien/${event.slug}`}><Icon name="oog" />{t("Bekijk")}</Link>
@@ -115,12 +116,22 @@ export default async function ManageTournament({ params }: PageProps<"/[lang]/be
         </div>
       </header>
 
+      {!event.visible && (
+        <section className="plaat flex flex-wrap items-center gap-x-6 gap-y-4 p-5" style={{ "--lijn": "#ffb81c66" } as React.CSSProperties}>
+          <div className="min-w-0 flex-1 basis-64">
+            <h2 className="flex items-center gap-2.5 text-lg"><Icon name="oog" className="size-5 text-goud" />{t("Nog niet op de site")}</h2>
+            <p className="mt-1 text-as">{t("De link en de QR-code werken al.")}</p>
+          </div>
+          <ActionButton action={setFlag.bind(null, event.id, "visible", true)}><Icon name="wereld" />{t("Zet op de site")}</ActionButton>
+        </section>
+      )}
+
       {/* De ene volgende stap */}
       {event.status === "gepland" && (
         <section className="plaat space-y-5 p-6" style={{ "--lijn": "#ff6a00" } as React.CSSProperties}>
           <Kop icon="spelers" className="">{joined.length < 2 ? t("Voeg spelers toe") : t("{n} spelers", { n: joined.length })}</Kop>
-          <AddPlayer tournament={event.id} />
-          <div className="flex flex-wrap gap-3">
+          <AddPlayer tournament={event.id} known={others} />
+          <div className="flex flex-wrap gap-3 empty:hidden">
             {split && <ActionButton className="knop knop-vuur" action={startNextRound.bind(null, event.id, true)} confirm={t("Ja, begin nu")}><Icon name="speel" />{t("Start met de {n} die er zijn", { n: present })}</ActionButton>}
             {joined.length >= 2 && <ActionButton className={split ? "knop" : "knop knop-vuur"} action={startNextRound.bind(null, event.id, false)} confirm={t("Ja, begin nu")}><Icon name="speel" />{t(split ? "Start met iedereen" : "Start het toernooi")}</ActionButton>}
           </div>
@@ -220,8 +231,8 @@ export default async function ManageTournament({ params }: PageProps<"/[lang]/be
 
       <section>
         <Kop icon="spelers">{t("Spelers")}</Kop>
-        {event.status === "bezig" && <div className="mb-5 max-w-2xl"><AddPlayer tournament={event.id} /></div>}
-        <PlayerList status={event.status} fee={event.fee !== ""} rows={play.entries.map((e) => ({ id: e.id, name: e.name, status: e.status, ifpaId: e.ifpaId, played: playedIds.has(e.id), here: e.here, paid: e.paid, claim: claimOf(e.claim) }))} />
+        {event.status === "bezig" && <details className="mb-5"><summary className="knop knop-klein"><Icon name="plus" />{t("Speler erbij")}</summary><div className="plaat mt-4 max-w-2xl p-5"><AddPlayer tournament={event.id} known={others} /></div></details>}
+        <PlayerList status={event.status} fee={event.fee !== ""} rows={play.entries.map((e) => ({ id: e.id, name: e.name, status: e.status, ifpaId: e.ifpaId, played: playedIds.has(e.id), here: e.here, paid: e.paid, claim: claimOf(e.claim), known: knownBy.get(e.playerId) ?? null }))} />
       </section>
 
       {event.status !== "afgelopen" && (
@@ -264,7 +275,7 @@ export default async function ManageTournament({ params }: PageProps<"/[lang]/be
       <section>
         <Kop icon="regel">{t("Instellingen")}</Kop>
         <div className="mb-6 flex flex-wrap gap-x-10 gap-y-3">
-          <Toggle on={event.visible} action={setFlag.bind(null, event.id, "visible")}><Icon name="oog" />{t("Zichtbaar")}</Toggle>
+          <Toggle on={event.visible} action={setFlag.bind(null, event.id, "visible")}><Icon name="oog" />{t("Op de site")}</Toggle>
           {event.status === "gepland" && <Toggle on={event.signup_open} action={setFlag.bind(null, event.id, "signup_open")}><Icon name="speler" />{t("Inschrijving open")}</Toggle>}
         </div>
         <details>

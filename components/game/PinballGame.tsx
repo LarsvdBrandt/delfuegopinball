@@ -49,10 +49,10 @@ export function PinballGame({ kast = "blus", champion, onPhase, className = "" }
       const display = makeDisplay(info.display), glass = screen.current, dctx = glass.getContext("2d")!;
       const idle = [info.name.toUpperCase(), "DRUK OP START", ...(champ.current ? [champ.current.name, number(champ.current.score)] : [])];
       const queue: Show[] = [];
-      let frame = 0, last = performance.now(), visible = true, glassAt = 0;
+      let frame = 0, last = performance.now(), visible = true, glassAt = 0, idleFor = 0;
 
       const logo = new Image();
-      logo.onload = () => { render.setLogo(logo); if (calm) render.draw(0); };
+      logo.onload = () => { render.setLogo(logo); if (!frame) render.draw(0); };
       logo.src = "/brand/logo-klein.webp";
 
       const paintGlass = (now: number) => display.paint(dctx, glass.width, glass.height, { g, now, show: show.current && now < show.current.until ? show.current.e : null, idle, calm });
@@ -61,13 +61,16 @@ export function PinballGame({ kast = "blus", champion, onPhase, className = "" }
         const dpr = Math.min(2, devicePixelRatio);
         glass.width = glass.clientWidth * dpr;
         glass.height = glass.clientHeight * dpr;
-        if (calm && g.phase === "attract") { render.draw(0); paintGlass(performance.now()); }
+        if (!frame && g.phase === "attract") { render.draw(0); paintGlass(performance.now()); }
       };
       const loop = (now: number) => {
         frame = requestAnimationFrame(loop);
         if (now - last < (g.phase === "playing" ? 15 : 48)) return; // rustig aan zolang er niemand speelt, en nooit meer dan 60 beelden per seconde
         const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
         last = now;
+        // Speelt er niemand, dan staat de kast na een paar tellen stil. Dat scheelt de laptop een hoop werk.
+        idleFor = g.phase === "attract" ? idleFor + dt : 0;
+        if (idleFor > 2.5) { cancelAnimationFrame(frame); frame = 0; idleFor = 0; return; }
         if (!visible && g.phase !== "playing") return;
         g.update(dt);
         const events = g.events.splice(0);

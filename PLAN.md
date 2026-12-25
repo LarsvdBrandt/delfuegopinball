@@ -27,6 +27,9 @@ Volgorde is door de opdrachtgever bepaald: echte toernooien op de echte kasten e
 - [x] Hele kastenlijst in een keer plakken
 - [x] Groot scherm past zich aan het aantal spelers aan
 - [x] Nagelopen door een tweede lezer: nummers van bekende spelers, vrije ronde, ronde terugdraaien, uitgevallen kast, wachtlijst, Match Play achteraf
+- [x] Spelers toevoegen met een tik: uit de club, van de wereldranglijst, of een nieuwe naam
+- [x] Speler koppelen aan zijn plek op de wereldranglijst, met clubplek en wereldplek ernaast
+- [x] Link en QR-code werken altijd, ook als een toernooi nog niet op de site staat
 - [x] Vast scherm in de hal (`/tv`): records, ranglijst, volgende toernooi; springt vanzelf naar een toernooi en terug
 - [x] Seintje op je telefoon als je moet spelen, ook als de site dicht is
 - [x] Deelplaatje per toernooi, na afloop met de top 3

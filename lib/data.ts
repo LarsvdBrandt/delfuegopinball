@@ -1,10 +1,10 @@
 import "server-only";
 import { cache } from "react";
-import { getStaff } from "./auth";
 import { db, every, must } from "./db";
 import { type Config, type Entry, type Format, isSolo, type Match, type Options, readOptions, type Score } from "./engine";
 import { type MatchplaySnapshot, saveResults, syncMatchplay } from "./matchplay";
 import type { Tables } from "./database.types";
+import type { Known } from "./pick";
 
 export type Tournament = Omit<Tables<"tournaments">, "matchplay_snapshot" | "format" | "options"> & {
   format: Format;
@@ -53,9 +53,6 @@ export async function getTournament(by: { slug: string } | { id: string } | { sc
   if (error) throw new Error(error.message);
   return data && asTournament(data);
 }
-
-/** Een verborgen toernooi is alleen te zien voor de eigen club. */
-export const mayPreview = async (t: Tournament) => { const me = await getStaff(); return Boolean(me && (me.role === "eigenaar" || me.club_id === t.club_id)); };
 
 export type EntryRow = Entry & {
   playerId: string; slug: string | null; ifpaId: number | null; here: boolean; paid: boolean; finalPosition: number | null; clubPoints: number | null;
@@ -282,6 +279,20 @@ export async function worldPage(page: number, size = 50): Promise<{ rows: WorldR
 
 export async function searchWorld(q: string, limit = 8): Promise<WorldRow[]> {
   return q.trim().length > 2 ? must(await db().rpc("search_world", { p_q: q.slice(0, 60), p_limit: limit })) as WorldRow[] : [];
+}
+
+/** Alle spelers die we kennen, met hun clubplek en wereldplek. Wie het vaakst meedoet staat bovenaan. */
+export async function knownPlayers(club: string, { q = "", limit = 300 } = {}): Promise<{ rows: Known[]; total: number }> {
+  let query = db().from("players").select("id, name, slug, ifpa_id, mp_id, entries(count)", { count: "exact" }).eq("hidden", false).order("name").limit(limit);
+  if (q) query = query.ilike("name", `%${q.replace(/[%_\\]/g, "")}%`);
+  const [res, ranking] = await Promise.all([query, clubRanking(new Date().getFullYear(), club)]);
+  const players = must(res), world = await worldRanks(players);
+  const place = new Map(ranking.map((r) => [r.id, 1 + ranking.filter((o) => o.points > r.points).length]));
+  const rows = players.map((p): Known => {
+    const w = world.get(p.id);
+    return { id: p.id, name: p.name, slug: p.slug, mp: p.mp_id, ifpa: p.ifpa_id, events: (p.entries as unknown as { count: number }[])[0]?.count ?? 0, club: place.get(p.id) ?? null, world: w ? { name: w.name, rank: w.rank, mp: w.mp_id, ifpa: w.ifpa_id } : null };
+  });
+  return { rows: rows.sort((a, b) => b.events - a.events || a.name.localeCompare(b.name)), total: res.count ?? 0 };
 }
 
 /** Wereldplek van onze eigen spelers, op speler-id. */

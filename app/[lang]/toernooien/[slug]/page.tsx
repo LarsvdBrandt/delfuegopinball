@@ -15,7 +15,7 @@ import { Kop } from "@/components/Section";
 import { SignupForm } from "@/components/SignupForm";
 import { Standings } from "@/components/Standings";
 import { Timer } from "@/components/Timer";
-import { getTournament, matchplayStandings, mayPreview, openTournament, showPlay } from "@/lib/data";
+import { getTournament, matchplayStandings, openTournament, showPlay } from "@/lib/data";
 import { isSolo } from "@/lib/engine";
 import { FORMATS } from "@/lib/format";
 import { vertaal } from "@/lib/i18n";
@@ -29,8 +29,9 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/toernooien/[slug]">): Promise<Metadata> {
   const x = await getTournament({ slug: (await params).slug }), { t, clock, longDate } = await vertaal();
-  if (!x?.visible) return { robots: { index: false } }; // naam en datum van een verborgen toernooi blijven binnen
+  if (!x) return { robots: { index: false } };
   return {
+    ...(x.visible ? {} : { robots: { index: false } }), // staat het nog niet op de site, dan ook niet in Google
     title: x.name,
     description: t("Flippertoernooi op {dag} om {tijd}.", { dag: longDate(x.starts_at), tijd: clock(x.starts_at) }),
   };
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/toernooien
 export default async function TournamentPage({ params }: PageProps<"/[lang]/toernooien/[slug]">) {
   const [{ t: x, stamp }, words] = await Promise.all([params.then(({ slug }) => openTournament({ slug })), vertaal()]);
   const { t, clock, duration, longDate, number } = words;
-  if (!x || (!x.visible && !(await mayPreview(x)))) notFound();
+  if (!x) notFound(); // staat hij niet in de lijst, dan werkt de link of QR-code nog wel
   const [play, mp, me] = await Promise.all([showPlay(x, stamp), matchplayStandings(x), readMe()]);
   const joined = play.entries.filter((e) => e.status !== "wachtlijst");
   const waiting = play.entries.filter((e) => e.status === "wachtlijst");

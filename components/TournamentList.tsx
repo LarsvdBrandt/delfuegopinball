@@ -27,7 +27,7 @@ export async function TournamentList({ items, base = "/toernooien" }: { items: T
                 {x.matchplay_id && !x.players ? <Fact icon="link">Match Play</Fact> : <Fact icon={FORMAT_ICON[x.format]}>{t(FORMATS[x.format].name)}</Fact>}
                 {x.players > 0 && <Fact icon="spelers" label={t("Spelers")}>{x.players}{x.max_players && ` / ${x.max_players}`}</Fact>}
                 {x.club.slug !== "del-fuego" && <Fact icon="pin">{x.club.name}</Fact>}
-                {!x.visible && <Fact icon="slot" className="pil-goud">{t("Verborgen")}</Fact>}
+                {!x.visible && <Fact icon="oog" className="pil-goud">{t("Niet op de site")}</Fact>}
               </p>
             </div>
             <Icon name="pijl" className="size-5 text-as transition-transform group-hover:translate-x-0.5 group-hover:text-chroom" />

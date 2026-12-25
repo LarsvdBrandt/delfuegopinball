@@ -52,7 +52,7 @@ export function Embers() {
         if (fade === 0 || (beat + i) % 4 === 0) p.dot.style.opacity = (fade * (0.55 + 0.45 * Math.sin(now / 130 + i * 3))).toFixed(2);
       });
       mouse.vx = mouse.vy = 0;
-    }, 34, () => document.hasFocus());
+    }, 34, () => document.hasFocus() || /\/tv$/.test(location.pathname)); // een groot scherm hangt er zonder dat iemand het aanraakt
     const watch = new ResizeObserver(size);
     watch.observe(box);
     addEventListener("pointermove", move, { passive: true });

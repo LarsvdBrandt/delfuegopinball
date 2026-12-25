@@ -170,15 +170,21 @@ export async function setFlag(id: string, flag: "signup_open" | "visible" | "ifp
 
 // ---------- Spelers ----------
 
-export async function addEntry(id: string, input: { name: string; ifpa: number | null; mp: number | null }): Promise<Result> {
+export async function addEntry(id: string, input: { name: string; ifpa: number | null; mp: number | null; player?: string }): Promise<Result> {
   return staff(async (me) => {
     const t = await load(id, me);
-    const name = playerName(input.name);
+    const { data: known } = input.player ? await db().from("players").select("id, name, entries(id, tournament_id)").eq("id", uuid(input.player)).eq("hidden", false).eq("entries.tournament_id", t.id).maybeSingle() : { data: null };
+    if (input.player && !known) throw new UserError("Deze speler bestaat niet meer.");
+    if (known?.entries.length) return ["{naam} stond al op de lijst.", { naam: known.name }];
+    const name = known?.name ?? playerName(input.name);
     const [row] = must(await db().rpc("enroll", {
       p_tournament: t.id, p_name: name, p_ifpa: optionalInt(input.ifpa, "het IFPA-nummer", 1, 9_999_999) as number,
       p_mp: optionalInt(input.mp, "het Match Play-nummer", 1, 99_999_999) as number, p_by_staff: true,
     }));
+    if (row.already && known) throw new UserError("Er doet al een andere {naam} mee. Geef een van de twee eerst een andere naam.", { naam: name });
     if (row.already) return ["{naam} stond al op de lijst.", { naam: name }];
+    // Bij naamgenoten kan de database de verkeerde kiezen. De host heeft er een aangewezen, dus die is het.
+    if (known) must(await db().from("entries").update({ player_id: known.id }).eq("id", row.entry_id).select("id"));
     if (row.entry_status === "wachtlijst") return ["{naam} staat op de wachtlijst.", { naam: name }];
     after(await refill(t.id));
     return [t.status === "bezig" && t.format === "afval" ? "{naam} doet mee. Loot de ronde opnieuw." : "{naam} doet mee.", { naam: name }];
@@ -250,6 +256,30 @@ export async function setPlayerIfpa(entryId: string, ifpa: string): Promise<Resu
     if (error?.code === "23505") throw new UserError("Dit IFPA-nummer hoort al bij een andere speler.");
     if (error) throw new Error(error.message);
     return "IFPA-nummer opgeslagen.";
+  });
+}
+
+/** Koppelt een speler aan zijn plek op de wereldranglijst. Zonder plek gaat de koppeling eraf. */
+export async function linkPlayer(id: string, to: { ifpa: number | null; mp: number | null } | null): Promise<Result> {
+  return staff(async (me) => {
+    const player = uuid(id);
+    if (me.role !== "eigenaar") { // spelers zijn van alle clubs samen
+      const [{ data: here }, { data: away }] = await Promise.all([
+        db().from("entries").select("id, tournaments!inner(club_id)").eq("player_id", player).eq("tournaments.club_id", me.club_id).limit(1),
+        db().from("entries").select("id, tournaments!inner(club_id)").eq("player_id", player).neq("tournaments.club_id", me.club_id).limit(1),
+      ]);
+      if (!here?.length || away?.length) throw new UserError("Deze speler speelt ook bij een andere club. Vraag de beheerder van de site.");
+    }
+    const ifpa_id = optionalInt(to?.ifpa ?? null, "het IFPA-nummer", 1, 9_999_999), mp_id = optionalInt(to?.mp ?? null, "het Match Play-nummer", 1, 99_999_999);
+    if (to && !ifpa_id && !mp_id) throw new UserError("Niemand gevonden.");
+    const { error } = await db().from("players").update({ ifpa_id, mp_id, ifpa_rank: null, ifpa_points: null, ifpa_synced_at: null }).eq("id", player);
+    if (error?.code === "23505") {
+      const { data: other } = await db().from("players").select("name").or([mp_id && `mp_id.eq.${mp_id}`, ifpa_id && `ifpa_id.eq.${ifpa_id}`].filter(Boolean).join()).neq("id", player).limit(1);
+      throw new UserError("Deze plek hoort al bij {naam}. Is het dezelfde persoon? Voeg ze dan samen bij Spelers.", { naam: other?.[0]?.name ?? "?" });
+    }
+    if (error) throw new Error(error.message);
+    if (to) await db().from("entries").update({ claim_ifpa: null, claim_mp: null }).eq("player_id", player);
+    return to ? "Gekoppeld." : "Koppeling verwijderd.";
   });
 }
 
@@ -690,6 +720,17 @@ export async function judgeRecord(id: string, good: boolean): Promise<Result> {
 }
 
 // ---------- Spelers (eigenaar) ----------
+
+/** Een speler toevoegen zonder toernooi. */
+export async function createPlayer(who: { name: string; ifpa: number | null; mp: number | null }): Promise<Result> {
+  return owner(async () => {
+    const name = playerName(who.name);
+    must(await db().rpc("player_for", {
+      p_name: name, p_ifpa: optionalInt(who.ifpa, "het IFPA-nummer", 1, 9_999_999) as number, p_mp: optionalInt(who.mp, "het Match Play-nummer", 1, 99_999_999) as number, p_trust: true,
+    }));
+    return ["{naam} staat erbij.", { naam: name }];
+  });
+}
 
 export async function renamePlayer(id: string, name: string): Promise<Result> {
   return owner(async () => {

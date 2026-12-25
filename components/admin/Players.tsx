@@ -1,24 +1,49 @@
 "use client";
 import { reach } from "@/components/reach";
-import { useOptimistic, useState, useTransition } from "react";
-import { addEntry, changeEntry, judgeClaim, setPlayerIfpa, tickEntry } from "@/app/actions/admin";
+import { useOptimistic, useRef, useState, useTransition } from "react";
+import { addEntry, changeEntry, createPlayer, judgeClaim, setPlayerIfpa, tickEntry } from "@/app/actions/admin";
 import { Fact, Icon, type IconName } from "@/components/Icon";
 import { useTaal } from "@/components/Taal";
-import { NameField, NOBODY, type Who } from "@/components/NameField";
+import { type Known, plat } from "@/lib/pick";
 import { ActionButton, Note, useAct } from "../ui";
+import { Koppel, PickRow, Places, useWorld } from "./Koppel";
 
-export type PlayerRow = { id: string; name: string; status: string; ifpaId: number | null; played: boolean; here: boolean; paid: boolean; claim: string | null };
+export type PlayerRow = { id: string; name: string; status: string; ifpaId: number | null; played: boolean; here: boolean; paid: boolean; claim: string | null; known: Known | null };
 
-export function AddPlayer({ tournament }: { tournament: string }) {
+/** Speler erbij: tik iemand uit de club aan, zoek op de wereldranglijst, of typ een nieuwe naam. Zonder toernooi komt hij alleen in de spelerslijst. */
+export function AddPlayer({ tournament, known }: { tournament?: string; known: Known[] }) {
   const { t } = useTaal();
-  const [who, setWho] = useState<Who>(NOBODY);
-  const [round, setRound] = useState(0);
+  const [q, setQ] = useState(""), input = useRef<HTMLInputElement>(null);
+  const { rows: found } = useWorld(q);
   const { busy, res, act } = useAct();
+  const typed = q.trim(), look = plat(typed);
+  const own = (look ? known.filter((p) => plat(p.name).includes(look)) : tournament ? known : []).slice(0, look ? 6 : 8);
+  const world = found.filter((w) => !known.some((p) => (w.mp && p.mp === w.mp) || (w.ifpa && p.ifpa === w.ifpa))).slice(0, 6);
+  const add = (who: { name: string; ifpa: number | null; mp: number | null; player?: string }, focus: boolean) =>
+    act(() => (tournament ? addEntry(tournament, who) : createPlayer(who)), () => { setQ(""); if (focus) input.current?.focus(); });
   return (
-    <form className="grid max-w-xl gap-3" onSubmit={(e) => { e.preventDefault(); act(() => addEntry(tournament, who), () => { setWho(NOBODY); setRound((n) => n + 1); }); }}>
-      <NameField label={t("Naam van de speler")} who={who} onChange={setWho} min={2} focus={round} />
-      <div className="flex flex-wrap items-center gap-4"><button className="knop" disabled={busy}><Icon name="plus" />{t(busy ? "Bezig..." : "Voeg toe")}</button><Note res={res} /></div>
-    </form>
+    <div className="max-w-xl">
+      <form onSubmit={(e) => { e.preventDefault(); add({ name: typed, ifpa: null, mp: null }, true); }}>
+        <label className="block font-bold" htmlFor="speler-erbij">{t("Naam van de speler")}</label>
+        <div className="mt-1 flex gap-2">
+          <input ref={input} id="speler-erbij" className="veld min-w-0 flex-1" value={q} onChange={(e) => setQ(e.target.value)} required minLength={2} maxLength={40} autoComplete="off" />
+          <button className="knop shrink-0" disabled={busy}><Icon name="plus" />{t(busy ? "Bezig..." : "Voeg toe")}</button>
+        </div>
+      </form>
+      <div className="mt-2 empty:hidden"><Note res={res} /></div>
+      {own.length > 0 && (
+        <>
+          <h3 className="mb-1 mt-4 text-sm text-as">{t("Al bekend")}</h3>
+          <ul>{own.map((p) => <PickRow key={p.id} icon="speler" name={p.name} sign={tournament ? "plus" : "ok"} label={t("Zet {naam} erbij", { naam: p.name })} busy={busy || !tournament} onPick={() => add({ name: p.name, ifpa: null, mp: null, player: p.id }, Boolean(look))}><Places club={p.club} world={p.world?.rank ?? null} /></PickRow>)}</ul>
+        </>
+      )}
+      {world.length > 0 && (
+        <>
+          <h3 className="mb-1 mt-4 text-sm text-as">{t("Wereldranglijst")}</h3>
+          <ul>{world.map((w) => <PickRow key={`${w.mp}-${w.ifpa}`} icon="wereld" name={w.name} label={t("Zet {naam} erbij", { naam: w.name })} busy={busy} onPick={() => add({ name: w.name.slice(0, 40), ifpa: w.ifpa, mp: w.mp }, true)}><Places club={null} world={w.rank} /></PickRow>)}</ul>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -54,7 +79,7 @@ export function PlayerList({ rows, status, fee }: { rows: PlayerRow[]; status: s
               <span className={`min-w-0 flex-1 font-bold [overflow-wrap:anywhere] ${p.status === "gestopt" ? "text-as line-through" : ""}`}>{p.name}</span>
               {p.status === "wachtlijst" && <Fact icon="klok" className="pil-goud">{t("Wachtlijst")}</Fact>}
               {p.claim && <span className="text-goud"><Icon name="wereld" /><span className="sr-only">{t("Vraag over de wereldlijst")}</span></span>}
-              {p.ifpaId && <span className="pil max-xs:hidden">IFPA {p.ifpaId}</span>}
+              <span className="flex shrink-0 gap-1.5"><Places club={p.known?.club ?? null} world={p.known?.world?.rank ?? null} /></span>
               <span aria-hidden className="px-2 text-as transition-transform group-open:rotate-90">›</span>
             </summary>
             {p.claim && (
@@ -66,7 +91,7 @@ export function PlayerList({ rows, status, fee }: { rows: PlayerRow[]; status: s
               </div>
             )}
             <div className="flex flex-wrap items-start gap-2 pb-4 pt-1">
-              <IfpaField player={p} />
+              {p.known && <Koppel p={p.known}><IfpaField player={p} /></Koppel>}
               {status !== "afgelopen" && (
                 p.status === "wachtlijst" || p.status === "gestopt"
                   ? <ActionButton className="knop knop-klein" action={changeEntry.bind(null, p.id, "doet-mee")}><Icon name="ok" />{t("Doet mee")}</ActionButton>

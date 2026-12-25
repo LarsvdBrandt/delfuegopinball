@@ -12,7 +12,7 @@ import { Qr } from "@/components/Qr";
 import { Queue } from "@/components/Queue";
 import { Standings } from "@/components/Standings";
 import { Timer } from "@/components/Timer";
-import { matchplayStandings, mayPreview, openTournament, showPlay } from "@/lib/data";
+import { matchplayStandings, openTournament, showPlay } from "@/lib/data";
 import { isSolo, type Standing } from "@/lib/engine";
 import { matchplayUrl } from "@/lib/matchplay";
 import { siteUrl } from "@/lib/site";
@@ -29,7 +29,7 @@ export default async function Tv({ params, searchParams }: PageProps<"/[lang]/to
   // Het vaste scherm in de hal laat de eindstand nog 20 minuten staan en gaat dan terug.
   if (typeof hal === "string" && (!x?.visible || x.status === "gepland" || (x.status === "afgelopen" && Date.now() - new Date(x.finished_at ?? 0).getTime() > 20 * 60e3)))
     redirect(pad(taal, `/tv?club=${encodeURIComponent(hal)}`));
-  if (!x || (!x.visible && !(await mayPreview(x)))) notFound();
+  if (!x) notFound();
   const [play, mp, site] = await Promise.all([showPlay(x, stamp), matchplayStandings(x), siteUrl()]);
   const external = Boolean(x.matchplay_id && mp && !play.matches.length && !play.scores.length);
   const table: Standing[] = external

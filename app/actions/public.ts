@@ -18,6 +18,29 @@ import { int, multiline, optionalInt, playerName, str, uuid } from "@/lib/valida
 /** Ververst een pagina in beide talen. */
 const fresh = (path: string) => { for (const taal of ["nl", "en"]) revalidatePath(`/${taal}${path}`); };
 
+/**
+ * Zichzelf aanmelden. De database laat dat alleen toe bij een toernooi dat op de site staat. Heeft de host de link of QR-code al gedeeld,
+ * dan mag het ook, en kijken we hier of de inschrijving open is. Een nummer van de wereldlijst blijft dan net zo goed een vraag aan de host.
+ */
+async function enroll(id: string, name: string, ifpa: number | null, mp: number | null) {
+  const go = async (p_ifpa: number | null, p_mp: number | null, p_by_staff: boolean) =>
+    must(await db().rpc("enroll", { p_tournament: id, p_name: name, p_ifpa: p_ifpa as number, p_mp: p_mp as number, p_by_staff }))[0];
+  const t = await getTournament({ id });
+  if (!t || t.visible) return go(ifpa, mp, false);
+  if (t.status !== "gepland" || !t.signup_open) throw new Error("INSCHRIJVING_DICHT");
+  if (!ifpa && !mp) return go(null, null, true);
+  const [byIfpa, byMp, namesake] = await Promise.all([
+    ifpa ? db().from("players").select("id").eq("ifpa_id", ifpa).maybeSingle() : { data: null },
+    mp ? db().from("players").select("id").eq("mp_id", mp).maybeSingle() : { data: null },
+    db().from("players").select("id").ilike("name", name.replace(/[%_\\]/g, "\\$&")).limit(1),
+  ]);
+  if (byIfpa.data || byMp.data) return go(byIfpa.data ? ifpa : null, byIfpa.data ? null : mp, true); // we kennen dit nummer al
+  if (!namesake.data?.length) return go(ifpa, mp, true); // een nieuwe speler, met zijn nummers
+  const row = await go(null, null, true);
+  if (!row.already) await db().from("entries").update({ claim_ifpa: ifpa, claim_mp: mp }).eq("id", row.entry_id);
+  return row;
+}
+
 export async function signup(_: Result | null, form: FormData): Promise<Result> {
   return attempt(async () => {
     if (form.get("website")) return "Je bent aangemeld."; // honeypot: alleen bots vullen dit in
@@ -26,9 +49,7 @@ export async function signup(_: Result | null, form: FormData): Promise<Result> 
     const ifpa = optionalInt(form.get("ifpa"), "je IFPA-nummer", 1, 9_999_999);
     const mp = optionalInt(form.get("mp"), "je Match Play-nummer", 1, 99_999_999);
     await limit("aanmelden", 100, 600);
-    const [row] = must(await db().rpc("enroll", {
-      p_tournament: tournament, p_name: name, p_ifpa: ifpa as number, p_mp: mp as number, p_by_staff: false,
-    }));
+    const row = await enroll(tournament, name, ifpa, mp);
     if (row.already) return ["{name} staat al op de lijst. Ben jij dat? Dan doe je mee. Iemand anders? Zet je achternaam erbij.", { name }];
     await rememberEntry(row.entry_id, { name, ifpa, mp });
     revalidatePath("/", "layout");

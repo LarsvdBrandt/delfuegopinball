@@ -5,7 +5,6 @@ import "../globals.css";
 import { Embers } from "@/components/Embers";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
-import { HideOnTv } from "@/components/HideOnTv";
 import { TaalEn } from "@/components/TaalEn";
 import { vertaal } from "@/lib/i18n";
 
@@ -32,7 +31,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const { t, taal } = await vertaal();
   const page = (
     <>
-      <HideOnTv><Embers /></HideOnTv>
+      <Embers />
       <a href="#inhoud" className="print:hidden knop knop-vuur fixed left-3 top-3 z-50 -translate-y-24 focus:translate-y-0">{t("Naar de inhoud")}</a>
       <Header />
       <main id="inhoud" className="flex-1">{children}</main>

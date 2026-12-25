@@ -19,7 +19,7 @@ const fold = (line: string) => {
 export async function GET(_: Request, { params }: RouteContext<"/[lang]/toernooien/[slug]/agenda">) {
   const { slug, lang } = await params, taal = lang === "en" ? "en" : "nl";
   const t = await getTournament({ slug });
-  if (!t?.visible) return new Response(taal === "en" ? "Not found" : "Niet gevonden", { status: 404 });
+  if (!t) return new Response(taal === "en" ? "Not found" : "Niet gevonden", { status: 404 });
   const { data: club } = await db().from("clubs").select("name, address, city").eq("id", t.club_id).single();
   const start = new Date(t.starts_at), url = `${await siteUrl()}${pad(taal, `/toernooien/${t.slug}`)}`;
   const lines = [
