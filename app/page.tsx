@@ -7,26 +7,27 @@ import { Flames } from "@/components/Flames";
 import { PinballGame } from "@/components/game/PinballGame";
 import { HighScores } from "@/components/HighScores";
 import { Fact, Icon } from "@/components/Icon";
-import { MachineCards } from "@/components/MachineCards";
+import { KnownMachines, MachineCards, OpdbCredit } from "@/components/MachineCards";
 import { FORMAT_ICON, RuleCards } from "@/components/Rules";
 import { Section } from "@/components/Section";
 import { TournamentList } from "@/components/TournamentList";
-import { bestScores, clubRanking, homeClub, listMachines, listPhotos, listTournaments, topScores } from "@/lib/data";
-import { clock, FORMATS, longDate } from "@/lib/format";
+import { bestScores, clubRanking, homeClub, listMachines, listPhotos, listTournaments, popularCatalog, topScores, worldPage } from "@/lib/data";
+import { clock, FORMATS, longDate, number } from "@/lib/format";
 import logo from "@/public/brand/logo.webp";
 
 export const revalidate = 300;
 
 export default async function Home() {
   const club = await homeClub();
-  const [tournaments, scores, machines, photos, ranking] = await Promise.all([
-    listTournaments(), topScores(5, "blus"), listMachines(club.id), listPhotos(), clubRanking(new Date().getFullYear(), club.id),
+  const [tournaments, scores, machines, photos, ranking, world] = await Promise.all([
+    listTournaments(), topScores(5, "blus"), listMachines(club.id), listPhotos(), clubRanking(new Date().getFullYear(), club.id), worldPage(1, 5),
   ]);
   const best = await bestScores({ machines: machines.map((m) => m.id) });
   const live = tournaments.filter((t) => t.status === "bezig");
   const coming = tournaments.filter((t) => t.status === "gepland").reverse();
   const [next, ...more] = [...live, ...coming];
   const active = machines.filter((m) => m.active);
+  const known = active.length ? [] : await popularCatalog(6); // tot onze eigen kasten erop staan
 
   return (
     <>
@@ -77,6 +78,14 @@ export default async function Home() {
         </Section>
       )}
 
+      {known.length > 0 && (
+        <Section title="Bekende kasten" icon="kast">
+          <KnownMachines rows={known} here={new Map()} />
+          <Link href="/kasten" className="knop mt-6"><Icon name="zoek" />Zoek elke kast</Link>
+          <OpdbCredit />
+        </Section>
+      )}
+
       {photos.length > 0 && (
         <Section title="Binnenkijken" icon="camera">
           <ul className="columns-2 gap-3 lg:columns-3">
@@ -89,24 +98,26 @@ export default async function Home() {
         </Section>
       )}
 
-      <div className="mx-auto grid max-w-7xl lg:grid-cols-2">
+      <div className={`mx-auto grid max-w-7xl ${ranking.length ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
         <Section title="Online topscores" icon="kroon" letter="E">
           <HighScores rows={scores} />
           <Link href="/spelen" className="knop knop-vuur mt-6"><Icon name="speel" />Speel</Link>
         </Section>
-        <Section title="Clubranglijst" icon="beker" letter="G">
-          {ranking.length ? (
+        {ranking.length > 0 && (
+          <Section title="Clubranglijst" icon="beker" letter="G">
             <ol className="text-xl">
               {ranking.slice(0, 5).map((r) => (
-                <li key={r.id} className="flex items-baseline gap-4 border-b-2 border-rand py-2.5">
-                  <span className="cijfers w-8 shrink-0 font-extrabold text-goud">{1 + ranking.filter((o) => o.points > r.points).length}</span>
-                  <span className="min-w-0 flex-1 truncate font-bold">{r.slug ? <Link className="hover:text-goud" href={`/spelers/${r.slug}`} prefetch={false}>{r.name}</Link> : r.name}</span>
-                  <span className="cijfers font-extrabold">{r.points}</span>
-                </li>
+                <Row key={r.id} place={1 + ranking.filter((o) => o.points > r.points).length} value={r.points}>
+                  {r.slug ? <Link className="hover:text-goud" href={`/spelers/${r.slug}`} prefetch={false}>{r.name}</Link> : r.name}
+                </Row>
               ))}
             </ol>
-          ) : <p className="text-lg text-as">Start na het eerste toernooi.</p>}
-          <Link href="/ranglijst" className="knop mt-6"><Icon name="pijl" />Hele ranglijst</Link>
+            <Link href="/ranglijst?lijst=club" className="knop mt-6"><Icon name="pijl" />Hele ranglijst</Link>
+          </Section>
+        )}
+        <Section title="Wereldtop" icon="wereld" letter={ranking.length ? undefined : "G"}>
+          <ol className="text-xl">{world.rows.map((r) => <Row key={r.key} place={r.rank} value={Math.round(r.low)}>{r.name}</Row>)}</ol>
+          <Link href="/ranglijst?lijst=wereld" className="knop mt-6"><Icon name="zoek" />Zoek jezelf{world.total > 0 && `, ${number(world.total)} spelers`}</Link>
         </Section>
       </div>
 
@@ -116,3 +127,11 @@ export default async function Home() {
     </>
   );
 }
+
+const Row = ({ place, value, children }: { place: number; value: number; children: React.ReactNode }) => (
+  <li className="flex items-baseline gap-4 border-b-2 border-rand py-2.5">
+    <span className="cijfers w-8 shrink-0 font-extrabold text-goud">{place}</span>
+    <span className="min-w-0 flex-1 truncate font-bold">{children}</span>
+    <span className="cijfers font-extrabold">{number(value)}</span>
+  </li>
+);

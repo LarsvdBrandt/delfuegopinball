@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Best, MachineView } from "@/lib/data";
+import type { Best, Catalog, MachineView } from "@/lib/data";
 import { number } from "@/lib/format";
 import { Backglass } from "./Backglass";
 import { Icon } from "./Icon";
@@ -27,4 +27,20 @@ export function MachineCards({ machines, best }: { machines: MachineView[]; best
     </ul>
   );
 }
+/** Kasten uit het register. Staat zo'n kast bij ons, dan gaat de link naar onze eigen. */
+export function KnownMachines({ rows, here }: { rows: Catalog[]; here: Map<string | null, string> }) {
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-6">
+      {rows.map((c) => (
+        <li key={c.opdb_id}>
+          <Link href={here.has(c.opdb_id) ? `/kasten/${here.get(c.opdb_id)}` : `/register/${c.opdb_id}`} prefetch={false} className="group block">
+            <Backglass image={c.image} size="medium" className="aspect-[5/4] w-full rounded-lg" />
+            <strong className="mt-2 block leading-tight group-hover:text-goud">{c.name.replace(/ \([^)]*\)$/, "")}</strong><span className="text-sm text-as">{[c.maker, c.year].filter(Boolean).join(" ")}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export const OpdbCredit = () => <p className="mt-6 text-sm text-as">Kastgegevens en backglasses: <a className="link" href="https://opdb.org">OPDB</a></p>;

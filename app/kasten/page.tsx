@@ -3,7 +3,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { Backglass } from "@/components/Backglass";
 import { Icon } from "@/components/Icon";
-import { MachineCards, OpdbCredit } from "@/components/MachineCards";
+import { KnownMachines, MachineCards, OpdbCredit } from "@/components/MachineCards";
 import { PageTitle } from "@/components/Section";
 import { bestScores, type Catalog, catalogDecade, homeClub, listMachines, popularCatalog, searchCatalog } from "@/lib/data";
 import { number } from "@/lib/format";
@@ -70,16 +70,7 @@ export default async function Machines({ searchParams }: PageProps<"/kasten">) {
         {known.length > 0 && (
           <section className="mt-14">
             <h2 className="mb-5 flex items-center gap-3 text-4xl"><Icon name="wereld" className="size-8 text-vlam" />Bekende kasten</h2>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-6">
-              {known.map((c) => (
-                <li key={c.opdb_id}>
-                  <Link href={here.has(c.opdb_id) ? `/kasten/${here.get(c.opdb_id)}` : `/register/${c.opdb_id}`} prefetch={false} className="group block">
-                    <Backglass image={c.image} size="medium" className="aspect-[5/4] w-full rounded-lg" />
-                    <strong className="mt-2 block leading-tight group-hover:text-goud">{c.name.replace(/ \([^)]*\)$/, "")}</strong><span className="text-sm text-as">{[c.maker, c.year].filter(Boolean).join(" ")}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <KnownMachines rows={known} here={here} />
             <p className="mt-6 text-sm text-as">Meeste tips van spelers op <a className="link" href="https://pintips.net">PinTips</a></p>
           </section>
         )}

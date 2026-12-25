@@ -40,7 +40,7 @@ export default async function Machines() {
         </section>
       )}
       <AddMachine own={machines.map(toPick)} />
-      <PasteList />
+      <PasteList open={!machines.length} />
       <ul className="mt-10">
         {machines.map((m) => (
           <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b-2 border-rand py-2.5">

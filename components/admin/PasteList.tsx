@@ -6,7 +6,8 @@ import { Icon } from "@/components/Icon";
 import { Note, useAct } from "../ui";
 
 /** Hele kastenlijst in een keer: plakken, varianten nalopen, in de zaal zetten. */
-export function PasteList() {
+export function PasteList({ open = false }: { open?: boolean }) {
+  const [start] = useState(open); // blijft staan als de eerste kast erbij komt
   const [text, setText] = useState("");
   const [rows, setRows] = useState<(ListMatch & { choice: string })[] | null>(null); // keuze: register-id, "eigen" of "" (overslaan)
   const { busy, res, act } = useAct();
@@ -19,7 +20,7 @@ export function PasteList() {
   });
   const place = () => act(() => placeList(chosen.map((r) => (r.choice === "eigen" ? { name: r.line } : { opdbId: r.choice }))), () => { setRows(null); setText(""); });
   return (
-    <details className="mt-5 max-w-3xl">
+    <details open={start} className="mt-5 max-w-3xl">
       <summary className="link w-fit">Hele lijst plakken</summary>
       {!rows ? (
         <div className="mt-4 grid gap-3">

@@ -232,7 +232,7 @@ Function RobotWens(k)
   If Left(rVoor, 5) = "brand" And multi = 0 And brand = 0 And afgeschoten Then w(3) = 25
   If (Left(rVoor, 7) = "verlies" And brand > 0) Or (rVoor = "finaleweg" And multi = 3) Then
     For i = 1 To 6 : w(i) = 0 : Next
-    w(2) = 9 : w(4) = 9 : If brand = 2 Then w(4) = 0 ' de Zolder wil juist om en om
+    w(2) = 9 : w(4) = 9 : If brand = 2 Then w(4) = 0 : w(5) = 6 ' de Zolder wil juist om en om; links de Sirene, die houdt de bal rustig
   End If
   best = -1
   For i = 1 To 7
