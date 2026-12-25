@@ -45,30 +45,47 @@ const glad = (p, n) => { // vloeiende lijn door de punten, met gelijke stapjes
 };
 const richting = (p, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
 
+/** De rand van een baan. In een bocht die krapper is dan de halve breedte zou de binnenrand omkeren; die punten komen samen op de hoek. */
+function zijrand(p, punt) {
+  const uit = p.map((_, i) => punt(i)); let vast = 0;
+  for (let i = 1; i < uit.length; i++) {
+    const [tx, ty] = richting(p, i), [a, b] = [uit[vast], uit[i]];
+    if ((b[0] - a[0]) * tx + (b[1] - a[1]) * ty < 0.3 * Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])) { if (i === uit.length - 1) for (let k = vast + 1; k <= i; k++) uit[k] = [a[0], a[1], uit[k][2]]; continue; }
+    if (i - vast > 1) { const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; for (let k = vast; k <= i; k++) uit[k] = [x, y, uit[k][2]]; }
+    vast = i;
+  }
+  return uit;
+}
+const samen = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.1;
+
 /** Doorzichtige helling: bodem, twee opstaande randen en pijlen erop. `m` is de maat van een bal gedeeld door 25. */
 export function hellingVorm(doos, naam, pad, b0, b1, m = 1, hoog = 30) {
   const p = glad(gelijk(pad, 26 * m), 3), lang = [0], dik = 1.6 * m;
   for (let i = 1; i < p.length; i++) lang.push(lang[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
-  const punt = (i, u, dz = 0) => { const [tx, ty] = richting(p, i), h = ((b0 + ((b1 - b0) * lang[i]) / lang.at(-1)) / 2) * u; return [p[i][0] - ty * h, p[i][1] + tx * h, p[i][2] + dz]; };
-  const bodem = new Vorm(), pijlen = new Vorm(), rand = new Vorm(), goud = new Vorm();
+  const punt = (i, u) => { const [tx, ty] = richting(p, i), h = ((b0 + ((b1 - b0) * lang[i]) / lang.at(-1)) / 2) * u; return [p[i][0] - ty * h, p[i][1] + tx * h, p[i][2]]; };
+  const l = zijrand(p, (i) => punt(i, -1)), r = zijrand(p, (i) => punt(i, 1)), om = (q, z) => [q[0], q[1], q[2] + z];
+  const bodem = new Vorm(), pijlen = new Vorm(), rand = new Vorm(), goud = new Vorm(), EEN = [[0, 1], [1, 1], [1, 0], [0, 0]];
+  // Een vlak begint nooit bij twee punten die samenvallen, anders weet het niet welke kant boven is
+  const vlak = (v, a, b, c, d, uv = EEN) => (samen(a, d) ? v.vlak(b, c, d, a, [uv[1], uv[2], uv[3], uv[0]]) : v.vlak(a, b, c, d, uv));
   for (let i = 0; i < p.length - 1; i++) {
-    bodem.vlak(punt(i, -1, 1), punt(i, 1, 1), punt(i + 1, 1, 1), punt(i + 1, -1, 1));
     const v0 = lang[i] / (260 * m), v1 = lang[i + 1] / (260 * m);
-    pijlen.vlak(punt(i, -1, 2), punt(i, 1, 2), punt(i + 1, 1, 2), punt(i + 1, -1, 2), [[0, 1 - v0], [1, 1 - v0], [1, 1 - v1], [0, 1 - v1]]);
+    vlak(bodem, om(l[i], 1), om(r[i], 1), om(r[i + 1], 1), om(l[i + 1], 1));
+    vlak(pijlen, om(l[i], 2), om(r[i], 2), om(r[i + 1], 2), om(l[i + 1], 2), [[0, 1 - v0], [1, 1 - v0], [1, 1 - v1], [0, 1 - v1]]);
     for (const s of [-1, 1]) {
-      const h = hoog * m, [a, b] = [punt(i, s), punt(i + 1, s)], k = 1 - (dik * 2) / b0, [c, d] = [punt(i, s * k), punt(i + 1, s * k)], om = (q, z) => [q[0], q[1], q[2] + z];
+      const h = hoog * m, e = s < 0 ? l : r, k = 1 - (dik * 2) / b0, binnen = (n) => [p[n][0] + (e[n][0] - p[n][0]) * k, p[n][1] + (e[n][1] - p[n][1]) * k, e[n][2]], [a, b, c, d] = [e[i], e[i + 1], binnen(i), binnen(i + 1)];
+      if (samen(a, b)) continue;
       rand.vlak(...(s < 0 ? [c, d, om(d, h), om(c, h)] : [d, c, om(c, h), om(d, h)])).vlak(...(s < 0 ? [b, a, om(a, h), om(b, h)] : [a, b, om(b, h), om(a, h)]));
       rand.vlak(...(s < 0 ? [om(a, h), om(c, h), om(d, h), om(b, h)] : [om(c, h), om(a, h), om(b, h), om(d, h)]));
     }
   }
-  for (const s of [-1, 1]) goud.buis(p.map((_, i) => punt(i, s, hoog * m)), 1.5 * m, 6);
+  for (const e of [l, r]) goud.buis(e.filter((q, i) => !i || !samen(q, e[i - 1])).map((q) => om(q, hoog * m)), 1.5 * m, 6);
   doos.zet(`${naam}-bodem`, bodem, "Helling", { helling: true });
   doos.zet(`${naam}-rand`, rand, "HellingRand", { helling: true });
   doos.zet(`${naam}-pijlen`, pijlen, "Sticker", { beeld: "helling", helling: true });
   doos.zet(`${naam}-goud`, goud, "Goud", { dun: true });
   // Metalen klepje waar de bal oprijdt
-  const [tx, ty] = richting(p, 0), l = punt(0, -1), r = punt(0, 1), voor = 16 * m;
-  doos.zet(`${naam}-klep`, new Vorm().vlak([l[0] - tx * voor, l[1] - ty * voor, 0.6], [r[0] - tx * voor, r[1] - ty * voor, 0.6], [r[0] + tx * 8, r[1] + ty * 8, 3 * m], [l[0] + tx * 8, l[1] + ty * 8, 3 * m]), "Staal");
+  const [tx, ty] = richting(p, 0), voor = 16 * m, [lv, rv] = [l[0], r[0]];
+  doos.zet(`${naam}-klep`, new Vorm().vlak([lv[0] - tx * voor, lv[1] - ty * voor, 0.6], [rv[0] - tx * voor, rv[1] - ty * voor, 0.6], [rv[0] + tx * 8, rv[1] + ty * 8, 3 * m], [lv[0] + tx * 8, lv[1] + ty * 8, 3 * m]), "Staal");
 }
 
 /** Draadbaan: twee rails onder de bal, twee ernaast en beugels ertussen. */

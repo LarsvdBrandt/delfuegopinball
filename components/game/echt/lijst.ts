@@ -38,7 +38,7 @@ const KASTEN = [
   { slug: "indiana", name: "Indiana Jones", id: "G4xZy-MLno6", year: 1993, display: "dots", max: 50_000_000 },
 ] as const satisfies readonly Bak[];
 /** Deze zijn af. Staat een kast hier, dan moet hij ook in laad.ts staan. */
-const AF = ["mousin", "cactus", "continued", "godzilla", "ghostbusters"] as const satisfies readonly (typeof KASTEN)[number]["slug"][];
+const AF = ["mousin", "cactus", "continued", "godzilla", "ghostbusters", "tomcat", "diner", "pinbot", "partyzone"] as const satisfies readonly (typeof KASTEN)[number]["slug"][];
 
 export type EchtSlug = (typeof AF)[number];
 export type EchtInfo<S extends string = EchtSlug> = Bak & { slug: S; w: number; h: number };
