@@ -34,7 +34,14 @@ export class Sound {
 
   constructor(private kind: Kind) {}
 
+  private slaap = 0;
+  /** Zet het geluid stil, zodat het in rust niets kost. */
+  rust(na = 0) {
+    clearTimeout(this.slaap);
+    this.slaap = window.setTimeout(() => void this.ctx?.suspend(), na * 1000);
+  }
   wake() {
+    clearTimeout(this.slaap);
     if (!this.ctx) {
       this.ctx = new AudioContext();
       this.out = this.ctx.createGain();
@@ -49,6 +56,7 @@ export class Sound {
   }
 
   close() {
+    clearTimeout(this.slaap);
     void this.ctx?.close();
     this.ctx = null;
   }

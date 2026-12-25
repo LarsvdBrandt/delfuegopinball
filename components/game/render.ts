@@ -1,6 +1,7 @@
 import type { Art } from "./art";
-import { BALL_R, FLIP_R0, FLIP_R1, type Machine } from "./engine";
+import { BALL_R, type Machine } from "./engine";
 import { BLUE, C, canvas, chains, type Ctx, disc, insert, LIFT, pit, post, rail, rampPiece, rampShadow, readFont, text } from "./paint";
+import type { Beeld, Punt } from "./toon";
 import type { Ball, GameEvent, Lamp, Segment } from "./types";
 
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; full: number; size: number; kind: 0 | 1 | 2; color: string };
@@ -9,8 +10,10 @@ type Sprite = { img: HTMLCanvasElement; x: number; y: number; w: number; h: numb
 type Piece = { ramp: number; from: number; to: number; z: number; back: Sprite; front: Sprite };
 
 const GRAVITY = [420, 620, -40];
+let pijl: Path2D | null = null;
 
-export class Renderer {
+export class Renderer implements Beeld {
+  readonly plat = true;
   readonly ctx: Ctx;
   scale = 1;
   time = 0;
@@ -28,6 +31,8 @@ export class Renderer {
   private popups: Popup[] = [];
   private flash = 0;
   private shake = 0;
+  spot: Punt | null = null;
+  wijs: Punt | null = null;
   private w: number;
   private h: number;
 
@@ -39,14 +44,12 @@ export class Renderer {
     readFont();
   }
 
-  setLogo(logo: HTMLImageElement) {
-    this.logo = logo;
-    this.resize(true);
-  }
+  plek(x: number, y: number, z = 0) { return { x: x / this.w, y: (y - z * LIFT) / this.h }; }
+  dispose() {}
 
   resize(force = false) {
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    const width = Math.round(this.canvas.clientWidth * dpr);
+    const dpr = Math.min(1.5, devicePixelRatio || 1);
+    const width = Math.min(960, Math.round(this.canvas.clientWidth * dpr));
     if (!width || (!force && width === this.canvas.width)) return;
     this.canvas.width = this.base.width = width;
     this.canvas.height = this.base.height = Math.round((width * this.h) / this.w);
@@ -75,7 +78,7 @@ export class Renderer {
     ctx.fillRect(0, 0, this.w, this.h);
     art.field(ctx, this.logo);
     const icon = (x: Lamp) => art.icons?.[x.id];
-    for (const x of l.lamps) if (!x.layer && !x.double) insert(ctx, x, false, icon(x));
+    if (!art.foto) for (const x of l.lamps) if (!x.layer && !x.double) insert(ctx, x, false, icon(x));
     const visible = (layer: number) => (s: Segment) => !s.hidden && s.kind !== "target" && s.kind !== "gate" && s.kind !== "sling" && (s.layer ?? 0) === layer;
     const slot = (c: Ctx, s: Segment) => {
       c.lineCap = "round";
@@ -96,7 +99,7 @@ export class Renderer {
 
     this.lamps = l.lamps.map((lamp) => {
       const m = lamp.size * 2.2 + 3, up = lamp.layer ? deckLift : 0;
-      const lit = this.sprite(lamp.x - m, lamp.y - m, m * 2, m * 2, (c) => insert(c, lamp, true, icon(lamp)));
+      const lit = this.sprite(lamp.x - m, lamp.y - m, m * 2, m * 2, (c) => (art.foto ? this.glowing(c, lamp) : insert(c, lamp, true, icon(lamp))));
       return { lamp, lit: { ...lit, y: lit.y - up }, level: 0 };
     });
     this.caps = l.bumpers.map((b) => {
@@ -131,6 +134,22 @@ export class Renderer {
         build(c, 1);
       });
     }
+  }
+
+  /** Een lampje dat al op de tekening staat, maar dan aan. */
+  private glowing(c: Ctx, { x, y, size, shape }: Lamp) {
+    c.save();
+    c.beginPath();
+    if (shape === "balk") c.rect(x - size * 2.2, y - size * 0.7, size * 4.4, size * 1.4); else c.arc(x, y, size * 1.15, 0, 7);
+    c.clip();
+    this.art.field(c, this.logo);
+    c.globalCompositeOperation = "lighter";
+    this.art.field(c, this.logo);
+    c.restore();
+    const g = c.createRadialGradient(x, y, size * 0.4, x, y, size * 2.2);
+    g.addColorStop(0, "rgba(255,225,170,.45)"); g.addColorStop(1, "rgba(255,170,70,0)");
+    c.fillStyle = g;
+    c.fillRect(x - size * 3, y - size * 3, size * 6, size * 6);
   }
 
   private target(s: Segment): Sprite {
@@ -170,12 +189,12 @@ export class Renderer {
     }
   }
 
-  react(events: GameEvent[]) {
+  react(events: GameEvent[], getal: (n: number) => string = (n) => n.toLocaleString("nl-NL")) {
     for (const e of events) {
       if (e.type === "hit") {
         const y = e.y - e.z * LIFT, n = { bumper: 9, sling: 6, target: 7, hole: 10, eject: 8, kick: 14, launch: 8, spin: 1, lane: 4, ramp: 0, wall: 2, flip: 0, nudge: 0, chute: 0 }[e.what];
         if (n) this.spray(e.x, y, n, 0);
-        if (e.points >= (this.g.table.balls === 5 ? 50 : 1000) && e.what !== "spin") this.popups.push({ x: Math.min(this.w - 90, Math.max(60, e.x)), y: y - 22, text: e.points.toLocaleString("nl-NL"), life: 0.75 });
+        if (e.points >= (this.g.table.balls === 5 ? 50 : 1000) && e.what !== "spin") this.popups.push({ x: Math.min(this.w - 90, Math.max(60, e.x)), y: y - 22, text: getal(e.points), life: 0.75 });
         if (e.what === "nudge") this.shake = 1;
       } else if (e.type === "cue") {
         if (e.name === "jackpot" || e.name === "super" || e.name === "multiball" || e.name === "win" || e.name === "extra") this.flash = 1;
@@ -249,10 +268,10 @@ export class Renderer {
         ctx.fill();
         ctx.restore();
       };
-      shape(FLIP_R0, FLIP_R1, 5, 8, "rgba(0,0,0,.4)");
-      for (let h = 0; h < 7; h++) shape(FLIP_R0, FLIP_R1, 0, -h, h < 2 ? side : band);
-      shape(FLIP_R0 - 0.5, FLIP_R1 - 0.5, 0, -8, side);
-      shape(FLIP_R0 - 2.5, FLIP_R1 - 2.5, 0, -9, body);
+      shape(f.r0, f.r1, 5, 8, "rgba(0,0,0,.4)");
+      for (let h = 0; h < 7; h++) shape(f.r0, f.r1, 0, -h, h < 2 ? side : band);
+      shape(f.r0 - 0.5, f.r1 - 0.5, 0, -8, side);
+      shape(f.r0 - 2.5, f.r1 - 2.5, 0, -9, body);
       disc(ctx, f.x, f.y - 9 - up, 4.6, side);
       disc(ctx, f.x - 1, f.y - 10 - up, 2.4, dot);
     }
@@ -378,6 +397,21 @@ export class Renderer {
     art.over?.(this, g, dt);
     this.stamp(this.front);
     this.drawParticles(dt);
+    if (this.spot) {
+      const { x, y, z = 0, r = 40 } = this.spot, dim = ctx.createRadialGradient(x, y - z * LIFT, r * 0.9, x, y - z * LIFT, r * 1.5);
+      dim.addColorStop(0, "rgba(5,2,1,0)"); dim.addColorStop(1, "rgba(5,2,1,.66)");
+      ctx.fillStyle = dim;
+      ctx.fillRect(0, 0, this.w, this.h);
+    }
+    if (this.wijs) {
+      const { x, y, z = 0 } = this.wijs;
+      ctx.save();
+      ctx.translate(x, y - z * LIFT - 30 - (this.calm ? 0 : Math.abs(Math.sin(this.time * 4)) * 8));
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 7; ctx.strokeStyle = "#140604"; ctx.stroke((pijl ??= new Path2D("M-6-15H6V-1H14L0 15L-14-1H-6Z")));
+      ctx.fillStyle = C.goud; ctx.fill(pijl);
+      ctx.restore();
+    }
 
     if (this.flash > 0 && !this.calm) {
       ctx.fillStyle = `rgba(255,236,205,${this.flash * 0.16})`;

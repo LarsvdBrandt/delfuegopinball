@@ -18,7 +18,11 @@ export type Segment = {
   hidden?: boolean;
 };
 export type Bumper = { id: string; x: number; y: number; r: number; layer?: number; kick?: number };
-export type FlipperSpec = { x: number; y: number; side: 1 | -1; length: number; button: 0 | 1; layer?: number; rest?: number; up?: number };
+export type FlipperSpec = {
+  x: number; y: number; side: 1 | -1; length: number; button: 0 | 1; layer?: number; rest?: number; up?: number;
+  /** Dikte bij de as en bij de punt, en hoeveel sneller dan gewoon hij opkomt. */
+  r0?: number; r1?: number; speed?: number;
+};
 export type Spinner = { id: string; ax: number; ay: number; bx: number; by: number; layer?: number };
 /** Een lijn waar de bal overheen rolt. `dir` is de richting die als vooruit telt. */
 export type Sensor = { id: string; ax: number; ay: number; bx: number; by: number; dir: Point; layer?: number };
@@ -38,6 +42,8 @@ export type RampSpec = {
   path: readonly (readonly [x: number, y: number, z: number])[];
   /** Halve breedte. */
   half: number;
+  /** Halve breedte waar het plastic ophoudt, als de helling smaller wordt. */
+  end?: number;
   /** Vanaf dit deel van de lengte is het een draadbaan in plaats van plastic. */
   wireFrom?: number;
   /** Vanaf dit deel telt de helling als gehaald. */

@@ -5,7 +5,7 @@ import {
 } from "@fortawesome/free-regular-svg-icons";
 import {
   faArrowRight, faArrowRightFromBracket, faArrowRotateRight, faBars, faBookOpen, faBullseye, faCheck, faChevronDown, faCodeMerge, faCrown, faDisplay, faDownload, faEuroSign, faFireFlameCurved, faGamepad, faGlobe, faGolfBallTee,
-  faKey, faLink, faLocationDot, faLock, faMagnifyingGlass, faMinus, faMobileScreenButton, faPhone, faPlay, faPlus, faPrint, faQrcode, faShuffle, faSitemap, faSliders, faStopwatch, faTabletScreenButton, faTrophy, faUserGroup,
+  faKey, faLink, faLocationDot, faLock, faMagnifyingGlass, faMinus, faMobileScreenButton, faPause, faPhone, faPlay, faPlus, faPrint, faQrcode, faShuffle, faSitemap, faSliders, faStopwatch, faTabletScreenButton, faTrophy, faUserGroup,
   faVolumeHigh, faVolumeXmark, faWrench, faXmark, type IconDefinition,
 } from "@fortawesome/free-solid-svg-icons";
 
@@ -13,7 +13,7 @@ const omtrek = (icon: IconDefinition) => ({ icon, open: true });
 const P = {
   flipper: omtrek(faGamepad), bal: faCircleDot, kast: omtrek(faTabletScreenButton), beker: omtrek(faTrophy), kroon: omtrek(faCrown), vuur: omtrek(faFireFlameCurved),
   kalender: faCalendarDays, agenda: faCalendarPlus, klok: faClock, stopwatch: omtrek(faStopwatch), pin: omtrek(faLocationDot), route: faCompass,
-  spelers: omtrek(faUserGroup), speler: faUser, qr: faQrcode, tv: omtrek(faDisplay), telefoon: omtrek(faMobileScreenButton), speel: omtrek(faPlay),
+  spelers: omtrek(faUserGroup), speler: faUser, qr: faQrcode, tv: omtrek(faDisplay), telefoon: omtrek(faMobileScreenButton), speel: omtrek(faPlay), pauze: omtrek(faPause),
   plus: faPlus, minder: faMinus, ok: faCheck, kruis: faXmark, schud: faShuffle, opnieuw: faArrowRotateRight, pijl: faArrowRight, omlaag: faChevronDown, menu: faBars,
   weg: faTrashCan, kopie: faCopy, regel: faSliders, camera: faCamera, link: faLink, download: omtrek(faDownload), deel: faShareFromSquare, print: omtrek(faPrint), potlood: faPenToSquare,
   doel: faBullseye, sleutel: omtrek(faKey), slot: omtrek(faLock), uit: faArrowRightFromBracket, mail: faEnvelope, bel: omtrek(faPhone), bericht: faBell, zoek: faMagnifyingGlass, oog: faEye,

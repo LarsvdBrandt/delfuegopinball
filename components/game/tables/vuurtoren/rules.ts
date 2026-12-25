@@ -32,9 +32,10 @@ export class VuurtorenRules implements Rules {
   tide = { left: 0, hits: 0 };
   stats = { ships: 0, gusts: 0 };
 
-  private turn = TURN;
+  /** Zo lang blijft het licht nog op dit schot staan. */
+  turn = TURN;
   private way = 1;
-  private back = 0;
+  back = 0;
   private launched = -1;
   private extra = { ships: false, points: false };
   private calm = 0; // de kolk staat even stil als hij een bal uitspuugt

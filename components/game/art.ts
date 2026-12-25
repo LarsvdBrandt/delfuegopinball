@@ -1,7 +1,7 @@
 import type { Machine } from "./engine";
 import type { Ctx, Look } from "./paint";
 import type { Renderer } from "./render";
-import type { Bumper, Lamp } from "./types";
+import type { Bumper } from "./types";
 
 /** Hoe een kast eruitziet. Alles wat stilstaat wordt een keer getekend. */
 export interface Art {
@@ -23,6 +23,8 @@ export interface Art {
   over?(r: Renderer, g: Machine, dt: number): void;
   /** Op het verhoogde speelveld, onder de ballen daar. */
   onUpper?(r: Renderer, g: Machine, dt: number): void;
-  /** Vaste lampjes die niet als uit getekend hoeven te worden. */
-  skip?(l: Lamp): boolean;
+  /** De lampjes staan al op de tekening: die lichten dan zelf op. */
+  foto?: boolean;
+  /** Plaatjes die er eerst moeten zijn. */
+  laad?(): Promise<void>;
 }

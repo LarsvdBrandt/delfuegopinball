@@ -191,7 +191,7 @@ function apron(ctx: Ctx, logo: HTMLImageElement | null) {
   for (const [d, c, w] of [[5, CREME, 6], [13, ROOD, 10], [21, CREME, 6]] as const) { ctx.strokeStyle = c; ctx.lineWidth = w; poly(ctx, shape.slice(0, 6).map(([x, y]) => [x, y + d] as const), false); ctx.stroke(); }
   ctx.restore();
   text(ctx, "DE VUURTOREN", 132, 1080, 20, CREME, { italic: false });
-  text(ctx, "DEL FUEGO  2024", 536, 1080, 20, CREME, { italic: false });
+  text(ctx, "DEL FUEGO", 536, 1080, 20, CREME, { italic: false });
   if (logo) ctx.drawImage(logo, MID - 41, 1019, 82, (82 * logo.naturalHeight) / logo.naturalWidth);
 }
 
@@ -278,7 +278,7 @@ function towerImage() {
 }
 
 /** Schuimstrepen die de put in draaien. */
-function whirlImage() {
+export function whirlImage() {
   const size = (KOLK.r + 6) * 4, c = canvas(size, size), ctx = c.getContext("2d")!, r = KOLK.r + 5;
   ctx.scale(2, 2); ctx.translate(size / 4, size / 4);
   ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.clip();

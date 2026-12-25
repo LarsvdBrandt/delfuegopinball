@@ -151,7 +151,7 @@ function apron(ctx: Ctx, logo: HTMLImageElement | null) {
     ctx.strokeStyle = INKT; ctx.lineWidth = 2; ctx.strokeRect(x + 3, 1055, 106, 34);
   }
   text(ctx, "5 BALLEN", 114, 1073, 21, INKT, { italic: false });
-  text(ctx, "WEERT 1965", 454, 1073, 19, INKT, { italic: false });
+  text(ctx, "DEL FUEGO", 454, 1073, 19, INKT, { italic: false });
   disc(ctx, MID, 1066, 44, INKT);
   if (logo) ctx.drawImage(logo, MID - 37, 1027, 74, (74 * logo.naturalHeight) / logo.naturalWidth);
 }

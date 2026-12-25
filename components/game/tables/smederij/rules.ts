@@ -22,7 +22,7 @@ export class SmederijRules implements Rules {
   swap = false;
   skill = false;
 
-  private back = { ijzer: 0, blok: 0 };
+  back = { ijzer: 0, blok: 0 };
 
   constructor(private g: Machine) {}
 

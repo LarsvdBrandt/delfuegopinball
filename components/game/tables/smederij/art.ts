@@ -164,7 +164,7 @@ function apron(ctx: Ctx, logo: HTMLImageElement | null) {
   }
   ctx.restore();
   text(ctx, "DE SMEDERIJ", 118, 1083, 19, CREME, { italic: false });
-  text(ctx, "WEERT  1981", 450, 1083, 19, CREME, { italic: false });
+  text(ctx, "DEL FUEGO", 450, 1083, 19, CREME, { italic: false });
   if (logo) ctx.drawImage(logo, MID - 41, 1019, 82, (82 * logo.naturalHeight) / logo.naturalWidth);
 }
 

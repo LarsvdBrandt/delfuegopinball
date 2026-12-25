@@ -37,6 +37,15 @@ Zonder sleutels werken al: het register van [OPDB](https://opdb.org), de tips va
 
 `/api/cron` haalt elke ochtend alles op. In Beheer, Instellingen zie je wat er wanneer binnenkwam. Dat houdt ook de gratis database wakker.
 
+## Online kasten
+
+Vier verzonnen kasten op `/spelen`, in 3D met [three](https://threejs.org) (MIT). Per kast staan indeling, regels, uitleg en 3D-beeld in `components/game/tables/<kast>`. De beelden in `public/spel` en het plaatje in rust maak je opnieuw met:
+
+```bash
+node vpx/web/bak.mjs [kast]   # platen en licht bakken
+node vpx/web/stil.mjs         # plaatje in rust
+```
+
 ## Reservekopie
 
 De gratis database maakt er zelf geen. `/api/cron` bewaart daarom elke dag een kopie, veertien dagen lang. Downloaden kan bij Beheer, Instellingen. Is er iets verdwenen, dan zet dit alleen terug wat ontbreekt:

@@ -36,7 +36,7 @@ describe("tank en vlammen", () => {
     const { g, rules } = play();
     rules.startBrand(4);
     rules.flames = [0, 0, 2, 0, 0];
-    wait(g, 9, 300, 560);
+    wait(g, 9, 213, 500);
     expect(rules.flames.reduce((a, b) => a + b)).toBeGreaterThan(2);
     expect(rules.flames[0] + rules.flames[4]).toBe(0);
     rules.flames = [2, 0, 0, 0, 0];
@@ -48,7 +48,7 @@ describe("tank en vlammen", () => {
     const { g, rules } = play();
     rules.startBrand(3);
     rules.flames = [3, 3, 3, 3, 2];
-    until(g, () => { put(g, 300, 560); return !rules.brand; }, 20);
+    until(g, () => { put(g, 213, 500); return !rules.brand; }, 20);
     expect(rules.done[3]).toBe(false);
   });
 });
@@ -61,7 +61,7 @@ describe("branden", () => {
     expect(rules.brand?.name).toBe(name);
     // Verliezen door de tijd
     let texts: string[] = [];
-    texts = until(g, () => { for (const b of g.balls) if (!b.held) { put(g, 300, 560); } rules.flames.fill(0); return !rules.brand; }, 60);
+    texts = until(g, () => { for (const b of g.balls) if (!b.held) { put(g, 213, 500); } rules.flames.fill(0); return !rules.brand; }, 60);
     expect(texts).toContain("VERLOREN");
     expect(rules.done[i]).toBe(false);
     // Winnen met de echte schoten
@@ -147,7 +147,7 @@ describe("multiballs", () => {
   it("Inferno verloren: na 90 seconden is het te laat", () => {
     const { g, rules } = inferno();
     until(g, () => g.balls.length === 4, 14);
-    const texts = until(g, () => { g.balls.forEach((b, i) => { if (!b.held) put(g, 180 + i * 60, 560, 0, 0, 0, b); }); return !rules.multi; }, 95);
+    const texts = until(g, () => { g.balls.forEach((b, i) => { if (!b.held) put(g, 130 + i * 40, 500, 0, 0, 0, b); }); return !rules.multi; }, 95);
     expect(texts).toContain("TE LAAT");
     expect(rules.flames).toEqual([0, 0, 0, 0, 0]);
   });
@@ -187,7 +187,7 @@ describe("kleinere regels", () => {
     expect(rules.kick).toBe(true);
     into(g, "nooduitgang");
     const h = g.holeAt("nooduitgang");
-    until(g, () => g.balls[0].y < h.y - 250, 4);
+    until(g, () => g.balls[0].y < h.y - 200, 4);
     expect(rules.kick).toBe(false);
   });
 

@@ -1,58 +1,82 @@
 // De schermen boven de kast: puntjes, segmenten of draaiende rollen, elk uit zijn eigen tijd.
 import { DotScreen, eachDot, textWidth } from "@/lib/dots";
-import { number } from "@/lib/format";
 import type { Machine } from "./engine";
+import type { TableInfo } from "./tables/catalog";
 import type { GameEvent } from "./types";
 
 export type Show = Extract<GameEvent, { type: "show" }>;
-export type View = { g: Machine; now: number; show: Show | null; idle: string[]; calm: boolean };
+export type View = {
+  g: Machine; now: number; show: Show | null; calm: boolean;
+  /** Vertaalt een tekst van de spelregels, en schrijft een getal. */
+  zeg(tekst: string): string; getal(n: number): string;
+  /** Wat je nu moet raken. */
+  hint?: string;
+  /** Een voorbeeld uit de uitleg: dan hoeft de speler niets af te schieten. */
+  demo?: boolean;
+};
+/** Wat er staat zolang er niemand speelt: de naam van de kast, en de kampioen. Dat beeld staat stil. */
+export type Rust = { naam: string; kampioen?: string; score?: number; zeg(tekst: string): string };
 export interface Display {
-  paint(ctx: CanvasRenderingContext2D, w: number, h: number, v: View): void;
+  /** `vers`: er stond net iets anders op het doek, dus teken alles. */
+  paint(ctx: CanvasRenderingContext2D, w: number, h: number, v: View, vers?: boolean): void;
+  rust(ctx: CanvasRenderingContext2D, w: number, h: number, r: Rust): void;
+}
+
+/** Hoe groot het doek moet zijn. Bij puntjes precies een heel aantal pixels per puntje, dan hoeft alleen getekend te worden wat verandert. */
+export function glasMaat(kind: TableInfo["display"], breed: number, hoog: number): [number, number] {
+  const k = Math.min(1.5, devicePixelRatio), s = Math.max(1, Math.round((breed * k) / 128));
+  return kind === "dots" ? [128 * s, 32 * s] : [Math.round(breed * k), Math.round(hoog * k)];
 }
 
 const wait = (g: Machine) => g.waiting && !g.charging && g.phase === "playing" && g.inPlay === 1;
+/** De regel onder de score: hoe je afschiet, hoe het ervoor staat, of wat je nu moet raken. */
+const onder = ({ g, now, zeg, hint, demo }: View) => zeg(!demo && wait(g) && Math.floor(now / 1600) % 2 ? "HOU VAST, LAAT LOS" : hint && !wait(g) && Math.floor(now / 2600) % 2 ? hint : g.rules.line());
 
 // ---------- Puntjesscherm ----------
 
 /** Cijfers met smalle punten ertussen, zodat ook honderden miljoenen passen. */
-const scoreWidth = (t: string, k: number) => [...t].reduce((w, c) => w + (c === "." ? 3 : 6) * k, -k);
+const scoreWidth = (t: string, k: number) => [...t].reduce((w, c) => w + (".,".includes(c) ? 3 : 6) * k, -k);
 
 class Dots implements Display {
   private screen = new DotScreen(128, 32);
 
-  paint(ctx: CanvasRenderingContext2D, w: number, h: number, { g, now, show, idle, calm }: View) {
-    const s = this.screen;
+  paint(ctx: CanvasRenderingContext2D, w: number, _h: number, view: View, vers = false) {
+    const s = this.screen, { g, now, show, calm, zeg, getal } = view;
     s.clear();
-    if (g.phase === "attract") {
-      if (!calm) s.fire(0.5);
-      this.line(idle[Math.floor(now / 2200) % idle.length], 8);
-    } else if (show) {
-      if (show.big && !calm) this.scene(show.scene, now);
-      if (!show.big || calm || Math.floor(now / 110) % 4) this.line(show.text, show.sub ? 3 : 9);
-      if (show.sub) s.text(show.sub, 22, { v: 3 });
+    if (show) {
+      if (show.big && !calm) this.scene(show.scene, now, !!show.sub);
+      if (!show.big || calm || Math.floor(now / 110) % 4) this.line(zeg(show.text), show.sub ? 3 : 9);
+      if (show.sub) s.text(zeg(show.sub), 22, { v: 3 });
     } else {
-      const text = number(g.score), k = scoreWidth(text, 2) <= 126 ? 2 : 1;
+      const text = getal(g.score), k = scoreWidth(text, 2) <= 126 ? 2 : 1;
       let x = Math.round((128 - scoreWidth(text, k)) / 2);
       for (const c of text) {
-        eachDot(c, c === "." ? x - 2 * k : x, k === 2 ? 3 : 7, k, (px, py) => s.dot(px, py, 3));
-        x += (c === "." ? 3 : 6) * k;
+        eachDot(c, ".,".includes(c) ? x - 2 * k : x, k === 2 ? 3 : 7, k, (px, py) => s.dot(px, py, 3));
+        x += (".,".includes(c) ? 3 : 6) * k;
       }
-      s.text(wait(g) && Math.floor(now / 500) % 2 ? "HOU VAST, LAAT LOS" : g.rules.line(), 23, { v: 2 });
+      s.text(onder(view), 23, { v: 2 });
     }
-    s.draw(ctx, w, h);
+    s.update(ctx, w / 128, vers);
   }
 
+  rust(ctx: CanvasRenderingContext2D, w: number, _h: number, { naam, kampioen }: Rust) {
+    this.screen.clear();
+    this.line(naam, kampioen ? 4 : 9);
+    if (kampioen) this.screen.text(kampioen, 22, { v: 2 });
+    this.screen.update(ctx, w / 128, true);
+  }
   private line(text: string, y: number) {
     const k = textWidth(text, 2) <= 126 ? 2 : 1;
     this.screen.text(text, k === 2 ? y : y + 4, { scale: k });
   }
 
-  private scene(name: Show["scene"], now: number) {
+  /** `rustig`: er staat ook tekst onderin, dus daar blijft het water donker. */
+  private scene(name: Show["scene"], now: number, rustig: boolean) {
     const s = this.screen, t = now / 1000;
     if (name === "water") {
       for (let x = 0; x < s.w; x++) {
         const top = 25 + Math.sin(x * 0.16 + t * 7) * 2.4 + Math.sin(x * 0.07 - t * 4) * 2;
-        for (let y = Math.floor(top); y < s.h; y++) s.dot(x, y, y < top + 1 ? 3 : 1);
+        for (let y = Math.floor(top); y < s.h; y++) s.dot(x, y, y < top + 1 && !rustig ? 3 : 1);
       }
       for (let i = 0; i < 16; i++) s.dot((i * 53) % 128, (i * 17 + t * 46) % 32, 2);
     } else if (name === "ballen") {
@@ -65,7 +89,7 @@ class Dots implements Display {
         const a = (i / 40) * 6.283, r = (t * 90 + i * 11) % 76;
         s.dot(64 + Math.cos(a) * r, 16 + Math.sin(a) * r * 0.5, 1 + (i % 2));
       }
-    } else s.fire(0.8);
+    } else s.fire(rustig ? 0.5 : 0.8);
   }
 }
 
@@ -97,19 +121,21 @@ function segment(ctx: CanvasRenderingContext2D, ch: string, x: number, y: number
   }
 }
 class Segments implements Display {
-  paint(ctx: CanvasRenderingContext2D, w: number, h: number, { g, now, show, idle }: View) {
+  paint(ctx: CanvasRenderingContext2D, w: number, h: number, view: View) {
+    const { g, now, show, zeg, getal } = view, blink = Math.floor(now / 140) % 4 > 0;
+    this.toon(ctx, w, h, show ? (show.big && !blink ? "" : zeg(show.text)) : getal(g.score), show?.sub ? zeg(show.sub) : onder(view));
+  }
+  rust(ctx: CanvasRenderingContext2D, w: number, h: number, { naam, kampioen }: Rust) { this.toon(ctx, w, h, naam, kampioen ?? ""); }
+  private toon(ctx: CanvasRenderingContext2D, w: number, h: number, top: string, low: string) {
     ctx.fillStyle = "#0b0402";
     ctx.fillRect(0, 0, w, h);
-    const blink = Math.floor(now / 140) % 4 > 0;
-    const top = g.phase === "attract" ? idle[Math.floor(now / 2200) % idle.length] : show ? (show.big && !blink ? "" : show.text) : number(g.score);
-    const low = g.phase === "attract" ? "" : show?.sub ?? (wait(g) && Math.floor(now / 500) % 2 ? "HOU VAST LAAT LOS" : g.rules.line());
     this.row(ctx, top, w, h * 0.14, h * 0.42, 13, "#ff7a1a", "#2a1006");
     this.row(ctx, low, w, h * 0.7, h * 0.18, 26, "#ffb340", "#200c05");
   }
   private row(ctx: CanvasRenderingContext2D, text: string, w: number, y: number, h: number, cells: number, on: string, off: string) {
     const chars: { ch: string; dot: boolean }[] = [];
     for (const ch of text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase()) {
-      if (ch === "." && chars.length) chars[chars.length - 1].dot = true;
+      if (".,".includes(ch) && chars.length) chars[chars.length - 1].dot = true;
       else chars.push({ ch, dot: false });
     }
     const n = Math.max(cells, chars.length), step = (w * 0.95) / n, cw = step * 0.62;
@@ -130,9 +156,21 @@ class Reels implements Display {
   private at: number[] = [];
   private last = 0;
 
-  paint(ctx: CanvasRenderingContext2D, w: number, h: number, { g, now, show, idle }: View) {
-    const dt = Math.min(0.1, (now - this.last) / 1000), font = getComputedStyle(document.body).fontFamily;
+  paint(ctx: CanvasRenderingContext2D, w: number, h: number, { g, now, show, zeg, hint }: View) {
+    const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
+    const label = this.kast(ctx, w, h, dt, g.score, zeg("VRIJE BAL"), g);
+    if (show && !/^BAL \d/.test(show.text)) label(show.sub ? `${zeg(show.text)}  ${zeg(show.sub)}` : zeg(show.text), w / 2, Math.floor(now / 160) % 3 > 0);
+    else if (hint && Math.floor(now / 2600) % 2) label(zeg(hint), w / 2, true);
+    else for (let i = 1; i <= g.table.balls; i++) label(String(i), w / 2 + (i - (g.table.balls + 1) / 2) * w * 0.07, g.phase === "playing" && g.ballNr === i);
+  }
+  rust(ctx: CanvasRenderingContext2D, w: number, h: number, { naam, kampioen, score = 0, zeg }: Rust) {
+    this.at.length = 0;
+    this.kast(ctx, w, h, 0, score, zeg("VRIJE BAL"))(kampioen ?? naam, w / 2, true);
+  }
+  /** De glasplaat met de rollen en de lampjes ernaast. */
+  private kast(ctx: CanvasRenderingContext2D, w: number, h: number, dt: number, score: number, vrij: string, g?: Machine) {
+    const font = getComputedStyle(document.body).fontFamily;
     ctx.fillStyle = "#7c0d08";
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = "#a3160a";
@@ -149,7 +187,7 @@ class Reels implements Display {
     ctx.fillStyle = "#1a0703";
     ctx.fillRect(x0 - w * 0.012, y0 - h * 0.045, digits * rw + w * 0.024, rh + h * 0.09);
     for (let i = 0; i < digits; i++) {
-      const want = Math.floor(g.score / 10 ** (digits - 1 - i)) % 10, at = (this.at[i] ??= 0);
+      const want = Math.floor(score / 10 ** (digits - 1 - i)) % 10, at = (this.at[i] ??= want);
       const gap = (want - at + 10) % 10;
       this.at[i] = gap < 0.02 || gap > 9.98 ? want : (at + Math.min(gap, dt * 14)) % 10;
       const x = x0 + i * rw, base = Math.floor(this.at[i]), off = this.at[i] - base;
@@ -173,14 +211,12 @@ class Reels implements Display {
       ctx.restore();
     }
     const side = (t: string, x: number, on: boolean, y: number) => label(t, x, on, y, h * 0.17);
-    side("TILT", w * 0.1, g.tilted, h * 0.3);
-    side("VRIJE BAL", w * 0.1, g.extraBalls > 0, h * 0.6);
-    side("GAME", w * 0.9, g.phase !== "playing", h * 0.3);
-    side("OVER", w * 0.9, g.phase !== "playing", h * 0.6);
-    if (g.phase === "attract") label(idle[Math.floor(now / 2200) % idle.length], w / 2, true);
-    else if (show && !/^BAL \d/.test(show.text)) label(show.sub ? `${show.text}  ${show.sub}` : show.text, w / 2, Math.floor(now / 160) % 3 > 0);
-    else for (let i = 1; i <= g.table.balls; i++) label(String(i), w / 2 + (i - (g.table.balls + 1) / 2) * w * 0.07, g.phase === "playing" && g.ballNr === i);
+    side("TILT", w * 0.1, !!g?.tilted, h * 0.3);
+    side(vrij, w * 0.1, !!g?.extraBalls, h * 0.6);
+    side("GAME", w * 0.9, g?.phase !== "playing", h * 0.3);
+    side("OVER", w * 0.9, g?.phase !== "playing", h * 0.6);
+    return label;
   }
 }
 
-export const makeDisplay = (kind: "dots" | "segmenten" | "rollen"): Display => (kind === "segmenten" ? new Segments() : kind === "rollen" ? new Reels() : new Dots());
+export const makeDisplay = (kind: TableInfo["display"]): Display => (kind === "segmenten" ? new Segments() : kind === "rollen" ? new Reels() : new Dots());

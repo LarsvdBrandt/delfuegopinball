@@ -12,7 +12,7 @@ export type Table = {
   /** Hoe vaak je mag duwen voor de kast op tilt gaat. */
   warnings: number;
 };
-export type Flipper = FlipperSpec & { rest: number; up: number; angle: number; omega: number; on: boolean };
+export type Flipper = FlipperSpec & { rest: number; up: number; r0: number; r1: number; speed: number; angle: number; omega: number; on: boolean };
 
 const GRAVITY = 950;
 const CLIMB = 4.2; // hoogte kost op een helling meer dan afstand op het veld
@@ -67,13 +67,13 @@ export class Machine {
   private plans: ({ at: number } | null)[] = [];
   private hold: number[] = [];
 
-  constructor(readonly table: Table, readonly rng: () => number = Math.random) {
+  constructor(readonly table: Table, public rng: () => number = Math.random) {
     const l = (this.layout = table.layout);
     this.tracks = l.ramps.map(buildTrack);
     this.walls = [...l.walls, ...this.tracks.flatMap(rampSides)];
     this.solid = new Uint8Array(this.walls.length).fill(1);
     this.walls.forEach((s, i) => { if (s.id) this.index.set(s.id, i); if (s.switched) this.solid[i] = 0; });
-    this.flippers = l.flippers.map((f) => ({ ...f, rest: f.rest ?? 0.5, up: f.up ?? -0.5, angle: f.rest ?? 0.5, omega: 0, on: false }));
+    this.flippers = l.flippers.map((f) => ({ ...f, rest: f.rest ?? 0.5, up: f.up ?? -0.5, r0: f.r0 ?? FLIP_R0, r1: f.r1 ?? FLIP_R1, speed: f.speed ?? 1, angle: f.rest ?? 0.5, omega: 0, on: false }));
     for (const s of l.spinners) this.spin[s.id] = { angle: 0, speed: 0 };
     this.cols = Math.ceil(l.w / CELL) + 1;
     this.buildGrid();
@@ -115,6 +115,11 @@ export class Machine {
     this.locked = {};
     this.fieldsOn = {};
     this.raising.clear();
+    this.carry = this.pause = 0;
+    this.plans = [];
+    this.hold = [];
+    this.flippers.forEach((f) => { f.on = false; f.angle = f.rest; f.omega = 0; });
+    for (const k in this.spin) this.spin[k] = { angle: 0, speed: 0 };
     this.walls.forEach((s, i) => (this.solid[i] = s.switched ? 0 : 1));
     this.rules.newGame();
     this.nextBall();
@@ -167,6 +172,13 @@ export class Machine {
     this.pending += n;
     this.pendingWait = Math.max(this.pendingWait, 0.5);
     if (save) this.protect(save);
+  }
+  /** Eén bal over en niets meer onderweg. Voor de voorbeelden bij de uitleg. */
+  single(): Ball {
+    this.pending = 0;
+    this.spawning = [];
+    this.balls = [this.balls.find((b) => !b.onPlunger) ?? this.newBall()];
+    return this.balls[0];
   }
   protect(seconds: number) {
     this.saveLeft = Math.max(this.saveLeft, seconds);
@@ -356,9 +368,9 @@ export class Machine {
   private swing(f: Flipper) {
     const goal = f.on ? f.up : f.rest, way = Math.sign(goal - f.angle);
     if (!way) { f.omega = 0; return; }
-    const speed = f.on ? FLIP_SPEED : 14;
+    const speed = (f.on ? FLIP_SPEED : 14) * f.speed;
     f.omega = Math.sign(f.omega) === way || !f.omega ? f.omega : 0;
-    f.omega = way * Math.min(speed, Math.abs(f.omega) + (f.on ? FLIP_POWER : 260) * STEP);
+    f.omega = way * Math.min(speed, Math.abs(f.omega) + (f.on ? FLIP_POWER : 260) * f.speed * STEP);
     const next = f.angle + f.omega * STEP;
     if ((goal - next) * way <= 0) { f.angle = goal; return; } // de volgende stap staat hij stil
     f.angle = next;
@@ -420,7 +432,8 @@ export class Machine {
   private slide(b: Ball) {
     const t = this.tracks[b.ramp];
     // Op een draadbaan ligt de bal klem tussen de rails.
-    const half = b.s > t.length * (t.spec.wireFrom ?? 2) ? Math.max(1.5, Math.abs(b.u) - 40 * STEP) : t.spec.half - BALL_R;
+    const { half: wide, end = wide, wireFrom = 2 } = t.spec, along = b.s / (t.length * Math.min(1, wireFrom));
+    const half = along > 1 ? Math.max(1.5, Math.abs(b.u) - 40 * STEP) : wide + (end - wide) * along - BALL_R;
     let i = Math.max(0, Math.min(t.n, Math.round(b.s / t.ds)));
     b.v += (GRAVITY * (t.ty[i] - CLIMB * t.climb[i]) - b.v * 0.12 - Math.sign(b.v) * 14) * STEP;
     b.w += (-t.bend[i] * b.v * b.v + GRAVITY * t.tx[i] - b.w * 5) * STEP;
@@ -535,7 +548,7 @@ export class Machine {
     const rx = b.x - f.x, ry = b.y - f.y;
     const t = Math.max(0, Math.min(f.length, rx * cos + ry * sin));
     const cx = cos * t, cy = sin * t;
-    const nx = rx - cx, ny = ry - cy, d = Math.hypot(nx, ny), reach = BALL_R + FLIP_R0 + ((FLIP_R1 - FLIP_R0) * t) / f.length;
+    const nx = rx - cx, ny = ry - cy, d = Math.hypot(nx, ny), reach = BALL_R + f.r0 + ((f.r1 - f.r0) * t) / f.length;
     if (d >= reach || d === 0) return;
     const w = f.omega * f.side;
     const force = this.bounce(b, nx / d, ny / d, reach - d, 0.3, -w * cy, w * cx);

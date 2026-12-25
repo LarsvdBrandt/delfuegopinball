@@ -55,6 +55,10 @@ Volgorde is door de opdrachtgever bepaald: echte toernooien op de echte kasten e
 - [x] Hoofdkast met ramps, gaten en het blusverhaal met multiballs
 - [x] Meer kasten, elk met eigen indeling en regels: De Vuurtoren, De Smederij, Vuurvreter
 - [x] Topscores per kast
+- [x] Tafels in 3D, gebouwd met three. Tot iemand op Start drukt is het een plaatje, dan pas laadt het spel; vonken staan stil tijdens het spelen
+- [x] Klikbare uitleg: elk onderdeel heeft een voorbeeld op de tafel zelf
+- [x] Verhaal per kast (verzonnen, dat staat erbij) en alles in het Engels
+- [ ] Spelen op een echte telefoon proberen (alleen nagebootst)
 ## 4. Virtuele flipperkast voor Visual Pinball X, zijproject
 - [x] Formaat, standaardmaten, regels van bekende kasten
 - [x] Tafel met ramps en gaten, artwork, script, geluid

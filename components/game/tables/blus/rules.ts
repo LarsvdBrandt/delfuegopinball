@@ -1,7 +1,7 @@
 // Spelregels van Blus het vuur, volgens docs/kast-blus-het-vuur.md.
 import type { Machine } from "../../engine";
 import type { Ball, Rules, What } from "../../types";
-import { type Shot, SHOTS } from "./layout";
+import { inCellar, type Shot, SHOTS } from "./layout";
 
 export const BRANDS = ["keuken", "zolder", "werkplaats", "kelder", "speelhal"] as const;
 export type Brand = (typeof BRANDS)[number];
@@ -38,11 +38,12 @@ export class BlusRules implements Rules {
   combo = { left: 0, n: 0, last: "" };
   stats = { flames: 0, ramps: 0, bumps: 0 };
 
-  private spread = 0;
-  private bankBack = 0;
-  private extra = { brands: false, points: false };
+  /** Seconden tot het vuur overslaat, tot D-E-L weer omhoog komt, en dat de nooduitgang nog open blijft. */
+  spread = 0;
+  bankBack = 0;
+  extra = { brands: false, points: false };
   private launched = -1;
-  private kickOff = 0;
+  kickOff = 0;
 
   constructor(private g: Machine) {}
 
@@ -265,7 +266,7 @@ export class BlusRules implements Rules {
     if (name === "kelder") { this.flames[2] = 1; g.raise(...BANK); }
     if (name === "speelhal") this.flames[this.brand.at] = 2;
     g.cue("mode");
-    g.show(name, { keuken: "RAAK ALLES", zolder: "HELLINGEN OM EN OM", werkplaats: "BUMPERS EN SPINNER", kelder: "D-E-L EN DE KELDER", speelhal: "VOLG HET VUUR" }[name], true, "vuur");
+    g.show(name.toUpperCase(), { keuken: "RAAK ALLES", zolder: "HELLINGEN OM EN OM", werkplaats: "BUMPERS EN SPINNER", kelder: "D-E-L EN DE KELDER", speelhal: "VOLG HET VUUR" }[name], true, "vuur");
   }
 
   /** Bumpers en spinner koelen de motor in de werkplaats. */
@@ -474,7 +475,10 @@ export class BlusRules implements Rules {
     this.kickOff = Math.max(0, this.kickOff - dt);
     this.combo.left = Math.max(0, this.combo.left - dt);
     this.heat = Math.max(0, this.heat - dt * 0.03);
-    if (this.bankBack > 0 && (this.bankBack -= dt) <= 0) g.raise(...BANK);
+    if (this.bankBack > 0 && (this.bankBack -= dt) <= 0) {
+      if (g.balls.some(inCellar)) this.bankBack = 0.2; // niet dichtdoen achter een bal
+      else g.raise(...BANK);
+    }
     if (!this.extra.points && g.phase === "playing" && g.score >= 30e6) {
       this.extra.points = true;
       this.extraBall();
@@ -537,42 +541,45 @@ export class BlusRules implements Rules {
   }
 
   lamp(id: string): number {
-    const { g, brand } = this, [kind, name] = id.split("-");
+    const { g, brand } = this, [kind, name] = id.split("-"), i = SHOTS.indexOf(name as Shot);
     switch (kind) {
       case "blus": {
-        const i = LANES.indexOf(name);
-        return this.skill === i ? 3 : this.lanes[i] ? 1 : 0;
+        const lane = LANES.indexOf(name);
+        return this.skill === lane ? 3 : this.lanes[lane] ? 1 : 0;
       }
       case "fuego": return this.letters[FUEGO.indexOf(name as "f")] ? 1 : 0;
+      case "del": return g.isDown(id) ? 1 : brand?.name === "kelder" ? 3 : 0;
       case "brand": {
-        const i = BRANDS.indexOf(name as Brand);
-        return brand?.index === i ? 3 : this.done[i] ? 1 : i === this.next && this.lit && !this.multi ? 2 : 0;
+        const n = BRANDS.indexOf(name as Brand);
+        return brand?.index === n ? 3 : this.done[n] ? 1 : n === this.next && this.lit && !this.multi && !brand && !this.allDone ? 2 : 0;
       }
       case "inferno": return this.multi === "inferno" ? 3 : this.allDone ? (this.lit ? 2 : 1) : 0;
-      case "tank": return this.tank >= +name * 10 ? (this.tank >= 100 ? 2 : 1) : 0;
+      case "tank": return this.tank >= +name ? (this.tank >= 100 ? 2 : 1) : 0;
       case "x": return this.bonusX >= +name ? 1 : 0;
       case "slot": {
         const n = g.locked.kelder ?? 0;
-        return this.multi === "uitslaand" ? 3 : +name <= n ? 1 : +name === n + 1 && this.bankDown ? 2 : 0;
+        return this.multi === "uitslaand" ? 3 : +name <= n ? 1 : +name === n + 1 && this.bankDown && !this.multi ? 2 : 0;
       }
       case "kelder": return this.multi === "uitslaand" || (brand?.name === "kelder" && this.bankDown) ? 3 : this.bankDown && !this.multi ? 2 : 0;
       case "nood": return this.kick ? 1 : this.kickOff > 0 ? 3 : 0;
+      case "in": return g.flash[id] > 0 ? 1 : 0;
+      case "vlam": return this.saved ? 1 : this.flames[i] ? 2 : 0;
+      // Een pijl zegt altijd: hier moet de bal heen.
       case "pijl": {
-        const i = SHOTS.indexOf(name as Shot);
-        if (this.flames[i] && !this.saved) return 1;
-        if (this.multi === "uitslaand" && RAMPS.includes(name as Shot)) return 3;
-        if (this.brand?.name === "keuken" || i !== 2) return 0;
-        return this.ready === "brand" || this.ready === "inferno" ? 2 : 0;
-      }
-      case "nat": {
-        const i = SHOTS.indexOf(name as Shot);
-        if (this.saved) return 1;
-        if (this.flames[i]) return 0;
-        if (i === 2) return this.ready === "blussen" || this.ready === "super" ? 3 : 0;
         if (this.superSkill > 0) return name === "slang" ? 3 : 0;
-        return RAMPS.includes(name as Shot) && !this.multi && this.tank < 100 ? 1 : 0;
+        if (this.combo.left > 0 && RAMPS.includes(name as Shot) && this.combo.last !== name) return 3;
+        if (this.multi === "uitslaand") return RAMPS.includes(name as Shot) ? 3 : 0;
+        if (brand?.name === "keuken") return brand.hit[i] ? 0 : 2;
+        if (this.flames[i]) return 2;
+        if (name === "haard") return this.ready ? 3 : 0;
+        return RAMPS.includes(name as Shot) && !this.multi && !brand && this.tank < 100 ? 1 : 0;
       }
-      case "combo": return this.combo.left > 0 && this.combo.last !== name ? 3 : 0;
+      // Wat de Vuurhaard geeft als de bal er nu in valt.
+      case "klaar": {
+        const now = { blussen: ["blussen", "super"], brand: ["brand", "inferno"] }[name];
+        if (now) return now.includes(this.ready) ? 2 : 0;
+        return name === "extra" ? (g.extraBalls > 0 ? 1 : 0) : !this.multi && !brand && !this.ready ? 1 : 0;
+      }
       case "opnieuw": return g.saveLeft > 0 ? (g.saveLeft < 4 ? 3 : 1) : g.extraBalls > 0 ? 1 : 0;
       default: return 0;
     }
