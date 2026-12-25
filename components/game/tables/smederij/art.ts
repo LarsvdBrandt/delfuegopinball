@@ -194,6 +194,7 @@ export const art: Art = {
     flipper: { body: C.goud, side: ZWART, band: "#2b2523", dot: CREME },
     ramp: "200,200,200", popup: CREME, sparks: ["#ffe9a8", C.goud, C.vlam],
   },
+  icons: { opnieuw: "M19.5 5v5h-5M19 10a7.8 7.8 0 1 0 .8 4" },
   field, covers, apron, under,
   bumper(ctx, b, lit) {
     const { x, y, r } = b;

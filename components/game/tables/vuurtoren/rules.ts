@@ -413,7 +413,7 @@ export class VuurtorenRules implements Rules {
     if (this.multi === "springtij") return `SPRINGTIJ ${Math.ceil(this.tide.left)}  NOG ${20 - this.tide.hits}`;
     if (this.multi) return this.multi === "storm" ? "STORM" : "DRAAIKOLK";
     if (this.rescue > 0) return `HAVEN ${nl(Math.round(this.rescue / 10_000) * 10_000)}`;
-    return `BAL ${this.g.ballNr}  WIND ${this.force}  SCHEPEN ${this.ships}`;
+    return `BAL ${this.g.ballNr}  SCHEPEN ${this.ships}`;
   }
 
   mood() {

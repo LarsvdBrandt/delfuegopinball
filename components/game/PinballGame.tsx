@@ -28,7 +28,8 @@ export function PinballGame({ kast = "blus", champion, onPhase, className = "" }
   const [phase, setPhase] = useState<Phase>("attract");
   const [score, setScore] = useState(0);
   const [muted, setMuted] = useState(false);
-  const championKey = champion ? `${champion.name}|${champion.score}` : "";
+  const champ = useRef(champion);
+  useEffect(() => { champ.current = champion; }, [champion]);
 
   useEffect(() => { onPhase?.(phase); }, [phase, onPhase]);
 
@@ -36,15 +37,16 @@ export function PinballGame({ kast = "blus", champion, onPhase, className = "" }
     let gone = false, stopAll = () => {};
     setReady(false);
     setPhase("attract");
-    void loadTable(info.slug).then(({ table: spec, art }) => {
+    // Het lettertype moet er zijn voor de kast getekend wordt
+    const font = getComputedStyle(document.body).fontFamily, fonts = ["", "italic "].map((i) => document.fonts.load(`${i}800 20px ${font}`));
+    void Promise.all([loadTable(info.slug), Promise.allSettled(fonts)]).then(([{ table: spec, art }]) => {
       if (gone || !table.current || !screen.current || !box.current) return;
       const g = (game.current = new Machine(spec));
       const s = (sound.current = new Sound(info.display));
       const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const render = new Renderer(table.current, g, art, null, calm);
       const display = makeDisplay(info.display), glass = screen.current, dctx = glass.getContext("2d")!;
-      const [champName, champScore] = championKey.split("|");
-      const idle = [info.name.toUpperCase(), "DRUK OP START", ...(champName ? [champName, number(Number(champScore))] : [])];
+      const idle = [info.name.toUpperCase(), "DRUK OP START", ...(champ.current ? [champ.current.name, number(champ.current.score)] : [])];
       const queue: Show[] = [];
       let frame = 0, last = performance.now(), visible = true, glassAt = 0;
 
@@ -62,7 +64,7 @@ export function PinballGame({ kast = "blus", champion, onPhase, className = "" }
       };
       const loop = (now: number) => {
         frame = requestAnimationFrame(loop);
-        const dt = Math.min(0.05, (now - last) / 1000);
+        const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
         last = now;
         if (!visible && g.phase !== "playing") return;
         g.update(dt);
@@ -105,7 +107,7 @@ export function PinballGame({ kast = "blus", champion, onPhase, className = "" }
       };
     });
     return () => { gone = true; stopAll(); };
-  }, [championKey, info]);
+  }, [info]);
 
   const start = useCallback(() => {
     if (!game.current) return;
