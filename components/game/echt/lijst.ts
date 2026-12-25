@@ -1,4 +1,6 @@
 // De kasten uit onze zaal, elk met een eigen uitleg en online te proberen. Licht: ook de server en elke pagina mag dit laden.
+import { VERSIE } from "./versie";
+
 type Bak = { slug: string; name: string; id: string; year: number; display: "dots" | "segmenten"; max: number; /** Waar de regels vandaan komen, als dat niet in de links van het register staat. */ bron?: readonly [naam: string, adres: string] };
 /** `id` is de kast in het register: van de maker en uit het jaar die wij hebben. `max` is hoeveel punten per seconde de ranglijst gelooft. */
 const KASTEN = [
@@ -44,6 +46,8 @@ const alle: readonly EchtInfo<string>[] = KASTEN.map((k) => ({ ...k, w: 600, h: 
 /** Ook wat nog niet af is, voor het bouwen. */
 export const bakVan = (slug: string) => alle.find((k) => k.slug === slug);
 export const ECHT = alle.filter((k): k is EchtInfo => (AF as readonly string[]).includes(k.slug));
+/** Het stilstaande plaatje. Het nummer hoort bij de afspraak in next.config.ts. */
+export const stilVan = (slug: string) => `/spel/${slug}/stil.webp?v=${VERSIE}`;
 export const vindEcht = (slug: unknown) => ECHT.find((k) => k.slug === slug);
 /** De kast bij een nummer uit het register, zoals G43oq-MJp02. Een andere uitvoering van dezelfde kast krijgt dezelfde uitleg. */
 export const echtVan = (opdbId: string | null | undefined) => (opdbId ? ECHT.find((k) => k.id === opdbId) ?? ECHT.find((k) => k.id.split("-")[0] === opdbId.split("-")[0]) : undefined);

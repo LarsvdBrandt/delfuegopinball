@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ECHT } from "@/components/game/echt/lijst";
+import { ECHT, stilVan } from "@/components/game/echt/lijst";
 import { type Eigen, TABLES } from "@/components/game/tables/catalog";
 import { Fact, Icon } from "@/components/Icon";
 import { Kop } from "@/components/Section";
@@ -30,7 +30,7 @@ export default async function Play() {
             {echt.map((k) => (
               <li key={k.slug} className="op">
                 <Link href={k.href} prefetch={false} className="plaat group flex h-full flex-col overflow-hidden">
-                  <span className="relative block aspect-[3/4] overflow-hidden"><Image src={`/spel/${k.slug}/stil.webp`} alt="" fill sizes="(min-width: 1024px) 12rem, (min-width: 640px) 25vw, 50vw" className="object-cover object-[50%_35%] transition-transform duration-500 group-hover:scale-[1.03]" /></span>
+                  <span className="relative block aspect-[3/4] overflow-hidden"><Image src={stilVan(k.slug)} alt="" fill sizes="(min-width: 1024px) 12rem, (min-width: 640px) 25vw, 50vw" className="object-cover object-[50%_35%] transition-transform duration-500 group-hover:scale-[1.03]" /></span>
                   <span className="flex flex-1 flex-col gap-1 p-3"><strong className="leading-snug [overflow-wrap:anywhere]">{k.name}</strong><span className="text-sm text-as">{k.year}</span></span>
                 </Link>
               </li>

@@ -8,7 +8,7 @@ import { useTaal } from "../Taal";
 import { glasMaat, makeDisplay } from "./display";
 import { projectie } from "./drie/kijk";
 import { kijkVan } from "./drie/stand";
-import { vindEcht } from "./echt/lijst";
+import { stilVan, vindEcht } from "./echt/lijst";
 import type { Regel } from "./regels";
 import { Sound } from "./sound";
 import type { Speler } from "./speler";
@@ -215,7 +215,7 @@ export function PinballGame({ kast = "blus", champion, onPhase, regels, onKies, 
         className={`relative mx-auto overflow-hidden rounded-xl border-[6px] border-[#1d0d08] bg-black outline-2 outline-rand w-[min(100%,calc((100dvh-7.5rem)/var(--ratio)))] ${bezig ? "max-lg:w-[min(100%,calc((100dvh-12px)/var(--ratio)))]" : ""}`}>
         <canvas ref={screen} aria-hidden className="block aspect-[4/1] w-full" />
         <div className="relative" style={{ aspectRatio: `1 / ${hoog}` }}>
-          <Image src={kast in STIL ? STIL[kast as Eigen] : `/spel/${kast}/stil.webp`} fill alt={t("{naam}, flipperkast van Del Fuego", { naam: info.name })} loading="eager" fetchPriority="high" sizes="(min-width: 1024px) 36rem, 100vw" className="object-cover" />
+          <Image src={kast in STIL ? STIL[kast as Eigen] : stilVan(kast)} fill alt={t("{naam}, flipperkast van Del Fuego", { naam: info.name })} loading="eager" fetchPriority="high" sizes="(min-width: 1024px) 36rem, 100vw" className="object-cover" />
           <div ref={table} role="img" aria-label={t("Speeltafel. Speel met de pijltjestoetsen en de spatiebalk.")} aria-hidden={!echt} className={`absolute inset-0 ${echt ? "" : "invisible"}`} />
           {phase === "attract" && !laadt && regels?.map((r) => {
             const p = plek(r.punt.x, r.punt.y, r.punt.z);

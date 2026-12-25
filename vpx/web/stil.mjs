@@ -1,6 +1,7 @@
 // Maakt het stilstaande plaatje van elke kast, met het beeld van de site zelf: node vpx/web/stil.mjs [adres] [kast ...]
 // Draai eerst `npx next dev -p 3222`. Er gaat niets naar de database: elke POST wordt tegengehouden.
-import { readFileSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { browser, REPO, sharp } from "./gereedschap.mjs";
 
 const [adres = "http://localhost:3222", ...wens] = process.argv.slice(2), KASTEN = wens.length ? wens : ["blus", "vuurtoren", "smederij", "vuurvreter"];
@@ -34,3 +35,7 @@ for (const kast of KASTEN) {
   await p.close();
 }
 await b.close();
+// Een nieuw nummer zodra er een plaatje verandert, zodat niemand een oud plaatje uit de cache krijgt
+const som = createHash("md5"), map = `${REPO}public/spel/`;
+for (const k of readdirSync(map).sort()) if (existsSync(`${map}${k}/stil.webp`)) som.update(readFileSync(`${map}${k}/stil.webp`));
+writeFileSync(`${REPO}components/game/echt/versie.ts`, `// Gemaakt door vpx/web/stil.mjs: verandert mee met de plaatjes in public/spel.\nexport const VERSIE = "${som.digest("hex").slice(0, 8)}";\n`);
