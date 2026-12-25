@@ -50,6 +50,7 @@ const P = {
   samen: <path d="M4 4l8 8M20 4l-8 8M12 12v9M8.500 17.500 12 21l3.500-3.500" />,
   grafiek: <path d="M4 20.500V12h4v8.500M10 20.500V4h4v16.500M16 20.500V8.500h4v12M2.500 20.500h19" />,
   print: <path d="M7 8V3.500h10V8M7 17H3.500V8h17v9H17M7 13.500h10v7H7z" />,
+  steek: <path d="M14.500 6.500a4.800 4.800 0 0 1 6-3l-3 3 .8 2.700 2.700.8 0 0a4.800 4.800 0 0 1-6.500 3.500L7 21a2.600 2.600 0 0 1-4-4l7.500-7.500a4.800 4.800 0 0 1 4-3z" />,
   minder: <path d="M4.500 12h15" />,
   instagram: <><path d="M4 4h16v16H4z" /><circle cx="12" cy="12" r="3.700" /><path d="M16.700 7.300h.01" strokeWidth="3" strokeLinecap="round" /></>,
   facebook: <path d="M16.500 3.500H15a4 4 0 0 0-4 4v14M7 12h8.500" />,

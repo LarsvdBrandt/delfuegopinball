@@ -142,7 +142,7 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
         </section>
       )}
 
-      {inFinale && <section><h2 className="mb-4 text-4xl">{t.format === "afval" ? "Schema" : "Finale"}</h2><Bracket rounds={bracket(play)} /></section>}
+      {inFinale && <section><h2 className="mb-4 text-4xl">Schema</h2><Bracket rounds={bracket(play)} /></section>}
 
       {t.status !== "gepland" && (
         <section>

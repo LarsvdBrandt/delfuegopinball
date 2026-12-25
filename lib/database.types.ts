@@ -185,6 +185,42 @@ export type Database = {
           },
         ]
       }
+      faults: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          machine_id: string
+          note: string
+          solved_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          machine_id: string
+          note?: string
+          solved_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          machine_id?: string
+          note?: string
+          solved_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "faults_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "machines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feeds: {
         Row: {
           count: number

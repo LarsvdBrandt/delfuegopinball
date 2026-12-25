@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { authClient, loginEmail, own, requireManager, requireOwner, requireStaff, type Staff } from "@/lib/auth";
-import { getCatalog, getPlay, getTournament, type MachineView, type Tournament, withInfo } from "@/lib/data";
+import { getCatalog, getPlay, getTournament, type MachineView, searchCatalog, type Tournament, withInfo } from "@/lib/data";
 import { db, must } from "@/lib/db";
 import {
   activeEntries, clubPoints, finaleCut, finaleDone, finalists, isSolo, type NewMatch, nextFinale, nextRound, readOptions, standings,
@@ -13,6 +13,7 @@ import { FEEDS, runFeed } from "@/lib/feeds";
 import { FORMATS, fromLocalInput } from "@/lib/format";
 import { type IfpaPlayer, searchIfpa, testIfpa } from "@/lib/ifpa";
 import { fetchMatchplay, parseMatchplayId, saveResults, syncMatchplay, testMatchplay } from "@/lib/matchplay";
+import { cleanList } from "@/lib/pick";
 import { testPinballmap } from "@/lib/pinballmap";
 import { limit, readSecret, type SecretName, saveSecret } from "@/lib/secrets";
 import { int, multiline, optionalInt, playerName, str, uuid } from "@/lib/validate";
@@ -466,27 +467,67 @@ export async function refreshFeed(key: string): Promise<Result> {
 
 export type Picked = { ok: true; machine: MachineView } | { ok: false; error: string };
 
+type MachineInput = { opdbId: string } | { name: string };
+
+async function placeMachine(input: MachineInput, club_id: string): Promise<MachineView> {
+  if (!("opdbId" in input)) {
+    const name = str(input.name, "de naam van de kast", 2, 80);
+    return { ...must(await db().from("machines").insert({ name, club_id }).select("*").single()), info: null };
+  }
+  const found = await getCatalog(String(input.opdbId).slice(0, 40));
+  if (!found) throw new UserError("Deze kast staat niet in het register.");
+  const { data: known } = await db().from("machines").select("id").eq("club_id", club_id).eq("opdb_id", found.opdb_id).order("active", { ascending: false }).limit(1).maybeSingle();
+  const row = known
+    ? must(await db().from("machines").update({ active: true }).eq("id", known.id).select("*").single())
+    : must(await db().from("machines").insert({
+      name: found.name.slice(0, 80), manufacturer: found.maker?.slice(0, 60) ?? null, year: found.year && found.year >= 1930 ? found.year : null, opdb_id: found.opdb_id, club_id,
+    }).select("*").single());
+  return { ...row, info: found };
+}
+
+export type ListMatch = { line: string; here: boolean; options: { id: string; name: string; maker: string | null; year: number | null; image: string | null }[] };
+
+/** Zoekt voor elke regel van een geplakte lijst de kast in het register. */
+export async function matchList(text: string): Promise<ListMatch[]> {
+  const me = await requireStaff();
+  const lines = [...new Set(cleanList(String(text).slice(0, 20_000)))].slice(0, 200);
+  const known = new Set(must(await db().from("machines").select("opdb_id").eq("club_id", me.club_id)).map((m) => m.opdb_id));
+  const out: ListMatch[] = new Array(lines.length);
+  const queue = lines.map((line, i) => ({ line, i }));
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let job = queue.shift(); job; job = queue.shift()) {
+      let rows = await searchCatalog(job.line, 8);
+      if (!rows.length && /[([]/.test(job.line)) rows = await searchCatalog(job.line.replace(/[([].*$/, ""), 8);
+      out[job.i] = { line: job.line, here: known.has(rows[0]?.opdb_id ?? "-"), options: rows.map((c) => ({ id: c.opdb_id, name: c.name, maker: c.maker, year: c.year, image: c.image })) };
+    }
+  }));
+  return out;
+}
+
+export async function placeList(list: MachineInput[]): Promise<Result> {
+  return staff(async (me) => {
+    if (!Array.isArray(list) || !list.length) throw new UserError("Kies minstens 1 kast.");
+    for (const input of list.slice(0, 200)) await placeMachine(input, me.club_id);
+    return list.length === 1 ? "1 kast staat in de zaal." : `${list.length} kasten staan in de zaal.`;
+  });
+}
+
+export async function solveFault(id: string): Promise<Result> {
+  return staff(async (me) => {
+    const { data: f } = await db().from("faults").select("id, machines!inner(club_id)").eq("id", uuid(id)).maybeSingle();
+    if (!f) throw new UserError("Deze melding is al weg.");
+    own(me, f.machines.club_id);
+    must(await db().from("faults").update({ solved_at: new Date().toISOString() }).eq("id", f.id).select("id"));
+  });
+}
+
 /** Zet een kast uit het register in de zaal, of een eigen kast met alleen een naam. Staat hij er al, dan krijg je die terug. */
-export async function pickMachine(input: { opdbId: string } | { name: string }, forClub?: string): Promise<Picked> {
+export async function pickMachine(input: MachineInput, forClub?: string): Promise<Picked> {
   let machine: MachineView | undefined;
   const res = await staff(async (me) => {
     const club_id = forClub ? uuid(forClub) : me.club_id;
     own(me, club_id);
-    const mine = db().from("machines").select("*").eq("club_id", club_id);
-    if ("opdbId" in input) {
-      const found = await getCatalog(String(input.opdbId).slice(0, 40));
-      if (!found) throw new UserError("Deze kast staat niet in het register.");
-      const { data: known } = await mine.eq("opdb_id", found.opdb_id).order("active", { ascending: false }).limit(1).maybeSingle();
-      const row = known
-        ? must(await db().from("machines").update({ active: true }).eq("id", known.id).select("*").single())
-        : must(await db().from("machines").insert({
-          name: found.name.slice(0, 80), manufacturer: found.maker?.slice(0, 60) ?? null, year: found.year && found.year >= 1930 ? found.year : null, opdb_id: found.opdb_id, club_id,
-        }).select("*").single());
-      machine = { ...row, info: found };
-    } else {
-      const name = str(input.name, "de naam van de kast", 2, 80);
-      machine = { ...must(await db().from("machines").insert({ name, club_id }).select("*").single()), info: null };
-    }
+    machine = await placeMachine(input, club_id);
   });
   return machine ? { ok: true, machine } : { ok: false, error: res.ok ? "Er ging iets mis." : res.error };
 }

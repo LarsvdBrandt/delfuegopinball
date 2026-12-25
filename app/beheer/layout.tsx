@@ -13,10 +13,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const owner = me.role === "eigenaar";
   let pending = db().from("records").select("id, machines!inner(club_id)", { count: "exact", head: true }).eq("status", "nieuw");
   if (!owner) pending = pending.eq("machines.club_id", me.club_id);
-  const [records, clubs] = await Promise.all([pending, owner ? db().from("clubs").select("id", { count: "exact", head: true }).eq("status", "aangevraagd") : { count: 0 }]);
+  const faults = db().from("faults").select("id, machines!inner(club_id)", { count: "exact", head: true }).is("solved_at", null).eq("machines.club_id", me.club_id);
+  const [records, broken, clubs] = await Promise.all([pending, faults, owner ? db().from("clubs").select("id", { count: "exact", head: true }).eq("status", "aangevraagd") : { count: 0 }]);
   const links: AdminLink[] = [
     { href: "/beheer", label: "Toernooien", icon: "beker" },
-    { href: "/beheer/kasten", label: "Kasten", icon: "kast" },
+    { href: "/beheer/kasten", label: "Kasten", icon: "kast", count: broken.count ?? 0 },
     { href: "/beheer/scores", label: "Scores", icon: "kroon", count: records.count ?? 0 },
     ...(owner ? ([
       { href: "/beheer/spelers", label: "Spelers", icon: "spelers" }, { href: "/beheer/fotos", label: "Foto's", icon: "camera" },

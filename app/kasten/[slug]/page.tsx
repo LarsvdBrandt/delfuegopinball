@@ -7,6 +7,7 @@ import { OpdbCredit } from "@/components/MachineCards";
 import { MachineFacts, MachineLinks, Tips } from "@/components/MachineInfo";
 import { MyScore } from "@/components/Mine";
 import { RecordForm } from "@/components/RecordForm";
+import { FaultForm } from "@/components/FaultForm";
 import { Records } from "@/components/Records";
 import { bestScores, getMachine, tipsFor } from "@/lib/data";
 import { db } from "@/lib/db";
@@ -64,6 +65,7 @@ export default async function MachinePage({ params }: PageProps<"/kasten/[slug]"
             </section>
           ))}
           {m.active && !now.length && <RecordForm machine={m.id} name={me.name} />}
+          {m.active && <FaultForm machine={m.id} />}
         </aside>
       </div>
       {m.info && <OpdbCredit />}

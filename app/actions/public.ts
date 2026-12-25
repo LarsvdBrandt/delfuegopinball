@@ -7,9 +7,10 @@ import { getTournament } from "@/lib/data";
 import { db, must } from "@/lib/db";
 import { type Format, isSolo } from "@/lib/engine";
 import { attempt, type Result, UserError } from "@/lib/errors";
+import { FAULTS } from "@/lib/format";
 import { readMe, rememberEntry, writeMe } from "@/lib/me";
 import { limit } from "@/lib/secrets";
-import { int, optionalInt, playerName, str, uuid } from "@/lib/validate";
+import { int, multiline, optionalInt, playerName, str, uuid } from "@/lib/validate";
 
 export async function signup(_: Result | null, form: FormData): Promise<Result> {
   return attempt(async () => {
@@ -144,6 +145,21 @@ export async function sendRecord(_: Result | null, form: FormData): Promise<Resu
     await writeMe({ name });
     revalidatePath("/beheer", "layout");
     return "Verstuurd. Een host kijkt ernaar.";
+  });
+}
+
+/** Een storing op een echte kast. De host ziet hem meteen bij Kasten. */
+export async function reportFault(machineId: string, kind: string, note: string): Promise<Result> {
+  return attempt(async () => {
+    if (!Object.hasOwn(FAULTS, kind)) throw new UserError("Kies wat er stuk is.");
+    const { data: machine } = await db().from("machines").select("id, clubs!inner(status)").eq("id", uuid(machineId)).eq("clubs.status", "actief").maybeSingle();
+    if (!machine) throw new UserError("Deze kast staat er niet meer.");
+    await limit("storing", 30, 600);
+    const text = multiline(note, 200);
+    const { data: open } = await db().from("faults").select("id").eq("machine_id", machine.id).eq("kind", kind).eq("note", text).is("solved_at", null).limit(1);
+    if (!open?.length) must(await db().from("faults").insert({ machine_id: machine.id, kind, note: text }).select("id"));
+    revalidatePath("/beheer", "layout");
+    return "Bedankt, een host kijkt ernaar.";
   });
 }
 

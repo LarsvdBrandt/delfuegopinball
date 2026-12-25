@@ -67,3 +67,7 @@ export const FORMATS = {
 } as const;
 
 export const STATUS = { gepland: "Gepland", bezig: "Nu bezig", afgelopen: "Afgelopen" } as Record<string, string>;
+
+/** Wat er stuk kan zijn aan een echte kast. */
+export const FAULTS = { bal: "Bal zit vast", flipper: "Flipper hapert", telt: "Telt niet goed", aan: "Gaat niet aan", anders: "Iets anders" } as const;
+export type FaultKind = keyof typeof FAULTS;

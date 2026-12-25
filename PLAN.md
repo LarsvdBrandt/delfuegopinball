@@ -21,6 +21,10 @@ Volgorde is door de opdrachtgever bepaald: echte toernooien op de echte kasten e
 - [x] Echte kasten: pagina per kast met records, score insturen via QR op de kast, host keurt goed
 - [x] Spelersprofielen met uitslagen en records
 - [x] Clubs, zodat andere clubs ook kunnen meedoen
+- [x] Clubavond: aanwezig en betaald afvinken, starten met wie er is, vorige ronde verbeteren
+- [x] Kast valt uit: storing melden vanaf de kast, host zet hem uit, hij wordt niet meer geloot
+- [x] Hele kastenlijst in een keer plakken
+- [x] Groot scherm past zich aan het aantal spelers aan
 ## 2. Externe data, elke dag
 - [ ] IFPA: wereldranglijst, Nederland, agenda, spelers (gebouwd, ongetest tot er een sleutel is)
 - [ ] Match Play: toernooien en standen (gebouwd, ongetest tot er een token is)

@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Bracket } from "@/components/Bracket";
 import { Dmd } from "@/components/Dmd";
+import { Fit } from "@/components/Fit";
 import { Icon } from "@/components/Icon";
 import { Live } from "@/components/Live";
 import { MatchCard } from "@/components/MatchCard";
@@ -10,10 +11,11 @@ import { Qr } from "@/components/Qr";
 import { Standings } from "@/components/Standings";
 import { getStaff } from "@/lib/auth";
 import { getPlay, getTournament, matchplayStandings } from "@/lib/data";
-import { type Standing, standings } from "@/lib/engine";
+import { isSolo, type Standing, standings } from "@/lib/engine";
 import { matchplayUrl } from "@/lib/matchplay";
 import { siteUrl } from "@/lib/site";
-import { bracket, lastRound, matchViews, roundTitle } from "@/lib/view";
+import { number } from "@/lib/format";
+import { boards, bracket, lastRound, matchViews, roundTitle } from "@/lib/view";
 import logo from "@/public/brand/logo-klein.webp";
 
 export const dynamic = "force-dynamic";
@@ -29,12 +31,15 @@ export default async function Tv({ params }: PageProps<"/toernooien/[slug]/tv">)
     : standings(play.config, play.entries, play.matches, play.scores);
   const round = lastRound(play.matches);
   const rounds = bracket(play);
-  const half = table.length > 12 ? Math.ceil(table.length / 2) : table.length;
+  const solo = isSolo(t.format) && !rounds.length ? boards(play).filter((b) => b.rows.length) : [];
+  const cols = table.length > 40 ? 3 : table.length > 12 ? 2 : 1;
+  const size = Math.ceil(table.length / cols);
+  const onlyBracket = t.format === "afval" && rounds.length > 0 && t.status !== "afgelopen"; // het schema zegt dan alles
   const lines = [t.name, t.status === "afgelopen" ? `WINNAAR: ${table[0]?.name ?? "?"}` : round ? roundTitle(play.matches, round).toUpperCase() : "WELKOM", ...(table[0] && round > 1 ? [`OP KOP: ${table[0].name}`] : [])];
   const link = external ? matchplayUrl(t.matchplay_id!) : `${site}/toernooien/${t.slug}`;
 
   return (
-    <div className="flex min-h-dvh flex-col gap-8 p-[2.5vw]">
+    <div className="flex min-h-dvh flex-col gap-[3vh] p-[2.5vw] lg:h-dvh lg:overflow-hidden">
       <Live seconds={8} />
       <header className="grid grid-cols-[auto_1fr_auto] items-center gap-[2vw]">
         <Image src={logo} alt="Del Fuego Pinball" className="h-[14vh] w-auto" />
@@ -47,18 +52,31 @@ export default async function Tv({ params }: PageProps<"/toernooien/[slug]/tv">)
           <figcaption className="mt-1 text-sm"><Icon name="telefoon" /> Volg mee</figcaption>
         </figure>
       </header>
-      <div className={`grid flex-1 items-start gap-[3vw] ${rounds.length ? "grid-cols-[1fr_1.4fr]" : t.status === "bezig" && round ? "grid-cols-[1.2fr_1fr]" : ""}`}>
-        <section className={`grid gap-x-[3vw] ${half < table.length ? "grid-cols-2" : ""}`}>
-          <Standings rows={table.slice(0, half)} format={external ? "matchplay" : t.format} strikes={t.strikes} big />
-          {half < table.length && <Standings rows={table.slice(half)} format={external ? "matchplay" : t.format} strikes={t.strikes} big />}
-        </section>
-        {rounds.length > 0 && <section className="min-w-0"><Bracket rounds={rounds} /></section>}
-        {t.status === "bezig" && round > 0 && !rounds.length && (
-          <section className="grid gap-4 xl:grid-cols-2">
-            {matchViews(play, round).sort((a, b) => Number(a.done) - Number(b.done)).map((m) => <MatchCard key={m.id} match={m} locked />)}
-          </section>
-        )}
-      </div>
+      <Fit>
+        <div className={`grid items-start gap-[3vw] ${onlyBracket ? "" : rounds.length ? "lg:grid-cols-[1fr_1.4fr]" : solo.length || (t.status === "bezig" && round) ? "lg:grid-cols-[1.2fr_1fr]" : ""}`}>
+          {!onlyBracket && (
+            <section className={`grid items-start gap-x-[3vw] ${["", "", "lg:grid-cols-2", "lg:grid-cols-3"][cols]}`}>
+              {Array.from({ length: Math.max(1, cols) }, (_, c) => <Standings key={c} rows={table.slice(c * size, (c + 1) * size)} format={external ? "matchplay" : t.format} strikes={t.strikes} big />)}
+            </section>
+          )}
+          {rounds.length > 0 && <section className="min-w-0"><Bracket rounds={rounds} big /></section>}
+          {solo.length > 0 && (
+            <section className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] items-start gap-4">
+              {solo.map((b) => (
+                <div key={b.id} className="plaat p-4">
+                  <h2 className="mb-2 flex items-center gap-2 text-xl"><Icon name="kast" className="size-6 shrink-0 text-vlam" /><span className="min-w-0 truncate">{b.name}</span></h2>
+                  <ol>{b.rows.slice(0, 3).map((r, i) => <li key={r.id} className={`flex items-center gap-3 py-1 text-lg font-bold ${i ? "" : "text-goud"}`}><span className="cijfers w-5">{i + 1}</span><span className="min-w-0 flex-1 truncate">{r.name}</span><span className="cijfers">{number(r.score)}</span></li>)}</ol>
+                </div>
+              ))}
+            </section>
+          )}
+          {t.status === "bezig" && round > 0 && !rounds.length && (
+            <section className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] items-start gap-4">
+              {matchViews(play, round).sort((a, b) => Number(a.done) - Number(b.done)).map((m) => <MatchCard key={m.id} match={m} locked />)}
+            </section>
+          )}
+        </div>
+      </Fit>
     </div>
   );
 }
