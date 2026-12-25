@@ -3,8 +3,12 @@ import { info as blus } from "./blus/info";
 import { info as smederij } from "./smederij/info";
 import { info as vuurtoren } from "./vuurtoren/info";
 import { info as vuurvreter } from "./vuurvreter/info";
+import { type EchtInfo, type EchtSlug, vindEcht } from "../echt/lijst";
 
 export const TABLES = [blus, vuurtoren, smederij, vuurvreter] as const;
-export type TableInfo = (typeof TABLES)[number];
-export type Slug = TableInfo["slug"];
-export const findTable = (slug: unknown): TableInfo | undefined => TABLES.find((t) => t.slug === slug);
+/** De vier die we zelf bedacht hebben. */
+export type Eigen = (typeof TABLES)[number]["slug"];
+export type Slug = Eigen | EchtSlug;
+export type TableInfo = (typeof TABLES)[number] | EchtInfo;
+/** Een eigen kast, of de speelversie van een kast uit de zaal. */
+export const findTable = (slug: unknown): TableInfo | undefined => TABLES.find((t) => t.slug === slug) ?? vindEcht(slug);

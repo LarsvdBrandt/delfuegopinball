@@ -1,7 +1,8 @@
 // Zet de kast in beeld: in 3D als het kan, anders getekend van boven.
 import type { Art } from "./art";
-import { KIJK } from "./drie/stand";
+import { kijkVan } from "./drie/stand";
 import type { Machine } from "./engine";
+import { haalKunst } from "./echt/laad";
 import type { Slug } from "./tables/catalog";
 import type { GameEvent } from "./types";
 
@@ -28,7 +29,8 @@ const haalKast = (slug: Slug) => {
     case "vuurtoren": return import("./tables/vuurtoren/drie");
     case "smederij": return import("./tables/smederij/drie");
     case "vuurvreter": return import("./tables/vuurvreter/drie");
-    default: return import("./tables/blus/drie");
+    case "blus": return import("./tables/blus/drie");
+    default: return haalKunst(slug).then((k) => ({ kast: k.drie ?? {} }));
   }
 };
 const doek = (vak: HTMLElement) => {
@@ -39,7 +41,7 @@ const doek = (vak: HTMLElement) => {
 };
 
 export async function maakBeeld(vak: HTMLElement, g: Machine, slug: Slug, art: Art, calm: boolean): Promise<Beeld> {
-  const kijk = KIJK[slug], c = doek(vak);
+  const kijk = kijkVan(slug), c = doek(vak);
   try {
     // Zonder videokaart (alles op de processor) is 3D te traag: dan liever de getekende kast.
     const gl = kijk && c.getContext("webgl2", { alpha: false, antialias: true, failIfMajorPerformanceCaveat: true });

@@ -2,18 +2,17 @@
 import { Icon } from "@/components/Icon";
 import { Kop } from "@/components/Section";
 import { useTaal } from "@/components/Taal";
-import { REGELS } from "./regels";
-import type { Slug } from "./tables/catalog";
+import type { Regel } from "./regels";
 import { heel } from "./zeg";
 
 /** Uitleg van een kast. Klik op een onderdeel en je ziet het gebeuren op de tafel. */
-export function Uitleg({ kast, gekozen, bezig, onToon }: { kast: Slug; gekozen: string | null; bezig: boolean; onToon: (id: string) => void }) {
+export function Uitleg({ regels, gekozen, bezig, onToon, className = "" }: { regels: readonly Regel[]; className?: string; gekozen: string | null; bezig: boolean; onToon: (id: string) => void }) {
   const { t } = useTaal();
   return (
-    <section>
+    <section className={className}>
       <Kop icon="boek" className="mb-3">{t("Speluitleg")}</Kop>
       <ul className="plaat divide-y divide-rand overflow-hidden">
-        {REGELS[kast].map((r) => (
+        {regels.map((r) => (
           <li key={r.id}>
             <button type="button" disabled={bezig} aria-pressed={r.id === gekozen} onClick={() => onToon(r.id)}
               className={`group flex w-full items-start gap-3 px-4 py-3 text-left transition-colors enabled:hover:bg-[#ffffff0f] disabled:opacity-60 ${r.id === gekozen ? "bg-[#ff6a001f]" : ""}`}>

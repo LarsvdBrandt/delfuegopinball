@@ -6,7 +6,7 @@ import { vertaler } from "@/lib/taal";
 import { textWidth } from "@/lib/dots";
 import { TIK, Voorbeeld } from "./demo";
 import { Machine } from "./engine";
-import { loadTable } from "./load";
+import { inTaal, loadTable } from "./load";
 import { REGELS } from "./regels";
 import { rngFrom } from "./simulate";
 import { TABLES } from "./tables/catalog";
@@ -26,7 +26,7 @@ describe.each(TABLES.map((x) => x.slug))("uitleg van %s", (slug) => {
 
   it("is helemaal vertaald", async () => {
     const { demos } = await loadTable(slug);
-    const teksten = [...REGELS[slug].flatMap((r) => [r.naam, r.tekst]), VERHAAL[slug].titel, VERHAAL[slug].tekst, ...Object.values(demos).flatMap((d) => d.map((s) => s.tekst))];
+    const teksten = [...REGELS[slug].flatMap((r) => [r.naam, r.tekst]), VERHAAL[slug].titel, VERHAAL[slug].tekst, ...Object.values(demos).flatMap((d) => d.map((s) => inTaal(s.tekst, "nl")))];
     expect(teksten.filter((x) => !(x in EN))).toEqual([]);
     expect(teksten.filter((x) => /[—–]/.test(x + EN[x]))).toEqual([]);
   });
@@ -44,7 +44,7 @@ describe.each(TABLES.map((x) => x.slug))("uitleg van %s", (slug) => {
         g.events.length = 0;
         gezien.add(g.rules.line());
         const w = i % 30 ? null : wijs(g);
-        if (w) gezien.add(w.tekst);
+        if (w) gezien.add(inTaal(w.tekst, "nl"));
       }
     }
     const teksten = [...gezien].filter((x) => /[a-z]{2}|X\d/i.test(x));

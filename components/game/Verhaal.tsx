@@ -1,11 +1,11 @@
 "use client";
 import { Kop } from "@/components/Section";
 import { useTaal } from "@/components/Taal";
-import type { Slug } from "./tables/catalog";
+import type { Eigen } from "./tables/catalog";
 import { VERHAAL } from "./verhalen";
 
 /** Het verhaaltje achter een kast. Verzonnen, en dat staat er ook bij. */
-export function Verhaal({ kast }: { kast: Slug }) {
+export function Verhaal({ kast }: { kast: Eigen }) {
   const { t } = useTaal(), { titel, tekst } = VERHAAL[kast];
   return (
     <section id="verhaal">

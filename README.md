@@ -39,6 +39,8 @@ Zonder sleutels werken al: het register van [OPDB](https://opdb.org), de tips va
 
 ## Online kasten
 
+De kasten uit de zaal staan in `components/game/echt`, elk met eigen tekeningen en een klikbare uitleg op de pagina van de kast. Hoe je er een toevoegt staat in `components/game/echt/LEESMIJ.md`.
+
 Vier verzonnen kasten op `/spelen`, in 3D met [three](https://threejs.org) (MIT). Per kast staan indeling, regels, uitleg en 3D-beeld in `components/game/tables/<kast>`. De beelden in `public/spel` en het plaatje in rust maak je opnieuw met:
 
 ```bash

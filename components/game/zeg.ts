@@ -15,3 +15,7 @@ export const maakZeg = (taal: string, t: T, getal: (n: number) => string) => (te
   if (taal === "nl" || !/[A-Z]/i.test(tekst)) return taal === "nl" ? tekst : tekst.replace(GETAL, (x) => (x.includes(".") ? getal(+x.replaceAll(".", "")) : x));
   return t(sleutel(tekst), Object.fromEntries(getallen.map((x, i) => [NAAM[i], x.includes(".") ? getal(+x.replaceAll(".", "")) : x])));
 };
+
+/** Op de echte kasten staat het scherm altijd in het Engels, net als in de zaal. De spelregels doen dat zelf, alleen deze komen van de motor. */
+const MOTOR: Record<string, string> = { "PAS OP": "DANGER", GERED: "BALL SAVED", "NOG EEN BAL": "SHOOT AGAIN", "HOU VAST, LAAT LOS": "HOLD AND RELEASE" };
+export const zegEcht = (getal: (n: number) => string) => (tekst: string) => (MOTOR[tekst] ?? tekst.replace(/^BAL (?=\d+$)/, "BALL ")).replace(/\d+(\.\d{3})+/g, (x) => getal(+x.replaceAll(".", "")));

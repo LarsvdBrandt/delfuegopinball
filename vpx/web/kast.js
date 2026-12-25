@@ -9,11 +9,11 @@ import * as SM from "../../components/game/tables/smederij/layout";
 import { art as vuurvreterArt } from "../../components/game/tables/vuurvreter/art";
 import * as VV from "../../components/game/tables/vuurvreter/layout";
 
-const m = 0.48, HOOG = 25, PLAAT = 30; // maat van een bal gedeeld door die van de grote tafel, hoogte van rails en van platen
+export const m = 0.48, HOOG = 25, PLAAT = 30; // maat van een bal gedeeld door die van de grote tafel, hoogte van rails en van platen
 const TAU = Math.PI * 2;
-const boog = (x, y, rx, ry, van, tot, n) => Array.from({ length: n + 1 }, (_, i) => { const a = van + ((tot - van) * i) / n; return [x + rx * Math.cos(a), y + ry * Math.sin(a)]; });
-const doek = (w, h, teken, k = 3) => { const c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k); const x = c.getContext("2d"); x.scale(k, k); teken(x); return c; };
-const rechthoek = (x, y, b, h, a = 0) => [[-b / 2, -h / 2], [b / 2, -h / 2], [b / 2, h / 2], [-b / 2, h / 2]].map(([u, v]) => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)]);
+export const boog = (x, y, rx, ry, van, tot, n) => Array.from({ length: n + 1 }, (_, i) => { const a = van + ((tot - van) * i) / n; return [x + rx * Math.cos(a), y + ry * Math.sin(a)]; });
+export const doek = (w, h, teken, k = 3) => { const c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k); const x = c.getContext("2d"); x.scale(k, k); teken(x); return c; };
+export const rechthoek = (x, y, b, h, a = 0) => [[-b / 2, -h / 2], [b / 2, -h / 2], [b / 2, h / 2], [-b / 2, h / 2]].map(([u, v]) => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)]);
 
 /** Omtrek van een lijn met dikte, met ronde uiteinden. */
 function strook(p, r) {
@@ -49,7 +49,7 @@ function dop(zet, naam, b, z, beeld, aan) {
   zet(`doprand${naam}`, new Vorm().draai([[r, -0.4], [r + 0.6, -1.4], [r, -4.5], [r * 0.7, -5]], 40), "WitPlastic", { x: b.x, y: b.y, z });
 }
 
-function bouw({ art, L, stijl, extra }) {
+export function bouw({ art, L, stijl, extra }) {
   const l = L.layout, W = l.w, H = l.h, dek = l.deck ?? 0, doos = maakDoos(), { zet, wand, band, lamp } = doos, beelden = {}, heel = (x, y) => [x / W, y / H], s = { rail: "Staal", railDak: "Chroom", paal: "RoodGlas", rubber: "WitRubber", zijkant: "Zwart", ...stijl };
   const icoon = (x) => art.icons?.[x.id], gleuf = (c, laag) => l.walls.forEach((w) => { if (w.kind !== "target" || (w.layer ?? 0) !== laag) return; c.lineCap = "round"; c.strokeStyle = "rgba(0,0,0,.8)"; c.lineWidth = 8; c.beginPath(); c.moveTo(w.ax, w.ay); c.lineTo(w.bx, w.by); c.stroke(); });
   beelden.speelveld = doek(W, H, (c) => { art.field(c, s.logo); art.under?.(stil(c), { rules: s.rust ?? {}, tilted: false }, 0); for (const x of l.lamps) if (!x.layer) insert(c, x, false, icoon(x)); gleuf(c, 0); });
@@ -84,7 +84,7 @@ function bouw({ art, L, stijl, extra }) {
     zet("poort", new Vorm().buis([op(0, 0), op(0, 27), op(1, 27), op(1, 0)], 1.2, 8).buis([op(0.12, 26), op(0.12, 9), op(0.88, 9), op(0.88, 26)], 0.9, 6), "Chroom");
   }
   for (const w of l.spinners) { const op = (t, z) => [w.ax + (w.bx - w.ax) * t, w.ay + (w.by - w.ay) * t, z]; zet("beugel", new Vorm().buis([op(0.03, 0), op(0.03, 31), op(0.97, 31), op(0.97, 0)], 1.2, 8), "Chroom"); }
-  for (const w of l.sensors) if (/^(in|uit|baan|wind|boven|zeegat|vaargeul)/.test(w.id)) { const [dx, dy] = w.dir, x = (w.ax + w.bx) / 2, y = (w.ay + w.by) / 2, p = (t, z) => [x + dx * t, y + dy * t, z]; zet("draadje", new Vorm().buis([p(-10, 0), p(-6, 3), p(6, 3), p(10, 0)], 0.85, 6), "Chroom"); }
+  for (const w of l.sensors) if ((s.draadje ?? /^(in|uit|baan|wind|boven|zeegat|vaargeul)/).test(w.id)) { const [dx, dy] = w.dir, x = (w.ax + w.bx) / 2, y = (w.ay + w.by) / 2, p = (t, z) => [x + dx * t, y + dy * t, z]; zet("draadje", new Vorm().buis([p(-10, 0), p(-6, 3), p(6, 3), p(10, 0)], 0.85, 6), "Chroom"); }
 
   // Gaten
   for (const g of l.holes) {
@@ -102,7 +102,7 @@ function bouw({ art, L, stijl, extra }) {
     zet(`${b.id}-lijf`, new Vorm().draai(u([[0.7, 6], [0.7, 34], [0.8, 37]]), 40), s.bumper ?? "RoodGlas", { x: b.x, y: b.y, bumper: b.id });
     zet(`${b.id}-ring`, new Vorm().buis(boog(0, 0, b.r * 1.02, b.r * 1.02, 0, TAU, 40).map(([x, y]) => [x, y, 27]), 1.4, 10), "Chroom", { x: b.x, y: b.y });
     dop(zet, b.id, b, 41, `dop-${b.id}`, `dopaan-${b.id}`);
-    lamp(b.id, b.x, b.y, 21, "#ff8a30", 1.5, "bumper");
+    lamp(b.id, b.x, b.y, 21, s.gloed ?? "#ff8a30", 1.5, "bumper");
   });
 
   // Hellingen
@@ -128,12 +128,12 @@ function bouw({ art, L, stijl, extra }) {
   // Zaallicht van ver boven: zo hoog dat het nergens als stip in de lak spiegelt
   for (const [x, y, z, k] of [[0.05, 860, 1150, 48], [0.95, 860, 1150, 48], [0.5, 1250, 1150, 46], [0.4, 700, 1700, 74]]) lamp("gi", x * W, y, z, "#ffe0bd", k * s.hoog);
   extra?.({ doos, zet, wand, band, lamp, kaart, schroef, beelden, dek, W, H, l, art, heel, icoon, gleuf });
-  return { B: W, H, schaal: 1, lijst: doos.lijst, licht: doos.licht, inserts, beelden, veld: "speelveld" };
+  return { B: W, H, schaal: 1, lijst: doos.lijst, licht: doos.licht, inserts, beelden, veld: "speelveld", gloed: s.gloed };
 }
 
 let klaar;
 /** Zelfde letters en logo als op de site. */
-const letters = () => (klaar ??= (async () => {
+export const letters = () => (klaar ??= (async () => {
   for (const [stijl, naam] of [["normal", "recht"], ["italic", "schuin"]]) document.fonts.add(await new FontFace("Open Sans", `url(/letter/${naam}.woff2)`, { weight: "300 800", stretch: "75% 100%", style: stijl }).load());
   document.body.style.fontFamily = "Open Sans";
   readFont();

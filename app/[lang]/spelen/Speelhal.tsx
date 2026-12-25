@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type Bediening, type Phase, PinballGame } from "@/components/game/PinballGame";
 import { REGELS } from "@/components/game/regels";
 import { STIL } from "@/components/game/stil";
-import { findTable, type Slug, TABLES } from "@/components/game/tables/catalog";
+import { type Eigen, findTable, TABLES } from "@/components/game/tables/catalog";
 import { Uitleg } from "@/components/game/Uitleg";
 import { Verhaal } from "@/components/game/Verhaal";
 import { HighScores } from "@/components/HighScores";
@@ -13,13 +13,13 @@ import { Kop } from "@/components/Section";
 import { useTaal } from "@/components/Taal";
 import type { HighScore } from "@/lib/data";
 
-const STIJL: Record<Slug, string> = { blus: "Stijl jaren 90", vuurtoren: "Moderne stijl", smederij: "Stijl jaren 80", vuurvreter: "Stijl jaren 60" };
+const STIJL: Record<Eigen, string> = { blus: "Stijl jaren 90", vuurtoren: "Moderne stijl", smederij: "Stijl jaren 80", vuurvreter: "Stijl jaren 60" };
 const TOETSEN: [string, IconName, string][] = [["← →", "flipper", "Flippers"], ["Spatie", "bal", "Hou vast, laat los"], ["↑", "schud", "Duwen"], ["P", "klok", "Pauze"], ["Esc", "kruis", "Stop"]];
 
 /** Kies een kast en speel. De keuze staat in de link, bijvoorbeeld /spelen#smederij. */
-export function Speelhal({ scores }: { scores: Record<Slug, HighScore[]> }) {
+export function Speelhal({ scores }: { scores: Record<Eigen, HighScore[]> }) {
   const { t } = useTaal();
-  const [kast, setKast] = useState<Slug>("blus");
+  const [kast, setKast] = useState<Eigen>("blus");
   const [phase, setPhase] = useState<Phase>("attract");
   const [gekozen, setGekozen] = useState<string | null>(null);
   const tafel = useRef<Bediening>(null);
@@ -27,7 +27,7 @@ export function Speelhal({ scores }: { scores: Record<Slug, HighScore[]> }) {
 
   useEffect(() => {
     const read = () => {
-      const hash = location.hash.slice(1), table = findTable(hash === "verhaal" ? "blus" : hash); // de link bij de kast voor je pc wijst naar het verhaal van Blus het vuur
+      const hash = location.hash.slice(1), table = TABLES.find((x) => x.slug === (hash === "verhaal" ? "blus" : hash)); // de link bij de kast voor je pc wijst naar het verhaal van Blus het vuur
       if (table) setKast(table.slug);
       if (hash === "verhaal") requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView());
     };
@@ -35,7 +35,7 @@ export function Speelhal({ scores }: { scores: Record<Slug, HighScore[]> }) {
     addEventListener("hashchange", read);
     return () => removeEventListener("hashchange", read);
   }, []);
-  const pick = (slug: Slug) => {
+  const pick = (slug: Eigen) => {
     setKast(slug);
     history.replaceState(null, "", `#${slug}`);
   };
@@ -69,7 +69,7 @@ export function Speelhal({ scores }: { scores: Record<Slug, HighScore[]> }) {
           <span className="plaat flex flex-col items-center gap-2 p-3"><Icon name="schud" className="size-6 text-vlam" />{t("Veeg omhoog")}</span>
           <span className="plaat flex flex-col items-center gap-2 p-3"><Icon name="flipper" className="size-6 -scale-x-100 text-vlam" />{t("Tik rechts")}</span>
         </p>
-        <Uitleg kast={kast} gekozen={gekozen} bezig={playing} onToon={toon} />
+        <Uitleg regels={REGELS[kast]} gekozen={gekozen} bezig={playing} onToon={toon} />
         <Verhaal kast={kast} />
         <section>
           <Kop icon="kroon" className="mb-3">{t("Topscores")}</Kop>

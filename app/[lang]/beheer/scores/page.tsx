@@ -1,5 +1,6 @@
 import { Link } from "@/components/Taal";
 import { deleteGameScore, judgeRecord } from "@/app/actions/admin";
+import { ECHT } from "@/components/game/echt/lijst";
 import { TABLES } from "@/components/game/tables/catalog";
 import { Fact, Icon } from "@/components/Icon";
 import { Kop } from "@/components/Section";
@@ -17,7 +18,7 @@ export default async function Scores() {
     const query = db().from("records").select("id, name, score, photo, created_at, machines!inner(id, name, slug, club_id)").eq("status", status).order("created_at", { ascending: false }).limit(max);
     return owner ? query : query.eq("machines.club_id", me.club_id);
   };
-  const [fresh, good, online] = await Promise.all([list("nieuw", 60), list("goed", 40), owner ? Promise.all(TABLES.map((x) => topScores(10, x.slug))) : []]);
+  const [fresh, good, online] = await Promise.all([list("nieuw", 60), list("goed", 40), owner ? topScores(1000) : []]);
   const waiting = must(fresh);
   const photos = waiting.map((r) => r.photo).filter((p) => p !== null);
   const signed = photos.length ? (await db().storage.from("scores").createSignedUrls(photos, 3600)).data ?? [] : [];
@@ -67,15 +68,15 @@ export default async function Scores() {
           </ul>
         </section>
       )}
-      {online.some((l) => l.length) && (
+      {online.length > 0 && (
         <section>
           <Kop icon="flipper">{t("Online speelkasten")}</Kop>
           <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
-            {TABLES.map((table, i) => online[i].length > 0 && (
+            {[...TABLES, ...ECHT].map((x) => ({ ...x, top: online.filter((s) => s.kast === x.slug).slice(0, 10) })).filter((x) => x.top.length).map((table) => (
               <div key={table.slug}>
                 <h3 className="mb-2 text-lg text-as">{table.name}</h3>
                 <ul>
-                  {online[i].map((s) => (
+                  {table.top.map((s) => (
                     <li key={s.id} className="flex items-center gap-4 border-b border-rand py-2"><strong className="min-w-0 flex-1 truncate">{s.name}</strong><span className="cijfers">{number(s.score)}</span>
                       <ActionButton className="knop knop-klein" action={deleteGameScore.bind(null, s.id)} confirm={t("Zeker weten?")}>{bin}</ActionButton></li>
                   ))}

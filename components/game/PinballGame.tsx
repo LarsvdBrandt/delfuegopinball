@@ -1,19 +1,20 @@
 "use client";
 import Image from "next/image";
-import { type Ref, useCallback, useEffect, useImperativeHandle, useRef, useState, useTransition } from "react";
+import { type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, useTransition } from "react";
 import { startGame, submitGameScore } from "@/app/actions/public";
 import { reach } from "../reach";
 import { Icon, type IconName } from "../Icon";
 import { useTaal } from "../Taal";
 import { glasMaat, makeDisplay } from "./display";
 import { projectie } from "./drie/kijk";
-import { KIJK } from "./drie/stand";
+import { kijkVan } from "./drie/stand";
+import { vindEcht } from "./echt/lijst";
 import type { Regel } from "./regels";
 import { Sound } from "./sound";
 import type { Speler } from "./speler";
 import { STIL } from "./stil";
-import { findTable, type Slug } from "./tables/catalog";
-import { heel, maakZeg } from "./zeg";
+import { type Eigen, findTable, type Slug } from "./tables/catalog";
+import { heel, maakZeg, zegEcht } from "./zeg";
 
 export type Phase = "attract" | "playing" | "over" | "demo";
 /** Zo laat de pagina een onderdeel zien op de tafel. */
@@ -39,8 +40,9 @@ export function PinballGame({ kast = "blus", champion, onPhase, regels, onKies, 
   const [muted, setMuted] = useState(false);
   const [kies, setKies] = useState<string | null>(null);
   const [stap, setStap] = useState(0);
-  const woorden = useRef({ zeg: (s: string) => s, getal: (n: number) => String(n) });
-  useEffect(() => { woorden.current = { zeg: maakZeg(taal, t, number), getal: number }; }, [taal, t, number]);
+  const woorden = useRef({ taal: "nl", zeg: (s: string) => s, getal: (n: number) => String(n) });
+  const zeg = useMemo(() => (vindEcht(kast) ? zegEcht(number) : maakZeg(taal, t, number)), [kast, taal, t, number]);
+  useEffect(() => { woorden.current = { taal, zeg, getal: number }; }, [taal, zeg, number]);
 
   useEffect(() => { onPhase?.(phase); }, [phase, onPhase]);
   // Zolang de tafel beweegt staan de vonken achter de pagina stil, dan is al het rekenwerk voor de bal.
@@ -69,13 +71,13 @@ export function PinballGame({ kast = "blus", champion, onPhase, regels, onKies, 
     const teken = () => {
       if (!glas.clientWidth) return;
       [glas.width, glas.height] = glasMaat(info.display, glas.clientWidth, glas.clientHeight);
-      scherm.rust(glas.getContext("2d")!, glas.width, glas.height, { naam: info.name, kampioen: champion && `${champion.name}  ${number(champion.score)}`, score: champion?.score, zeg: maakZeg(taal, t, number) });
+      scherm.rust(glas.getContext("2d")!, glas.width, glas.height, { naam: info.name, kampioen: champion && `${champion.name}  ${number(champion.score)}`, score: champion?.score, zeg });
     };
     const maat = new ResizeObserver(teken);
     maat.observe(glas);
     void document.fonts.ready.then(() => { if (glas.isConnected && info.display === "rollen") teken(); });
     return () => maat.disconnect();
-  }, [echt, info, champion, taal, t, number]);
+  }, [echt, info, champion, zeg, number]);
 
   /** Haalt het spel op. Moet beginnen in de klik zelf, anders mag het geluid niet aan. */
   const open = useCallback(async () => {
@@ -136,7 +138,7 @@ export function PinballGame({ kast = "blus", champion, onPhase, regels, onKies, 
     box.current!.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [open]);
   useImperativeHandle(ref, () => ({ toon }), [toon]);
-  useEffect(() => { if (process.env.NODE_ENV === "development") Object.assign(window, { __toon: toon }); }, [toon]);
+  useEffect(() => { if (process.env.NODE_ENV === "development") Object.assign(window, { __toon: toon, __regels: regels?.map((r) => r.id) }); }, [toon, regels]);
   useEffect(() => {
     if (phase !== "demo") return;
     const key = (e: KeyboardEvent) => { if (e.code === "Escape") { stop(); setKies(null); } };
@@ -203,17 +205,17 @@ export function PinballGame({ kast = "blus", champion, onPhase, regels, onKies, 
     else if (![...fingers.current.values()].some((x) => x.what === f.what)) speler.current?.g.flip(f.what, false);
   };
 
-  const playing = phase === "playing", bezig = playing || phase === "demo", kijk = KIJK[kast], plat = echt && speler.current?.beeld.plat;
+  const playing = phase === "playing", bezig = playing || phase === "demo", kijk = kijkVan(kast), plat = echt && speler.current?.beeld.plat;
   const hoog = plat ? info.h / info.w : kijk.ratio, ratio = hoog + 0.25, plek = plat ? speler.current!.beeld.plek.bind(speler.current!.beeld) : projectie(kijk);
   const gekozen = regels?.find((r) => r.id === kies), regel = phase === "demo" ? speler.current?.tekst(kies ?? "", stap) : gekozen?.tekst;
   return (
     <div ref={box} onPointerDown={press} onPointerMove={drag} onPointerUp={release} onPointerCancel={release} onPointerLeave={release}
-      className={`relative mx-auto scroll-mt-20 select-none ${bezig ? "touch-none max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:flex max-lg:items-center max-lg:justify-center max-lg:bg-roet" : ""} ${className}`}>
+      className={`relative mx-auto select-none ${bezig ? "touch-none max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:flex max-lg:items-center max-lg:justify-center max-lg:bg-roet" : ""} ${className}`}>
       <div style={{ "--ratio": ratio } as React.CSSProperties}
         className={`relative mx-auto overflow-hidden rounded-xl border-[6px] border-[#1d0d08] bg-black outline-2 outline-rand w-[min(100%,calc((100dvh-7.5rem)/var(--ratio)))] ${bezig ? "max-lg:w-[min(100%,calc((100dvh-12px)/var(--ratio)))]" : ""}`}>
         <canvas ref={screen} aria-hidden className="block aspect-[4/1] w-full" />
         <div className="relative" style={{ aspectRatio: `1 / ${hoog}` }}>
-          <Image src={STIL[kast]} alt={t("{naam}, flipperkast van Del Fuego", { naam: info.name })} loading="eager" fetchPriority="high" sizes="(min-width: 1024px) 36rem, 100vw" className="absolute inset-0 size-full" />
+          <Image src={kast in STIL ? STIL[kast as Eigen] : `/spel/${kast}/stil.webp`} fill alt={t("{naam}, flipperkast van Del Fuego", { naam: info.name })} loading="eager" fetchPriority="high" sizes="(min-width: 1024px) 36rem, 100vw" className="object-cover" />
           <div ref={table} role="img" aria-label={t("Speeltafel. Speel met de pijltjestoetsen en de spatiebalk.")} aria-hidden={!echt} className={`absolute inset-0 ${echt ? "" : "invisible"}`} />
           {phase === "attract" && !laadt && regels?.map((r) => {
             const p = plek(r.punt.x, r.punt.y, r.punt.z);

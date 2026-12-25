@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { type Slug, TABLES } from "@/components/game/tables/catalog";
+import { ECHT } from "@/components/game/echt/lijst";
+import { type Eigen, TABLES } from "@/components/game/tables/catalog";
 import { Fact, Icon } from "@/components/Icon";
 import { Kop } from "@/components/Section";
-import { topScores } from "@/lib/data";
+import { Link } from "@/components/Taal";
+import { homeClub, listMachines, topScores } from "@/lib/data";
 import { vertaal } from "@/lib/i18n";
 import achterglas from "./achterglas.webp";
 import kast from "./kast.webp";
@@ -16,10 +18,26 @@ export async function generateMetadata(): Promise<Metadata> {
 export const revalidate = 300;
 
 export default async function Play() {
-  const [{ t }, ...lists] = await Promise.all([vertaal(), ...TABLES.map((x) => topScores(10, x.slug))]);
+  const [{ t }, zaal, ...lists] = await Promise.all([vertaal(), homeClub().then((c) => listMachines(c.id)), ...TABLES.map((x) => topScores(10, x.slug))]);
+  const echt = ECHT.flatMap((k) => { const m = zaal.find((x) => x.active && x.opdb_id === k.id); return m ? [{ ...k, name: m.name, href: `/kasten/${m.slug}#uitleg` }] : []; }).sort((a, b) => a.name.localeCompare(b.name));
   return (
     <>
-      <Speelhal scores={Object.fromEntries(TABLES.map((x, i) => [x.slug, lists[i]])) as Record<Slug, Awaited<ReturnType<typeof topScores>>>} />
+      <Speelhal scores={Object.fromEntries(TABLES.map((x, i) => [x.slug, lists[i]])) as Record<Eigen, Awaited<ReturnType<typeof topScores>>>} />
+      {echt.length > 0 && (
+        <section id="zaal" className="mx-auto max-w-7xl px-4 pt-24 sm:px-6">
+          <Kop icon="kast">{t("Oefen op de kasten uit onze zaal")}</Kop>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-5 lg:grid-cols-6">
+            {echt.map((k) => (
+              <li key={k.slug} className="op">
+                <Link href={k.href} prefetch={false} className="plaat group flex h-full flex-col overflow-hidden">
+                  <span className="relative block aspect-[3/4] overflow-hidden"><Image src={`/spel/${k.slug}/stil.webp`} alt="" fill sizes="(min-width: 1024px) 12rem, (min-width: 640px) 25vw, 50vw" className="object-cover object-[50%_35%] transition-transform duration-500 group-hover:scale-[1.03]" /></span>
+                  <span className="flex flex-1 flex-col gap-1 p-3"><strong className="leading-snug [overflow-wrap:anywhere]">{k.name}</strong><span className="text-sm text-as">{k.year}</span></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="mx-auto max-w-7xl px-4 pt-24 sm:px-6">
         <Kop icon="tv">{t("De hele kast op je pc")}</Kop>
         <div className="plaat grid items-center gap-8 p-5 sm:p-8 md:grid-cols-[17rem_1fr] lg:grid-cols-[20rem_1fr] lg:gap-14">

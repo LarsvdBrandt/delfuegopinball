@@ -1,11 +1,12 @@
 // Korte voorbeelden op de echte kast. Ze draaien op de motor zelf, met een klaargezette stand, en tellen nooit als potje.
 import { BALL_R, type Machine } from "./engine";
 import { rngFrom } from "./simulate";
+import type { Tekst } from "./echt/kit";
 import type { Punt } from "./toon";
 
 export type Stap = {
-  /** Onderschrift, in het Nederlands. */
-  tekst: string;
+  /** Onderschrift, in het Nederlands of in twee talen. */
+  tekst: string | Tekst;
   /** Wat uitgelicht wordt, met de pijl erboven. */
   punt?: Punt;
   /** Zet de stand klaar. */
@@ -22,12 +23,12 @@ export type Stap = {
 export type Demo = Stap[];
 
 /** Legt de bal klaar op een opgeheven flipper, zoals een speler hem vasthoudt. */
-export function leg(g: Machine, nr: number) {
+export function leg(g: Machine, nr: number, start = 0) {
   const b = g.single(), f = g.flippers[nr];
   for (const q of g.flippers) q.on = q === f;
   f.angle = f.up;
   f.omega = 0;
-  const l = f.length * 0.2, r = BALL_R + f.r0 + 0.5, c = Math.cos(f.angle), s = Math.sin(f.angle);
+  const l = f.length * 0.2 + start, r = BALL_R + f.r0 + 0.5, c = Math.cos(f.angle), s = Math.sin(f.angle);
   Object.assign(b, { x: f.x + (c * l + s * r) * f.side, y: f.y + s * l - c * r, vx: 0, vy: 0, layer: f.layer ?? 0, z: 0, vz: 0, ramp: -1, made: false, held: 0, hole: -1, free: 0, onPlunger: false, rest: 0, trail: [] });
 }
 

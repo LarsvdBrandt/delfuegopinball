@@ -1,7 +1,7 @@
 // Een verzonnen verhaaltje bij elke kast: waarom doe je wat je doet? Geen echte jaartallen of makers.
-import type { Slug } from "./tables/catalog";
+import type { Eigen } from "./tables/catalog";
 
-export const VERHAAL: Record<Slug, { titel: string; tekst: string }> = {
+export const VERHAAL: Record<Eigen, { titel: string; tekst: string }> = {
   blus: {
     titel: "Het clubhuis dat zijn naam te letterlijk nam",
     tekst: "Een pinballclub die Del Fuego heet, vraagt erom. Op een clubavond vloog de keuken in brand door één vergeten tosti, en daarna de zolder, de werkplaats, de kelder en de speelhal. De brandweer stond vast achter een kapotte flipperkast, dus pakten de leden zelf de slang. Daarom vul je eerst de tank en blus je dan kamer voor kamer. En de ballen in de kelder? Die moesten natuurlijk als eerste gered worden.",

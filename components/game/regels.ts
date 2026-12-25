@@ -1,6 +1,6 @@
 // De uitleg van elke kast: het lijstje op de pagina, de punten op de tafel en het verhaal. Verandert er iets in rules.ts, pas het dan hier ook aan.
 import type { IconName } from "../Icon";
-import type { Slug } from "./tables/catalog";
+import type { Eigen } from "./tables/catalog";
 import type { Punt } from "./toon";
 
 export type Regel = {
@@ -11,7 +11,7 @@ export type Regel = {
   punt: Punt;
 };
 
-export const REGELS: Record<Slug, readonly Regel[]> = {
+export const REGELS: Record<Eigen, readonly Regel[]> = {
   blus: [
     { id: "afschieten", icon: "speel", naam: "Afschieten", tekst: "Laat de bal los zodat hij door het baantje valt dat knippert. Dat is meteen 1 miljoen.", punt: { x: 433, y: 890, z: 10 } },
     { id: "brand", icon: "vuur", naam: "Brand", tekst: "Schiet in de Vuurhaard, het gat met het vuur. Er breekt brand uit: raak binnen 45 seconden wat er in brand staat.", punt: { x: 246, y: 322, z: 8 } },

@@ -1,0 +1,13 @@
+// Haalt alleen de kast op die bekeken of gespeeld wordt.
+import type { Slug } from "../tables/catalog";
+import type { Kunst } from "./kunst";
+import type { EchtSlug } from "./lijst";
+import type { Kast } from "./tafel";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- elke kast heeft zijn eigen stand
+type Lader = { kast: () => Promise<{ kast: Kast<any> }>; kunst: () => Promise<{ kunst: Kunst }> };
+const LADERS: Record<EchtSlug, Lader> = {
+  mousin: { kast: () => import("./mousin/tafel"), kunst: () => import("./mousin/kunst") },
+};
+export const haalKast = async (slug: Slug) => (await LADERS[slug as EchtSlug].kast()).kast;
+export const haalKunst = async (slug: Slug) => (await LADERS[slug as EchtSlug].kunst()).kunst;

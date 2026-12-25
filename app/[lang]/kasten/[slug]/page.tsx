@@ -8,6 +8,8 @@ import { MachineFacts, MachineLinks, Story, Tips } from "@/components/MachineInf
 import { MyScore } from "@/components/Mine";
 import { RecordForm } from "@/components/RecordForm";
 import { FaultForm } from "@/components/FaultForm";
+import { KastUitleg } from "@/components/game/echt/KastUitleg";
+import { echtVan } from "@/components/game/echt/lijst";
 import { Records } from "@/components/Records";
 import { Kop } from "@/components/Section";
 import { bestScores, getMachine, tipsFor } from "@/lib/data";
@@ -33,10 +35,11 @@ async function running(entries: string[], machine: { id: string; club_id: string
 export default async function MachinePage({ params }: PageProps<"/[lang]/kasten/[slug]">) {
   const m = await getMachine((await params).slug);
   if (!m) notFound();
-  const [me, { t, number }] = await Promise.all([readMe(), vertaal()]);
+  const [me, { t, taal, number }] = await Promise.all([readMe(), vertaal()]);
   const [best, tips, world, now] = await Promise.all([
     bestScores({ machine: m.id }), m.opdb_id ? tipsFor(m.opdb_id) : [], feedValueRaw<Record<string, Partial<MapScore>>>("records"), running(me.entries, m),
   ]);
+  const speelbaar = !!echtVan(m.info?.opdb_id);
   const map = m.opdb_id ? world?.[m.opdb_id] : undefined;
   return (
     <div className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
@@ -45,10 +48,17 @@ export default async function MachinePage({ params }: PageProps<"/[lang]/kasten/
           <h1 className="titel start">{m.name}</h1>
           <MachineFacts info={m.info} maker={m.manufacturer} year={m.year} />
           {!m.active && <p className="mt-3"><Fact icon="klok" className="pil-goud">{t("Staat nu niet in de zaal")}</Fact></p>}
+          {speelbaar && (
+            <p className="mt-6 flex flex-wrap gap-3">
+              <a className="knop knop-vuur" href="#uitleg"><Icon name="speel" />{t("Speluitleg")}</a>
+              {m.active && <a className="knop" href="#score"><Icon name="kroon" />{t("Score insturen")}</a>}
+            </p>
+          )}
         </div>
         {m.info?.image && <Backglass image={m.info.image} size="medium" className="start aspect-[5/4] w-full rounded-3xl max-lg:max-w-sm" />}
       </div>
-      <div className="mt-10 grid gap-12 lg:grid-cols-[1fr_24rem] lg:items-start">
+      {speelbaar && <div className="mt-12"><KastUitleg info={m.info} taal={taal} /></div>}
+      <div className={`grid gap-12 ${speelbaar ? "mt-20" : "mt-10"} lg:grid-cols-[1fr_24rem] lg:items-start`}>
         <div className="min-w-0 space-y-12">
           <section>
             <Kop icon="kroon">{t("Records")}</Kop>

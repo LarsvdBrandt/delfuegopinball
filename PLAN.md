@@ -58,6 +58,8 @@ Volgorde is door de opdrachtgever bepaald: echte toernooien op de echte kasten e
 - [x] Tafels in 3D, gebouwd met three. Tot iemand op Start drukt is het een plaatje, dan pas laadt het spel; vonken staan stil tijdens het spelen
 - [x] Klikbare uitleg: elk onderdeel heeft een voorbeeld op de tafel zelf
 - [x] Verhaal per kast (verzonnen, dat staat erbij) en alles in het Engels
+- [x] De 32 kasten uit de zaal staan in de lijst, gekoppeld aan het register
+- [ ] Elke kast uit de zaal nagebouwd met klikbare uitleg op zijn eigen pagina: `components/game/echt`, recept in `LEESMIJ.md` (Mousin' Around is af)
 - [ ] Spelen op een echte telefoon proberen (alleen nagebootst)
 ## 4. Virtuele flipperkast voor Visual Pinball X, zijproject
 - [x] Formaat, standaardmaten, regels van bekende kasten

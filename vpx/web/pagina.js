@@ -2,7 +2,8 @@
 import * as THREE from "three";
 import { WebGLPathTracer } from "three-gpu-pathtracer";
 import { maakCamera } from "../../components/game/drie/camera";
-import { KIJK } from "../../components/game/drie/stand";
+import { kijkVan } from "../../components/game/drie/stand";
+import { echt } from "./echt.js";
 import { SCENES } from "./scenes";
 
 const lader = new THREE.TextureLoader(), cache = new Map();
@@ -41,6 +42,12 @@ const MAT = {
   Gloei: M({ color: "#2a0c04", roughness: 0.7, emissive: "#ff6a18" }), Lantaarn: M({ color: "#ffe9b0", roughness: 0.1, emissive: "#ffd27a" }),
   Peer: () => Object.assign(new THREE.MeshPhysicalMaterial({ color: "#000", emissive: "#ffcf90", emissiveIntensity: 9 })),
 };
+/** Materiaal met een eigen kleur: "lak:#ff8800". */
+const SOORT = {
+  glas: (color) => glas(color), plastic: (color) => M({ color, roughness: 0.1 }), lak: (color) => M({ color, roughness: 0.16 }), dof: (color) => M({ color, roughness: 0.7 }),
+  metaal: (color) => M({ color, metalness: 0.9, roughness: 0.22 }), gloei: (color) => M({ color: new THREE.Color(color).multiplyScalar(0.25), roughness: 0.4, emissive: color }),
+};
+const maakMat = (naam) => { const [soort, kleur] = naam.split(":"); return (kleur ? SOORT[soort](kleur) : MAT[naam] ?? MAT.Beeld)(); };
 
 /** Tafelmaten naar ruimte: x, hoogte, y. De draairichting klopt al, alleen de normalen soms niet. */
 function vorm(m, s) {
@@ -104,8 +111,9 @@ async function hulp(scene, cam, b, h, slug) {
 
 let gl;
 /** `laag`: basis (gewoon licht), lampen (alleen de lampjes) of vuur. */
-export async function render({ slug, laag, kijk = KIJK[slug], b, monsters, snel, bounces = 6, licht = {}, proef = {} }) {
-  const data = await SCENES[slug](), s = data.schaal, scene = new THREE.Scene(), h = Math.round(b * kijk.ratio), cam = maakCamera(kijk);
+export async function render({ slug, laag, kijk = kijkVan(slug), b, monsters, snel, bounces = 6, licht = {}, proef = {} }) {
+  const data = await (SCENES[slug] ?? (() => echt(slug)))(), s = data.schaal, scene = new THREE.Scene(), h = Math.round(b * kijk.ratio), cam = maakCamera(kijk);
+  if (laag === "vuur" && !data.licht.some((l) => l.groep === "vuur") && !data.lijst.some((q) => ["Gloei", "Lantaarn"].includes(q.mat))) return { b, h, leeg: true };
   if (!gl) { gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(gl.domElement); }
   gl.setPixelRatio(1); gl.setSize(b, h); gl.toneMapping = THREE.ACESFilmicToneMapping;
   const mats = new Map();
@@ -113,13 +121,14 @@ export async function render({ slug, laag, kijk = KIJK[slug], b, monsters, snel,
     if (m.los) continue;
     const plaatjes = data.beelden, k = [m.mat, m.beeld, m.tweezijdig, laag === "lampen" && (m.bumper || m.dop) ? "aan" : ""].join();
     if (!mats.has(k)) {
-      const mat = (MAT[m.mat] ?? MAT.Beeld)();
+      const mat = maakMat(m.mat), gloei = m.mat.startsWith("gloei:");
       if (m.beeld) mat.map = await plaatje(m.beeld, slug, plaatjes);
       if (m.tweezijdig) mat.side = THREE.DoubleSide;
       if (laag !== "basis" && m.mat === "Peer") mat.emissiveIntensity = 0;
       if (laag === "lampen" && m.dop) { mat.emissive.set("#ffffff"); mat.emissiveMap = m.beeldAan ? await plaatje(m.beeldAan, slug, plaatjes) : mat.map; mat.emissiveIntensity = m.beeldAan ? 1 : 1.5; }
+      if (gloei) mat.emissiveIntensity = laag === "vuur" ? 0 : laag === "lampen" ? 0.6 : 0.35;
       if (m.mat === "Gloei" || m.mat === "Lantaarn") mat.emissiveIntensity = laag === "vuur" ? (m.mat === "Gloei" ? 3 : 7) : 0;
-      if (laag === "lampen" && m.bumper) { mat.emissive.set("#ff5a10"); mat.emissiveIntensity = 1; }
+      if (laag === "lampen" && m.bumper) { mat.emissive.set(data.gloed ?? "#ff5a10"); mat.emissiveIntensity = 1; }
       Object.assign(mat, proef);
       mats.set(k, mat);
     }

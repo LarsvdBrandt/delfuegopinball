@@ -2,12 +2,12 @@
 import { Voorbeeld } from "./demo";
 import { type Display, glasMaat, makeDisplay, type Show } from "./display";
 import { Machine } from "./engine";
-import { type Hulp, loadTable, type Wijs } from "./load";
+import { type Hulp, inTaal, loadTable, type Wijs } from "./load";
 import type { Sound } from "./sound";
 import { findTable, type Slug } from "./tables/catalog";
 import { type Beeld, maakBeeld } from "./toon";
 
-export type Woorden = { zeg(tekst: string): string; getal(n: number): string };
+export type Woorden = { taal: string; zeg(tekst: string): string; getal(n: number): string };
 export type Meld = {
   over(score: number): void;
   /** Voorbeeld is klaar. */
@@ -76,7 +76,7 @@ export class Speler {
     this.lopen();
     return true;
   }
-  tekst(id: string, stap: number) { return this.hulp.demos[id]?.[stap]?.tekst; }
+  tekst(id: string, stap: number) { const t = this.hulp.demos[id]?.[stap]?.tekst; return t && inTaal(t, this.woorden().taal); }
   stop() {
     this.demo?.weg();
     this.demo = null;
@@ -136,7 +136,7 @@ export class Speler {
   /** De pijl wijst kort als er iets nieuws te doen is, en af en toe nog eens. */
   private wijzen(now: number) {
     const { g, beeld } = this, w = g.phase === "playing" && !g.tilted ? this.hulp.wijs(g) : null;
-    if (w?.tekst !== this.nu?.tekst || w?.x !== this.nu?.x) this.sinds = now;
+    if (w?.x !== this.nu?.x || String(w?.tekst) !== String(this.nu?.tekst)) this.sinds = now;
     this.nu = w;
     const lang = (now - this.sinds) / 1000;
     beeld.wijs = w && (g.waiting || lang < 5 || lang % 11 < 3) ? w : null;
@@ -145,7 +145,7 @@ export class Speler {
   private teken(now: number) {
     const { glas, show } = this;
     this.glasOp = now;
-    this.scherm.paint(this.ctx, glas.width, glas.height, { g: this.g, now, show: show && now < show.until ? show.e : null, hint: this.demo ? undefined : this.nu?.tekst, demo: !!this.demo, calm: this.calm, ...this.woorden() }, this.vers);
+    this.scherm.paint(this.ctx, glas.width, glas.height, { g: this.g, now, show: show && now < show.until ? show.e : null, hint: this.demo || !this.nu ? undefined : inTaal(this.nu.tekst, this.woorden().taal), demo: !!this.demo, calm: this.calm, ...this.woorden() }, this.vers);
     this.vers = false;
   }
 

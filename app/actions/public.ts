@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { ga } from "@/lib/actietaal";
+import { vindEcht } from "@/components/game/echt/lijst";
 import { findTable } from "@/components/game/tables/catalog";
 import { getTournament } from "@/lib/data";
 import { db, must } from "@/lib/db";
@@ -260,6 +261,8 @@ export async function submitGameScore(session: string, rawName: string, rawScore
     must(await db().from("game_scores").insert({ session_id: session, kast: table.slug, name, score }).select("id"));
     fresh("");
     fresh("/spelen");
+    const echt = vindEcht(table.slug);
+    if (echt) fresh(`/register/${echt.id}`);
     return "Je staat op de lijst!";
   });
 }
