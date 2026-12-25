@@ -14,3 +14,6 @@ supabase/.branches
 vpx/.bouw
 vpx/.gereedschap
 .claude
+
+# reservekopieën horen niet in de openbare code
+del-fuego-*.json

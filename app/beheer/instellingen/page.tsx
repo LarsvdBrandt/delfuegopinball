@@ -4,20 +4,22 @@ import { Icon } from "@/components/Icon";
 import { ActionButton } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import type { Club } from "@/lib/data";
+import { listBackups } from "@/lib/backup";
 import { db, must } from "@/lib/db";
 import { feedStates } from "@/lib/feeds";
-import { ago, number } from "@/lib/format";
+import { ago, number, shortDate } from "@/lib/format";
 
 export const maxDuration = 60;
 
 export default async function Settings() {
   const me = await requireStaff();
   const owner = me.role === "eigenaar", manager = me.role !== "host";
-  const [club, staff, secrets, feeds] = await Promise.all([
+  const [club, staff, secrets, feeds, copies] = await Promise.all([
     db().from("clubs").select("*").eq("id", me.club_id).single(),
     db().from("staff").select("user_id, username, display_name, role").eq("club_id", me.club_id).order("created_at"),
     owner ? db().from("secrets").select("key, hint") : { data: [] },
     owner ? feedStates() : [],
+    owner ? listBackups().catch(() => []) : [],
   ]);
   const hint = (key: string) => secrets.data?.find((s) => s.key === key)?.hint ?? null;
   const { contact_name: _, contact_email: __, ...shown } = must(club);
@@ -33,7 +35,7 @@ export default async function Settings() {
             <ApiKey name="ifpa" hint={hint("ifpa")}><p><a className="link" href="https://api.ifpapinball.com/docs" target="_blank" rel="noreferrer">Vraag een sleutel aan</a></p></ApiKey>
             <ApiKey name="pinballmap" hint={hint("pinballmap")}><p><a className="link" href="https://pinballmap.com/api_token" target="_blank" rel="noreferrer">Vraag een token aan</a></p></ApiKey>
           </div>
-          <h3 className="mb-3 mt-10 text-2xl">Elke dag opgehaald</h3>
+          <h3 className="mb-3 mt-10 text-2xl">Elke dag bijgewerkt</h3>
           <ul className="max-w-4xl">
             {feeds.map((f) => {
               const missing = f.needs && !hint(f.needs);
@@ -48,6 +50,18 @@ export default async function Settings() {
               );
             })}
           </ul>
+          <h3 className="mb-3 mt-10 text-2xl">Reservekopie</h3>
+          <div className="flex flex-wrap items-center gap-3">
+            <a className="knop knop-klein" href="/beheer/instellingen/kopie" download><Icon name="download" />Download alles van nu</a>
+            {copies.length > 0 && (
+              <details>
+                <summary className="link w-fit">Eerdere dagen</summary>
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {copies.map((day) => <li key={day}><a className="knop knop-klein" href={`/beheer/instellingen/kopie?dag=${day}`} download><Icon name="download" />{shortDate(new Date(`${day}T12:00:00Z`))}</a></li>)}
+                </ul>
+              </details>
+            )}
+          </div>
         </section>
       )}
       <section className="grid gap-12 lg:grid-cols-2">

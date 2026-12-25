@@ -30,6 +30,8 @@ Volgorde is door de opdrachtgever bepaald: echte toernooien op de echte kasten e
 - [x] Vast scherm in de hal (`/tv`): records, ranglijst, volgende toernooi; springt vanzelf naar een toernooi en terug
 - [x] Seintje op je telefoon als je moet spelen, ook als de site dicht is
 - [x] Deelplaatje per toernooi, na afloop met de top 3
+- [x] Zuinig verversen: telefoons halen de pagina alleen opnieuw als er iets verandert, zodat een volle zaal gratis blijft
+- [x] Elke dag een reservekopie, downloaden in Beheer, terugzetten met een script
 ## 2. Externe data, elke dag
 - [ ] IFPA: wereldranglijst, Nederland, agenda, spelers (gebouwd, ongetest tot er een sleutel is)
 - [ ] Match Play: toernooien en standen (gebouwd, ongetest tot er een token is)

@@ -34,6 +34,17 @@ Zonder sleutels werken al: het register van [OPDB](https://opdb.org), de tips va
 
 `/api/cron` haalt elke ochtend alles op. In Beheer, Instellingen zie je wat er wanneer binnenkwam. Dat houdt ook de gratis database wakker.
 
+## Reservekopie
+
+De gratis database maakt er zelf geen. `/api/cron` bewaart daarom elke dag een kopie, veertien dagen lang. Downloaden kan bij Beheer, Instellingen. Is er iets verdwenen, dan zet dit alleen terug wat ontbreekt:
+
+```bash
+node --env-file=.env.local scripts/terugzetten.mjs <bestand>          # kijken wat er ontbreekt
+node --env-file=.env.local scripts/terugzetten.mjs <bestand> --echt   # terugzetten
+```
+
+Wachtwoorden, sleutels en foto's zitten niet in de kopie.
+
 ## Eerste beheerder
 
 ```bash

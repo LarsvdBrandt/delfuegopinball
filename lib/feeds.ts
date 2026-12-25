@@ -1,4 +1,5 @@
 import "server-only";
+import { nightlyBackup } from "./backup";
 import { parseCsv } from "./csv";
 import { db, must } from "./db";
 import { UserError } from "./errors";
@@ -112,6 +113,7 @@ async function loadWorld(): Promise<Outcome> {
 }
 
 export const FEEDS: Feed[] = [
+  { key: "reserve", label: "Reservekopie", source: "Onze eigen gegevens", run: nightlyBackup },
   { key: "kasten", label: "Kastenregister", source: "OPDB", file: FILES.kasten, run: loadCatalog },
   { key: "tips", label: "Speeltips", source: "PinTips", file: FILES.tips, run: loadTips },
   { key: "wereld", label: "Wereldranglijst", source: "Match Play Ratings", file: FILES.wereld, run: loadWorld },
