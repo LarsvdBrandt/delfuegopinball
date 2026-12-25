@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { reach } from "@/components/reach";
 import { pickMachine } from "@/app/actions/admin";
 import { Backglass } from "@/components/Backglass";
 import { Icon } from "@/components/Icon";
@@ -33,7 +34,7 @@ export function MachinePicker({ own, onPick, club, picked }: { own: Pick[]; onPi
   const add = async (input: { opdbId: string } | { name: string }, key: string) => {
     setBusy(key);
     setError("");
-    const res = await pickMachine(input, club);
+    const res = await reach(() => pickMachine(input, club));
     setBusy("");
     if (!res.ok) return setError(res.error);
     onPick(toPick(res.machine), true);

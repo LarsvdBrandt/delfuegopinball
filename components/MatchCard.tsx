@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { Icon } from "./Icon";
 import type { Result } from "@/lib/errors";
+import { reach } from "./reach";
 
 export type MatchView = {
   id: string; position: number; label: string; machine: string | null; done: boolean; players: { id: string; name: string; place: number | null }[];
@@ -21,7 +22,7 @@ export function MatchCard({ match, save, locked = false, canClear = false, canFi
 
   const send = (next: string[]) => run(async () => {
     setError("");
-    const res = await save!(match.id, next);
+    const res = await reach(() => save!(match.id, next));
     if (!res.ok) setError(res.error);
     setPicked(null);
   });

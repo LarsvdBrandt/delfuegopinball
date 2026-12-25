@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { startGame, submitGameScore } from "@/app/actions/public";
+import { reach } from "../reach";
 import { number } from "@/lib/format";
 import { Icon } from "../Icon";
 import { makeDisplay, type Show } from "./display";
@@ -111,7 +112,7 @@ export function PinballGame({ kast = "blus", champion, onPhase, className = "" }
 
   const start = useCallback(() => {
     if (!game.current) return;
-    session.current = startGame(info.slug);
+    session.current = startGame(info.slug).catch(() => null);
     sound.current!.wake();
     show.current = null;
     game.current.start();
@@ -241,7 +242,7 @@ function GameOver({ score, session, onAgain, onStop }: { score: number; session:
     run(async () => {
       const id = await session;
       if (!id) return setNote({ ok: false, text: "De ranglijst is even niet bereikbaar." });
-      const res = await submitGameScore(id, name, score);
+      const res = await reach(() => submitGameScore(id, name, score));
       try { localStorage.setItem("speler", name); } catch { /* idem */ }
       setNote(res.ok ? { ok: true, text: res.message ?? "Opgeslagen." } : { ok: false, text: res.error });
     });

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/Icon";
 import type { Result } from "@/lib/errors";
+import { reach } from "./reach";
 
 export function Note({ res }: { res: Result | null }) {
   if (!res || (res.ok && !res.message)) return null;
@@ -12,7 +13,7 @@ export function useAct() {
   const [busy, start] = useTransition();
   const [res, setRes] = useState<Result | null>(null);
   const act = (fn: () => Promise<Result>, then?: () => void) => start(async () => {
-    const r = await fn();
+    const r = await reach(fn);
     setRes(r);
     if (r?.ok) then?.();
   });

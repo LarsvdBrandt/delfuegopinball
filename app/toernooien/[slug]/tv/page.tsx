@@ -49,7 +49,7 @@ export default async function Tv({ params, searchParams }: PageProps<"/toernooie
     <div className="flex min-h-dvh flex-col gap-[3vh] p-[2.5vw] lg:h-dvh lg:overflow-hidden">
       {external ? <Live seconds={20} /> : t.status === "afgelopen" ? <Live seconds={60} /> : <Live seconds={6} watch={t.id} stamp={stamp} />}<Awake />
       <header className="grid grid-cols-[auto_1fr_auto] items-center gap-[2vw]">
-        <Image src={logo} alt="Del Fuego Pinball" className="h-[14vh] w-auto" />
+        <Image src={logo} alt="Del Fuego Pinball" className="h-[14vh] w-auto" loading="eager" />
         <div>
           <h1 className="sr-only">{t.name}</h1>
           <Dmd lines={lines} className="mx-auto w-full max-w-[72vh]" />

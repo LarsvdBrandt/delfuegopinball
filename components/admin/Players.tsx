@@ -1,4 +1,5 @@
 "use client";
+import { reach } from "@/components/reach";
 import { useOptimistic, useState, useTransition } from "react";
 import { addEntry, changeEntry, judgeClaim, setPlayerIfpa, tickEntry } from "@/app/actions/admin";
 import { Fact, Icon, type IconName } from "@/components/Icon";
@@ -24,7 +25,7 @@ function Tick({ player, what, icon, label }: { player: PlayerRow; what: "here" |
   const [on, setOn] = useOptimistic(player[what]);
   const [, start] = useTransition();
   return (
-    <button type="button" aria-pressed={on} aria-label={`${player.name}: ${label}`} title={label} onClick={() => start(async () => { setOn(!on); await tickEntry(player.id, what, !on); })}
+    <button type="button" aria-pressed={on} aria-label={`${player.name}: ${label}`} title={label} onClick={() => start(async () => { setOn(!on); await reach(() => tickEntry(player.id, what, !on)); })}
       className={`grid size-11 shrink-0 place-items-center rounded-lg border-2 ${on ? "border-goud bg-goud text-roet" : "border-dashed border-rand text-as hover:border-goud"}`}><Icon name={icon} className="size-6" /></button>
   );
 }

@@ -20,7 +20,7 @@ export const viewport: Viewport = { themeColor: "#070403", viewportFit: "cover" 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="nl" className={openSans.variable}>
+    <html lang="nl" data-scroll-behavior="smooth" className={openSans.variable}>
       <body className="flex min-h-dvh flex-col">
         <a href="#inhoud" className="knop knop-vuur fixed left-3 top-3 z-50 -translate-y-24 focus:translate-y-0">Naar de inhoud</a>
         <Letters>

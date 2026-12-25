@@ -10,9 +10,8 @@ export function Live({ seconds = 10, watch, stamp }: { seconds?: number; watch?:
     if (stamp) known.current.add(stamp);
     const check = async () => {
       if (document.hidden) return;
-      if (!watch) return router.refresh();
       try {
-        const res = await fetch(`/api/stand/${watch}`);
+        const res = await fetch(`/api/stand/${watch ?? "0"}`); // zonder verbinding zou verversen op een foutpagina eindigen
         const now = res.ok ? await res.text() : "";
         if (now && known.current.has(now)) return;
         if (now) known.current.add(now);

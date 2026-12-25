@@ -1,10 +1,12 @@
 "use client";
 import { useActionState } from "react";
 import { Icon } from "@/components/Icon";
+import { reach } from "@/components/reach";
 import { login } from "@/app/actions/auth";
+import type { Result } from "@/lib/errors";
 
 export function LoginForm() {
-  const [res, action, busy] = useActionState(login, null);
+  const [res, action, busy] = useActionState((old: Result | null, form: FormData) => reach(() => login(old, form)), null);
   return (
     <form action={action} className="mt-8 grid gap-4">
       <label className="font-bold">Gebruikersnaam
