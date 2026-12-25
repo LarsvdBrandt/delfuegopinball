@@ -30,9 +30,9 @@ export default async function Home() {
 
   return (
     <>
-      <section className="relative isolate overflow-hidden border-b border-rand max-lg:has-[.touch-none]:z-50">
+      <section className="relative isolate -mt-[4.25rem] overflow-hidden pt-[4.25rem] sm:-mt-[4.75rem] sm:pt-[4.75rem] max-lg:has-[.touch-none]:z-50">
         <Embers className="-z-10" />
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-12 sm:px-6 lg:min-h-[calc(100dvh-4.25rem)] lg:grid-cols-[1.15fr_1fr] lg:py-8">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-12 sm:px-6 lg:min-h-[calc(100dvh-4.75rem)] lg:grid-cols-[1.15fr_1fr] lg:py-8">
           <div className="text-center lg:text-left">
             <Image src={logo} alt="Del Fuego Pinball" priority quality={88} sizes="(min-width: 1024px) 34rem, 80vw"
               className="mx-auto h-auto w-[min(72vw,20rem)] lg:mx-0 lg:w-[min(80%,52dvh)]" />
