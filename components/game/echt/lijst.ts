@@ -25,7 +25,7 @@ const KASTEN = [
   { slug: "jurassic", name: "Jurassic Park", id: "G4ZVB-MJ5lE", year: 1993, display: "dots", max: 50_000_000 },
   { slug: "fastbreak", name: "NBA Fastbreak", id: "GrO0D-MQolo", year: 1997, display: "dots", max: 1_000 },
   { slug: "tomcat", name: "F-14 Tomcat", id: "GRY2O-MLWdy", year: 1987, display: "segmenten", max: 1_000_000 },
-  { slug: "mars", name: "Revenge From Mars", id: "G50Wr-MLeZP", year: 1999, display: "dots", max: 20_000_000 },
+  { slug: "mars", name: "Revenge From Mars", id: "G50Wr-MLeZP", year: 1999, display: "dots", max: 20_000_000, bron: ["Pinball Genie", "https://pinball-genie.com/machines/revenge-from-mars"] },
   { slug: "tommy", name: "The Who's Tommy Pinball Wizard", id: "GR6do-MLBq4", year: 1994, display: "dots", max: 100_000_000 },
   { slug: "diner", name: "Diner", id: "GRWBd-MLy5p", year: 1990, display: "segmenten", max: 5_000_000 },
   { slug: "ripleys", name: "Ripley's Believe It or Not!", id: "GRWyB-MLz6Z", year: 2004, display: "dots", max: 20_000_000 },
@@ -38,7 +38,7 @@ const KASTEN = [
   { slug: "indiana", name: "Indiana Jones", id: "G4xZy-MLno6", year: 1993, display: "dots", max: 50_000_000 },
 ] as const satisfies readonly Bak[];
 /** Deze zijn af. Staat een kast hier, dan moet hij ook in laad.ts staan. */
-const AF = ["mousin", "cactus", "continued", "godzilla", "ghostbusters", "tomcat", "diner", "pinbot", "partyzone"] as const satisfies readonly (typeof KASTEN)[number]["slug"][];
+const AF = ["mousin", "cactus", "continued", "godzilla", "ghostbusters", "tomcat", "diner", "pinbot", "partyzone", "mnemonic", "maverick", "tommy", "mars", "jurassic", "startrek", "hook", "actionhero", "bigbuck", "pirates", "ripleys"] as const satisfies readonly (typeof KASTEN)[number]["slug"][];
 
 export type EchtSlug = (typeof AF)[number];
 export type EchtInfo<S extends string = EchtSlug> = Bak & { slug: S; w: number; h: number };

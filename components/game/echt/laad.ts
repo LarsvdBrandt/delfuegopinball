@@ -16,6 +16,17 @@ const LADERS: Record<EchtSlug, Lader> = {
   diner: { kast: () => import("./diner/tafel"), kunst: () => import("./diner/kunst") },
   pinbot: { kast: () => import("./pinbot/tafel"), kunst: () => import("./pinbot/kunst") },
   partyzone: { kast: () => import("./partyzone/tafel"), kunst: () => import("./partyzone/kunst") },
+  mnemonic: { kast: () => import("./mnemonic/tafel"), kunst: () => import("./mnemonic/kunst") },
+  maverick: { kast: () => import("./maverick/tafel"), kunst: () => import("./maverick/kunst") },
+  tommy: { kast: () => import("./tommy/tafel"), kunst: () => import("./tommy/kunst") },
+  mars: { kast: () => import("./mars/tafel"), kunst: () => import("./mars/kunst") },
+  jurassic: { kast: () => import("./jurassic/tafel"), kunst: () => import("./jurassic/kunst") },
+  startrek: { kast: () => import("./startrek/tafel"), kunst: () => import("./startrek/kunst") },
+  hook: { kast: () => import("./hook/tafel"), kunst: () => import("./hook/kunst") },
+  actionhero: { kast: () => import("./actionhero/tafel"), kunst: () => import("./actionhero/kunst") },
+  bigbuck: { kast: () => import("./bigbuck/tafel"), kunst: () => import("./bigbuck/kunst") },
+  pirates: { kast: () => import("./pirates/tafel"), kunst: () => import("./pirates/kunst") },
+  ripleys: { kast: () => import("./ripleys/tafel"), kunst: () => import("./ripleys/kunst") },
 };
 export const haalKast = async (slug: Slug) => (await LADERS[slug as EchtSlug].kast()).kast;
 export const haalKunst = async (slug: Slug) => (await LADERS[slug as EchtSlug].kunst()).kunst;
