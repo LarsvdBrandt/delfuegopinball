@@ -18,7 +18,9 @@ npm test
 | `lib/engine.ts` | Toernooi-engine: loten, punten, strikes, eindstand. Puur rekenwerk, getest |
 | `components/game/` | De online flipperkast: physics en regels (`engine.ts`), beeld, geluid |
 | `app/actions/` | Alle wijzigingen aan de database. `admin.ts` vraagt altijd om een login |
-| `lib/matchplay.ts`, `lib/ifpa.ts` | Koppelingen, beide alleen-lezen |
+| `lib/feeds.ts` | Alles wat we elke dag van buiten halen: kastenregister, tips, wereldranglijst, Match Play, IFPA, Pinball Map |
+| `lib/matchplay.ts`, `lib/ifpa.ts`, `lib/pinballmap.ts` | Koppelingen, allemaal alleen-lezen |
+| `lib/me.ts` | Onthoudt met een ondertekende cookie welke aanmeldingen bij deze telefoon horen |
 | `supabase/migrations/` | Databaseschema. Toepassen: `npx supabase db push --remote` |
 | `scripts/logo.mjs` | Maakt alle logovarianten uit `scripts/logo-bron.png` |
 
@@ -28,7 +30,9 @@ De browser praat nooit rechtstreeks met Supabase. Row level security staat overa
 
 De [Match Play API](https://docs.matchplay.events/api) en de [IFPA API](https://api.ifpapinball.com/docs) kun je alleen uitlezen. Een toernooi aanmaken of uitslagen insturen gaat via hun eigen sites. Sleutels vul je in bij Beheer, Instellingen. Ze worden versleuteld opgeslagen.
 
-Elke ochtend haalt `/api/cron` IFPA-gegevens op. Dat houdt ook de gratis database wakker.
+Zonder sleutels werken al: het register van [OPDB](https://opdb.org), de tips van [PinTips](https://pintips.net) en de wereldranglijst uit de openbare [Match Play Ratings](https://app.matchplay.events). Valt een bron weg, dan blijft de vorige stand staan.
+
+`/api/cron` haalt elke ochtend alles op. In Beheer, Instellingen zie je wat er wanneer binnenkwam. Dat houdt ook de gratis database wakker.
 
 ## Eerste beheerder
 

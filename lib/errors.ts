@@ -10,6 +10,11 @@ const TEXT: Record<string, string> = {
   RONDE_GESLOTEN: "De volgende ronde is al begonnen, dus deze uitslag staat vast.",
   AL_INGEVULD: "Deze uitslag is al ingevuld. Klopt hij niet? Vraag de organisatie.",
   ONVOLLEDIG: "Tik alle spelers aan, van winnaar tot laatste.",
+  AL_BEGONNEN: "Het toernooi is al begonnen.",
+  SCORE_ONBEKEND: "Deze score is al verwerkt.",
+  ZELFDE_SPELER: "Kies twee verschillende spelers.",
+  SPELER_ONBEKEND: "Deze speler bestaat niet meer.",
+  SPEELDEN_SAMEN: "Deze twee speelden in hetzelfde toernooi, dus het zijn echt twee spelers.",
   POTJE_ONBEKEND: "Dit potje bestaat niet meer. Ververs de pagina.",
 };
 

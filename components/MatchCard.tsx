@@ -4,7 +4,7 @@ import { Icon } from "./Icon";
 import type { Result } from "@/lib/errors";
 
 export type MatchView = {
-  id: string; position: number; machine: string | null; done: boolean; players: { id: string; name: string; place: number | null }[];
+  id: string; position: number; label: string; machine: string | null; done: boolean; players: { id: string; name: string; place: number | null }[];
 };
 
 /** Tik de spelers aan van winnaar tot laatste. De laatste vult zichzelf in en dan wordt het meteen bewaard. */
@@ -37,7 +37,7 @@ export function MatchCard({ match, save, locked = false, canClear = false, child
     <article className="plaat p-4" style={match.done ? undefined : ({ "--lijn": "#ff6a00" } as React.CSSProperties)}>
       <header className="mb-3 flex items-baseline justify-between gap-3 pl-3">
         <h3 className="flex items-center gap-2 text-xl [overflow-wrap:anywhere]"><Icon name={bye ? "klok" : "kast"} className="size-6 text-vlam" />{bye ? "Vrije ronde" : (match.machine ?? "Vrije keuze")}</h3>
-        <span className="shrink-0 text-sm text-as">{busy ? "Opslaan..." : match.done ? <><Icon name="ok" className="size-5 text-goud" /><span className="sr-only">Klaar</span></> : `Potje ${match.position}`}</span>
+        <span className="shrink-0 text-sm text-as">{busy ? "Opslaan..." : match.done ? <><Icon name="ok" className="size-5 text-goud" /><span className="sr-only">Klaar</span></> : match.label}</span>
       </header>
       <ul className="space-y-1.5">
         {match.players.map((p) => {

@@ -3,7 +3,7 @@ import { deleteScore, saveMatch, setMatchMachine } from "@/app/actions/admin";
 import { MatchCard, type MatchView } from "@/components/MatchCard";
 import { number } from "@/lib/format";
 import { Icon } from "@/components/Icon";
-import { ActionButton, Note, useAct } from "./ui";
+import { ActionButton, Note, useAct } from "../ui";
 
 export function AdminMatch({ match, machineId, machines }: { match: MatchView; machineId: string | null; machines: { id: string; name: string }[] }) {
   const { busy, res, act } = useAct();

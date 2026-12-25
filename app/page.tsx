@@ -1,24 +1,28 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Contact } from "@/components/Contact";
 import { Dmd } from "@/components/Dmd";
 import { Embers } from "@/components/Embers";
 import { Flames } from "@/components/Flames";
 import { PinballGame } from "@/components/game/PinballGame";
 import { HighScores } from "@/components/HighScores";
 import { Fact, Icon } from "@/components/Icon";
+import { MachineCards } from "@/components/MachineCards";
 import { FORMAT_ICON, RuleCards } from "@/components/Rules";
 import { Section } from "@/components/Section";
 import { TournamentList } from "@/components/TournamentList";
-import { clubRanking, getClub, listMachines, listPhotos, listTournaments, topScores } from "@/lib/data";
+import { bestScores, clubRanking, homeClub, listMachines, listPhotos, listTournaments, topScores } from "@/lib/data";
 import { clock, FORMATS, longDate } from "@/lib/format";
 import logo from "@/public/brand/logo.webp";
 
 export const revalidate = 300;
 
 export default async function Home() {
-  const [tournaments, scores, machines, photos, club, ranking] = await Promise.all([
-    listTournaments(), topScores(5), listMachines(), listPhotos(), getClub(), clubRanking(new Date().getFullYear()),
+  const club = await homeClub();
+  const [tournaments, scores, machines, photos, ranking] = await Promise.all([
+    listTournaments(), topScores(5), listMachines(club.id), listPhotos(), clubRanking(new Date().getFullYear(), club.id),
   ]);
+  const best = await bestScores({ machines: machines.map((m) => m.id) });
   const live = tournaments.filter((t) => t.status === "bezig");
   const coming = tournaments.filter((t) => t.status === "gepland").reverse();
   const [next, ...more] = [...live, ...coming];
@@ -49,7 +53,7 @@ export default async function Home() {
       <Section title={live.length ? "Nu live" : "Volgend toernooi"} icon="kalender" letter="F">
         {next ? (
           <div className="space-y-3">
-            <Link href={`/toernooien/${next.slug}`} className="group block bg-vlam p-5 text-roet sm:p-8">
+            <Link href={`/toernooien/${next.slug}`} className="group block rounded-2xl bg-vlam p-5 text-roet sm:p-8">
               <h3 className="text-4xl sm:text-7xl [overflow-wrap:anywhere]">{next.name}</h3>
               <p className="mt-4 flex flex-wrap gap-x-7 gap-y-2 text-lg font-bold sm:text-xl">
                 <Fact icon="kalender">{longDate(next.starts_at)}</Fact>
@@ -68,14 +72,8 @@ export default async function Home() {
 
       {active.length > 0 && (
         <Section title="Onze kasten" icon="kast">
-          <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
-            {active.map((m) => (
-              <li key={m.id} className="flex items-baseline justify-between gap-3 border-b-2 border-rand py-3">
-                <strong className="text-xl [font-stretch:80%]">{m.name}</strong>
-                <span className="cijfers shrink-0 text-as">{m.year}</span>
-              </li>
-            ))}
-          </ul>
+          <MachineCards machines={active.slice(0, 8)} best={best} />
+          <Link href="/kasten" className="knop mt-6"><Icon name="pijl" />{active.length > 8 ? `Alle ${active.length} kasten` : "Records en tips"}</Link>
         </Section>
       )}
 
@@ -83,7 +81,7 @@ export default async function Home() {
         <Section title="Binnenkijken" icon="camera">
           <ul className="columns-2 gap-3 lg:columns-3">
             {photos.map((p) => (
-              <li key={p.id} className="mb-3 break-inside-avoid overflow-hidden">
+              <li key={p.id} className="mb-3 break-inside-avoid overflow-hidden rounded-2xl">
                 <Image src={p.url} alt={p.alt} width={p.width} height={p.height} sizes="(min-width: 1024px) 26rem, 50vw" className="h-auto w-full" />
               </li>
             ))}
@@ -102,7 +100,7 @@ export default async function Home() {
               {ranking.slice(0, 5).map((r) => (
                 <li key={r.id} className="flex items-baseline gap-4 border-b-2 border-rand py-2.5">
                   <span className="cijfers w-8 shrink-0 font-extrabold text-goud">{1 + ranking.filter((o) => o.points > r.points).length}</span>
-                  <span className="min-w-0 flex-1 truncate font-bold">{r.name}</span>
+                  <span className="min-w-0 flex-1 truncate font-bold">{r.slug ? <Link className="hover:text-goud" href={`/spelers/${r.slug}`} prefetch={false}>{r.name}</Link> : r.name}</span>
                   <span className="cijfers font-extrabold">{r.points}</span>
                 </li>
               ))}
@@ -113,15 +111,7 @@ export default async function Home() {
       </div>
 
       <Section title="Kom langs" icon="pin" letter="O" id="locatie">
-        <div className="flex flex-wrap items-end justify-between gap-8 border-y-4 border-rand py-8">
-          <address className="grid gap-3 text-xl not-italic sm:text-2xl">
-            <span className="flex gap-3"><Icon name="pin" className="mt-1 size-7 text-vlam" /><span className="font-bold">{club.adres}{club.wijk && <><br />{club.wijk}</>}</span></span>
-            {club.openingstijden && <span className="flex gap-3"><Icon name="klok" className="mt-1 size-7 text-vlam" /><span className="whitespace-pre-line">{club.openingstijden}</span></span>}
-            {club.telefoon && <span className="flex gap-3"><Icon name="bel" className="mt-1 size-7 text-vlam" /><a className="link" href={`tel:${club.telefoon.replace(/[^\d+]/g, "")}`}>{club.telefoon}</a></span>}
-            {club.email && <span className="flex gap-3"><Icon name="mail" className="mt-1 size-7 text-vlam" /><a className="link" href={`mailto:${club.email}`}>{club.email}</a></span>}
-          </address>
-          <a className="knop knop-vuur" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Del Fuego Pinball, ${club.adres}`)}`}><Icon name="route" />Route</a>
-        </div>
+        <Contact club={club} />
       </Section>
     </>
   );

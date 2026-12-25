@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { importMatchplay } from "@/app/actions/admin";
 import { Icon } from "@/components/Icon";
-import { Note, useAct } from "./ui";
+import { Note, useAct } from "../ui";
 
 export function ImportMatchplay() {
   const [link, setLink] = useState("");

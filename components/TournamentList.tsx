@@ -26,6 +26,7 @@ export function TournamentList({ items, base = "/toernooien" }: { items: Tournam
                 {t.status === "afgelopen" ? <Fact icon="kalender">{shortDate(t.starts_at)}</Fact> : <Fact icon="klok">{clock(t.starts_at)}</Fact>}
                 {t.matchplay_id && !t.players ? <Fact icon="link">Match Play</Fact> : <Fact icon={FORMAT_ICON[t.format]}>{FORMATS[t.format].name}</Fact>}
                 {t.players > 0 && <Fact icon="spelers" label="Spelers">{t.players}{t.max_players && ` / ${t.max_players}`}</Fact>}
+                {t.club.slug !== "del-fuego" && <Fact icon="pin">{t.club.name}</Fact>}
                 {!t.visible && <strong className="text-goud"><Fact icon="slot">Verborgen</Fact></strong>}
               </p>
             </div>

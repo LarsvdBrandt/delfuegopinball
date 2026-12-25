@@ -2,37 +2,38 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { authClient, loginEmail, requireOwner, requireStaff } from "@/lib/auth";
-import { getPlay, getTournament, type Tournament } from "@/lib/data";
+import { authClient, loginEmail, own, requireManager, requireOwner, requireStaff, type Staff } from "@/lib/auth";
+import { getCatalog, getPlay, getTournament, type MachineView, type Tournament, withInfo } from "@/lib/data";
 import { db, must } from "@/lib/db";
-import { activeEntries, clubPoints, nextRound, standings } from "@/lib/engine";
+import {
+  activeEntries, clubPoints, finaleCut, finaleDone, finalists, isSolo, type NewMatch, nextFinale, nextRound, readOptions, standings,
+} from "@/lib/engine";
 import { attempt, type Result, UserError } from "@/lib/errors";
-import { fromLocalInput } from "@/lib/format";
-import { type IfpaPlayer, searchIfpa, syncIfpa, testIfpa } from "@/lib/ifpa";
-import { fetchMatchplay, parseMatchplayId, syncMatchplay, testMatchplay } from "@/lib/matchplay";
+import { FEEDS, runFeed } from "@/lib/feeds";
+import { FORMATS, fromLocalInput } from "@/lib/format";
+import { type IfpaPlayer, searchIfpa, testIfpa } from "@/lib/ifpa";
+import { fetchMatchplay, parseMatchplayId, saveResults, syncMatchplay, testMatchplay } from "@/lib/matchplay";
+import { testPinballmap } from "@/lib/pinballmap";
 import { limit, readSecret, type SecretName, saveSecret } from "@/lib/secrets";
 import { int, multiline, optionalInt, playerName, str, uuid } from "@/lib/validate";
+import type { Json } from "@/lib/database.types";
 
-/** Elke beheeractie loopt hierdoor: eerst inlogcontrole, daarna alle pagina's verversen. */
-const staff = (work: () => Promise<string | void>): Promise<Result> =>
+/** Elke beheeractie loopt hierdoor: eerst controleren wie het is, daarna alle pagina's verversen. */
+const as = (who: () => Promise<Staff>) => (work: (me: Staff) => Promise<string | void>): Promise<Result> =>
   attempt(async () => {
-    await requireStaff();
-    const message = await work();
+    const me = await who();
+    const message = await work(me);
     revalidatePath("/", "layout");
     return message;
   });
+const staff = as(requireStaff);
+const manager = as(requireManager);
+const owner = as(requireOwner);
 
-const owner = (work: (me: string) => Promise<string | void>): Promise<Result> =>
-  attempt(async () => {
-    const me = await requireOwner();
-    const message = await work(me.user_id);
-    revalidatePath("/", "layout");
-    return message;
-  });
-
-async function load(id: string): Promise<Tournament> {
+async function load(id: string, me: Staff): Promise<Tournament> {
   const t = await getTournament({ id: uuid(id) });
   if (!t) throw new UserError("Dit toernooi bestaat niet meer.");
+  own(me, t.club_id);
   return t;
 }
 
@@ -40,7 +41,7 @@ async function load(id: string): Promise<Tournament> {
 
 function readTournament(form: FormData) {
   const format = String(form.get("format"));
-  if (!["matchplay", "strikes", "highscore"].includes(format)) throw new UserError("Kies een spelvorm.");
+  if (!Object.hasOwn(FORMATS, format)) throw new UserError("Kies een spelvorm.");
   const starts = fromLocalInput(String(form.get("starts") ?? ""));
   if (!starts) throw new UserError("Kies een datum en tijd.");
   return {
@@ -53,20 +54,29 @@ function readTournament(form: FormData) {
     strikes: int(form.get("strikes") ?? 3, "strikes", 1, 12),
     max_players: optionalInt(form.get("max_players"), "het maximum aantal spelers", 2, 200),
     machine_ids: form.getAll("machine_ids").map(uuid),
+    fee: multiline(form.get("fee"), 40),
+    options: readOptions({
+      ...Object.fromEntries(["points", "strikeRule", "scoring", "best", "pairing", "finalists", "finalForm"].map((k) => [k, form.get(k)])),
+      targets: Object.fromEntries([...form].filter(([k]) => k.startsWith("doel:")).map(([k, v]) => [k.slice(5), String(v).replace(/\D/g, "")])),
+    }) as unknown as NonNullable<Json>,
   };
 }
 
 const slugify = (name: string) =>
   name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "toernooi";
 
-async function insertTournament(values: ReturnType<typeof readTournament> & { visible?: boolean; matchplay_id?: number | null }) {
-  const me = await requireStaff();
+type NewTournament = Omit<ReturnType<typeof readTournament>, "fee" | "options"> & { fee?: string; options?: NonNullable<Json>; visible?: boolean; matchplay_id?: number | null };
+
+async function insertTournament(me: Staff, values: NewTournament) {
+  // Alleen kasten van de eigen club.
+  const mine = new Set(must(await db().from("machines").select("id").eq("club_id", me.club_id)).map((m) => m.id));
   for (let i = 0; ; i++) {
     const { data, error } = await db().from("tournaments").insert({
-      ...values,
+      ...values, options: values.options ?? {},
+      machine_ids: values.machine_ids.filter((id) => mine.has(id)),
       slug: slugify(values.name) + (i ? `-${randomBytes(2).toString("hex")}` : ""),
       score_key: randomBytes(12).toString("base64url"),
-      created_by: me.user_id,
+      created_by: me.user_id, club_id: me.club_id,
     }).select("id").single();
     if (data) return data.id;
     if (i > 4 || !error?.message.includes("tournaments_slug_key")) throw new Error(error?.message);
@@ -74,65 +84,91 @@ async function insertTournament(values: ReturnType<typeof readTournament> & { vi
 }
 
 export async function createTournament(_: Result | null, form: FormData): Promise<Result> {
-  return staff(async () => {
-    const id = await insertTournament(readTournament(form));
+  return staff(async (me) => {
+    const id = await insertTournament(me, readTournament(form));
     revalidatePath("/", "layout");
     redirect(`/beheer/toernooi/${id}`);
   });
 }
 
 export async function updateTournament(_: Result | null, form: FormData): Promise<Result> {
-  return staff(async () => {
-    const t = await load(String(form.get("id")));
+  return staff(async (me) => {
+    const t = await load(String(form.get("id")), me);
     const values = readTournament(form);
-    if (t.status !== "gepland" && (values.format !== t.format || values.group_size !== t.group_size || values.strikes !== t.strikes))
-      throw new UserError("De spelvorm kan niet meer veranderen nu het toernooi loopt.");
-    must(await db().from("tournaments").update(values).eq("id", t.id).select("id"));
+    // Tijdens het spelen blijven spelvorm en telling staan. Uitgeschakelde velden sturen niets mee.
+    const fixed = t.status === "gepland" ? {} : { format: t.format, group_size: t.group_size, strikes: t.strikes, options: t.options as unknown as NonNullable<Json> };
+    must(await db().from("tournaments").update({ ...values, ...fixed }).eq("id", t.id).select("id"));
     return "Opgeslagen.";
   });
 }
 
+/** Zelfde toernooi, een week later, zonder spelers. */
+export async function repeatTournament(id: string): Promise<Result> {
+  return staff(async (me) => {
+    const t = await load(id, me);
+    const next = new Date(t.starts_at);
+    do next.setDate(next.getDate() + 7); while (next.getTime() < Date.now());
+    const copy = await insertTournament(me, {
+      name: t.name, description: t.description, starts_at: next.toISOString(), format: t.format, group_size: t.group_size === 2 ? 2 : 4,
+      rounds_planned: t.rounds_planned, strikes: t.strikes, max_players: t.max_players, machine_ids: t.machine_ids, fee: t.fee,
+      options: t.options as unknown as NonNullable<Json>, visible: false,
+    });
+    revalidatePath("/", "layout");
+    redirect(`/beheer/toernooi/${copy}`);
+  });
+}
+
 export async function createPractice(): Promise<Result> {
-  return staff(async () => {
-    const id = await insertTournament({
+  return staff(async (me) => {
+    const id = await insertTournament(me, {
       name: "Oefentoernooi", description: "",
       starts_at: new Date().toISOString(), format: "matchplay", group_size: 4, rounds_planned: 3, strikes: 3,
       max_players: null, machine_ids: [], visible: false,
     });
     for (let i = 1; i <= 8; i++)
-      must(await db().rpc("signup", { p_tournament: id, p_name: `Oefenspeler ${i}`, p_ifpa: null as never, p_by_staff: true }));
+      must(await db().rpc("enroll", { p_tournament: id, p_name: `Oefenspeler ${i}`, p_ifpa: null as never, p_mp: null as never, p_by_staff: true }));
     redirect(`/beheer/toernooi/${id}`);
   });
 }
 
+/** Spelers zonder nummer die nergens meer voorkomen, ruimen we op. */
+async function tidyPlayers(ids: string[]) {
+  await Promise.all(ids.map(async (id) => {
+    const [a, b] = await Promise.all([
+      db().from("entries").select("id", { count: "exact", head: true }).eq("player_id", id),
+      db().from("records").select("id", { count: "exact", head: true }).eq("player_id", id),
+    ]);
+    if (a.count === 0 && b.count === 0) await db().from("players").delete().eq("id", id).is("ifpa_id", null).is("mp_id", null);
+  }));
+}
+
 export async function deleteTournament(id: string): Promise<Result> {
-  return staff(async () => {
-    const t = await load(id);
+  return staff(async (me) => {
+    const t = await load(id, me);
     const { data: entries } = await db().from("entries").select("player_id").eq("tournament_id", t.id);
     must(await db().from("tournaments").delete().eq("id", t.id).select("id"));
-    // Spelers zonder IFPA-nummer die nergens anders meededen, ruimen we mee op.
-    for (const { player_id } of entries ?? []) {
-      const { count } = await db().from("entries").select("id", { count: "exact", head: true }).eq("player_id", player_id);
-      if (count === 0) await db().from("players").delete().eq("id", player_id).is("ifpa_id", null);
-    }
+    await tidyPlayers((entries ?? []).map((e) => e.player_id));
     redirect("/beheer");
   });
 }
 
 export async function setFlag(id: string, flag: "signup_open" | "visible" | "ifpa_submitted", value: boolean): Promise<Result> {
-  return staff(async () => {
+  return staff(async (me) => {
     if (!["signup_open", "visible", "ifpa_submitted"].includes(flag)) throw new UserError("Onbekende instelling.");
-    must(await db().from("tournaments").update({ [flag]: Boolean(value) } as { visible: boolean }).eq("id", uuid(id)).select("id"));
+    const t = await load(id, me);
+    must(await db().from("tournaments").update({ [flag]: Boolean(value) } as { visible: boolean }).eq("id", t.id).select("id"));
   });
 }
 
 // ---------- Spelers ----------
 
-export async function addEntry(id: string, name: string, ifpa: string): Promise<Result> {
-  return staff(async () => {
-    const [row] = must(await db().rpc("signup", {
-      p_tournament: uuid(id), p_name: playerName(name),
-      p_ifpa: optionalInt(ifpa, "het IFPA-nummer", 1, 9_999_999) as number, p_by_staff: true,
+export async function addEntry(id: string, input: { name: string; ifpa: number | null; mp: number | null }): Promise<Result> {
+  return staff(async (me) => {
+    const t = await load(id, me);
+    const name = playerName(input.name);
+    const [row] = must(await db().rpc("enroll", {
+      p_tournament: t.id, p_name: name, p_ifpa: optionalInt(input.ifpa, "het IFPA-nummer", 1, 9_999_999) as number,
+      p_mp: optionalInt(input.mp, "het Match Play-nummer", 1, 99_999_999) as number, p_by_staff: true,
     }));
     if (row.already) return `${name} stond al op de lijst.`;
     return row.entry_status === "wachtlijst" ? `${name} staat op de wachtlijst.` : `${name} doet mee.`;
@@ -140,14 +176,24 @@ export async function addEntry(id: string, name: string, ifpa: string): Promise<
 }
 
 export async function changeEntry(entryId: string, action: "verwijder" | "stop" | "doet-mee"): Promise<Result> {
-  return staff(async () => {
-    const { data: entry } = await db().from("entries").select("id, tournament_id, tournaments(status)").eq("id", uuid(entryId)).maybeSingle();
+  return staff(async (me) => {
+    const { data: entry } = await db().from("entries").select("id, tournament_id, player_id, tournaments!inner(status, club_id)").eq("id", uuid(entryId)).maybeSingle();
     if (!entry) throw new UserError("Deze speler staat niet meer op de lijst.");
-    if (entry.tournaments?.status === "afgelopen") throw new UserError("Dit toernooi is al afgelopen.");
+    own(me, entry.tournaments.club_id);
+    if (entry.tournaments.status === "afgelopen") throw new UserError("Dit toernooi is al afgelopen.");
     if (action === "verwijder") {
-      const { count: played } = await db().from("match_players").select("match_id", { count: "exact", head: true }).eq("entry_id", entry.id);
-      if (played) throw new UserError("Deze speler heeft al gespeeld. Kies 'Stopt ermee'.");
+      const [a, b] = await Promise.all([
+        db().from("match_players").select("match_id", { count: "exact", head: true }).eq("entry_id", entry.id),
+        db().from("scores").select("id", { count: "exact", head: true }).eq("entry_id", entry.id),
+      ]);
+      if (a.count || b.count) throw new UserError("Deze speler heeft al gespeeld. Kies 'Stopt ermee'.");
+      if (entry.tournaments.status === "gepland") {
+        const promoted = must(await db().rpc("withdraw", { p_entry: entry.id }).select()) as unknown as string | null;
+        await tidyPlayers([entry.player_id]);
+        return promoted ? `${promoted} schuift door van de wachtlijst.` : undefined;
+      }
       must(await db().from("entries").delete().eq("id", entry.id).select("id"));
+      await tidyPlayers([entry.player_id]);
     } else if (action === "stop") {
       const { data: last } = await db().from("matches").select("round").eq("tournament_id", entry.tournament_id)
         .order("round", { ascending: false }).limit(1).maybeSingle();
@@ -158,11 +204,14 @@ export async function changeEntry(entryId: string, action: "verwijder" | "stop" 
   });
 }
 
-export async function setPlayerIfpa(playerId: string, ifpa: string): Promise<Result> {
-  return staff(async () => {
+export async function setPlayerIfpa(entryId: string, ifpa: string): Promise<Result> {
+  return staff(async (me) => {
+    const { data: entry } = await db().from("entries").select("player_id, tournaments!inner(club_id)").eq("id", uuid(entryId)).maybeSingle();
+    if (!entry) throw new UserError("Deze speler staat niet meer op de lijst.");
+    own(me, entry.tournaments.club_id);
     const value = optionalInt(ifpa, "het IFPA-nummer", 1, 9_999_999);
     const { error } = await db().from("players")
-      .update({ ifpa_id: value, ifpa_rank: null, ifpa_points: null, ifpa_synced_at: null }).eq("id", uuid(playerId));
+      .update({ ifpa_id: value, ifpa_rank: null, ifpa_points: null, ifpa_synced_at: null }).eq("id", entry.player_id);
     if (error?.code === "23505") throw new UserError("Dit IFPA-nummer hoort al bij een andere speler.");
     if (error) throw new Error(error.message);
     return "IFPA-nummer opgeslagen.";
@@ -180,33 +229,63 @@ export async function findIfpa(name: string): Promise<{ players: IfpaPlayer[]; e
 
 // ---------- Spelen ----------
 
+const lastRound = (matches: { round: number }[]) => Math.max(0, ...matches.map((m) => m.round));
+
+async function saveRound(t: Tournament, round: number, phase: "voorronde" | "finale", matches: NewMatch[]) {
+  if (!matches.length) throw new UserError("Er zijn minstens 2 spelers nodig.");
+  must(await db().rpc("add_round", { p_tournament: t.id, p_round: round, p_phase: phase, p_matches: matches as unknown as Json }).select());
+}
+
 async function drawRound(t: Tournament) {
   const play = await getPlay(t);
-  if (t.format === "highscore") throw new UserError("Een highscore-toernooi heeft geen rondes.");
-  const round = Math.max(0, ...play.matches.map((m) => m.round)) + 1;
-  const matches = nextRound(play.config, play.entries, play.matches);
-  if (!matches.length) throw new UserError("Er zijn minstens 2 spelers nodig.");
-  must(await db().rpc("create_round", { p_tournament: t.id, p_round: round, p_matches: matches }).select());
+  const round = lastRound(play.matches) + 1;
+  const inFinale = t.format === "afval" || play.matches.some((m) => m.phase === "finale");
+  if (!inFinale) return saveRound(t, round, "voorronde", nextRound(play.config, play.entries, play.matches));
+  if (finaleDone(play.matches)) throw new UserError("De finale is gespeeld. Rond het toernooi af.");
+  // Een afvalschema begint met een loting; daarna staat de volgorde vast door de gespeelde potjes.
+  const everyone = { ...play.config, options: { ...play.config.options, finalists: 0 as const } };
+  const drawn = play.matches.length ? finalists(everyone, play.entries, play.matches, play.scores)
+    : activeEntries(play.config, play.entries, []).map((e) => ({ id: e.id, r: Math.random() })).sort((a, b) => a.r - b.r).map((x) => x.id);
+  await saveRound(t, round, "finale", nextFinale(play.config, drawn, play.matches));
 }
 
 export async function startNextRound(id: string): Promise<Result> {
-  return staff(async () => {
-    const t = await load(id);
-    if (t.format !== "highscore") return drawRound(t);
+  return staff(async (me) => {
+    const t = await load(id, me);
+    if (!isSolo(t.format)) return drawRound(t);
     const play = await getPlay(t);
+    if (play.matches.length) return drawRound(t); // de finale is al bezig
     if (activeEntries(play.config, play.entries, []).length < 2) throw new UserError("Er zijn minstens 2 spelers nodig.");
-    if (!play.config.machineIds.length) throw new UserError("Voeg eerst een kast toe, anders is er niets om op te scoren.");
+    if (!play.config.machineIds.length) throw new UserError("Kies eerst minstens een kast.");
     must(await db().from("tournaments").update({ status: "bezig", signup_open: false }).eq("id", t.id).eq("status", "gepland").select("id"));
   });
 }
 
+/** Staan er spelers gelijk om de laatste plek, dan wijst de host aan wie er doorgaat. */
+export async function startFinale(id: string, chosen: string[] = []): Promise<Result> {
+  return staff(async (me) => {
+    const t = await load(id, me);
+    const play = await getPlay(t);
+    if (t.status !== "bezig" || !t.options.finalists) throw new UserError("Dit toernooi heeft geen finale.");
+    if (play.matches.some((m) => m.phase === "finale")) throw new UserError("De finale is al begonnen.");
+    if (play.matches.some((m) => !m.done)) throw new UserError("Vul eerst alle potjes van deze ronde in.");
+    const { sure, tied, places } = finaleCut(play.config, play.entries, play.matches, play.scores);
+    const extra = tied.map((s) => s.entryId).filter((e) => chosen.includes(e));
+    if (extra.length !== places) throw new UserError(`Kies wie er doorgaat: nog ${places} ${places === 1 ? "plek" : "plekken"}.`);
+    const seeds = [...sure, ...extra];
+    await saveRound(t, lastRound(play.matches) + 1, "finale", nextFinale(play.config, seeds, play.matches));
+  });
+}
+
 export async function redrawRound(id: string): Promise<Result> {
-  return staff(async () => {
-    const t = await load(id);
+  return staff(async (me) => {
+    const t = await load(id, me);
     const { matches } = await getPlay(t);
-    const round = Math.max(0, ...matches.map((m) => m.round));
+    const round = lastRound(matches);
     const last = matches.filter((m) => m.round === round);
     if (!last.length || t.status !== "bezig") throw new UserError("Er is geen ronde om opnieuw te loten.");
+    if (last[0].phase === "finale" && t.format !== "afval") throw new UserError("De finale volgt de stand en wordt niet geloot.");
+    if (t.format === "afval" && round > 1) throw new UserError("Alleen de eerste ronde wordt geloot.");
     if (last.some((m) => m.done && m.players.length > 1)) throw new UserError("Er is al een uitslag ingevuld. Wis die eerst.");
     must(await db().from("matches").delete().eq("tournament_id", t.id).eq("round", round).select("id"));
     await drawRound(t);
@@ -214,51 +293,70 @@ export async function redrawRound(id: string): Promise<Result> {
   });
 }
 
+async function matchOf(me: Staff, matchId: string) {
+  const { data } = await db().from("matches").select("id, tournaments!inner(club_id)").eq("id", uuid(matchId)).maybeSingle();
+  if (!data) throw new UserError("Dit potje bestaat niet meer. Ververs de pagina.");
+  own(me, data.tournaments.club_id);
+  return { id: data.id, club: data.tournaments.club_id };
+}
+
 export async function saveMatch(matchId: string, order: string[]): Promise<Result> {
-  return staff(async () => {
-    must(await db().rpc("save_match", { p_match: uuid(matchId), p_order: order.map(uuid), p_only_open: false }).select());
+  return staff(async (me) => {
+    const { id } = await matchOf(me, matchId);
+    must(await db().rpc("save_match", { p_match: id, p_order: order.map(uuid), p_only_open: false }).select());
   });
 }
 
 export async function setMatchMachine(matchId: string, machineId: string): Promise<Result> {
-  return staff(async () => {
-    must(await db().from("matches").update({ machine_id: machineId ? uuid(machineId) : null }).eq("id", uuid(matchId)).select("id"));
+  return staff(async (me) => {
+    const match = await matchOf(me, matchId);
+    if (machineId) {
+      const { data } = await db().from("machines").select("club_id").eq("id", uuid(machineId)).maybeSingle();
+      if (data?.club_id !== match.club) throw new UserError("Deze kast staat niet bij deze club.");
+    }
+    must(await db().from("matches").update({ machine_id: machineId || null }).eq("id", match.id).select("id"));
   });
 }
 
 export async function addScore(id: string, input: { entry: string; machine: string; score: string }): Promise<Result> {
-  return staff(async () => {
-    const t = await load(id);
-    if (t.status !== "bezig") throw new UserError("Start eerst het toernooi.");
+  return staff(async (me) => {
+    const t = await load(id, me);
+    if (t.status !== "bezig" || !isSolo(t.format)) throw new UserError("Start eerst het toernooi.");
     const { data: entry } = await db().from("entries").select("id").eq("id", uuid(input.entry)).eq("tournament_id", t.id).maybeSingle();
     if (!entry) throw new UserError("Kies een speler.");
-    must(await db().from("scores").insert({
-      tournament_id: t.id, entry_id: entry.id, machine_id: uuid(input.machine), score: int(input.score, "de score", 1, 99_999_999_999),
-    }).select("id"));
-    return "Score opgeslagen.";
+    const { data: machine } = await db().from("machines").select("id").eq("id", uuid(input.machine)).eq("club_id", t.club_id).maybeSingle();
+    if (!machine) throw new UserError("Kies een kast.");
+    const score = t.format === "pingolf" ? int(input.score, "slagen", 1, 20) : int(input.score, "de score", 1, 999_999_999_999);
+    must(await db().from("scores").insert({ tournament_id: t.id, entry_id: entry.id, machine_id: machine.id, score }).select("id"));
+    return "Opgeslagen.";
   });
 }
 
 export async function deleteScore(scoreId: string): Promise<Result> {
-  return staff(async () => {
-    must(await db().from("scores").delete().eq("id", uuid(scoreId)).select("id"));
+  return staff(async (me) => {
+    const { data } = await db().from("scores").select("id, tournaments!inner(club_id)").eq("id", uuid(scoreId)).maybeSingle();
+    if (!data) return;
+    own(me, data.tournaments.club_id);
+    must(await db().from("scores").delete().eq("id", data.id).select("id"));
   });
 }
 
 export async function finishTournament(id: string): Promise<Result> {
-  return staff(async () => {
-    const t = await load(id);
+  return staff(async (me) => {
+    const t = await load(id, me);
     const play = await getPlay(t);
     if (play.matches.some((m) => !m.done)) throw new UserError("Vul eerst alle potjes van deze ronde in.");
+    if (play.matches.some((m) => m.phase === "finale") && !finaleDone(play.matches)) throw new UserError("Speel eerst de finale uit.");
     const table = standings(play.config, play.entries, play.matches, play.scores);
     must(await db().rpc("finish_tournament", { p_tournament: t.id, p_result: clubPoints(table) }).select());
-    return "Toernooi afgerond. De eindstand staat online.";
+    return "De eindstand staat online.";
   });
 }
 
 export async function reopenTournament(id: string): Promise<Result> {
-  return staff(async () => {
-    const t = await load(id);
+  return staff(async (me) => {
+    const t = await load(id, me);
+    if (t.matchplay_id) throw new UserError("Deze uitslag komt van Match Play. Pas hem daar aan.");
     must(await db().from("entries").update({ final_position: null, club_points: null }).eq("tournament_id", t.id).select("id"));
     must(await db().from("tournaments").update({ status: "bezig", finished_at: null }).eq("id", t.id).select("id"));
   });
@@ -267,94 +365,186 @@ export async function reopenTournament(id: string): Promise<Result> {
 // ---------- Match Play en IFPA ----------
 
 export async function linkMatchplay(id: string, link: string): Promise<Result> {
-  return staff(async () => {
+  return staff(async (me) => {
+    const t = await load(id, me);
     const mp = link.trim() ? parseMatchplayId(link) : null;
     if (link.trim() && !mp) throw new UserError("Plak de link van je toernooi op app.matchplay.events.");
-    must(await db().from("tournaments").update({ matchplay_id: mp, matchplay_snapshot: null, matchplay_synced_at: null }).eq("id", uuid(id)).select("id"));
+    must(await db().from("tournaments").update({ matchplay_id: mp, matchplay_snapshot: null, matchplay_synced_at: null }).eq("id", t.id).select("id"));
     if (!mp) return "Koppeling verwijderd.";
-    if (!(await readSecret("matchplay"))) return "Gekoppeld. Vul bij Instellingen een Match Play-token in om de stand te laten meelopen.";
-    const snapshot = await syncMatchplay(id, mp, 0);
+    if (!(await readSecret("matchplay"))) return "Gekoppeld. De stand loopt mee zodra er een Match Play-token is ingevuld.";
+    const snapshot = await syncMatchplay(t.id, mp, 0);
     return `Gekoppeld aan ${snapshot?.name || `Match Play ${mp}`}.`;
   });
 }
 
 export async function importMatchplay(link: string): Promise<Result> {
-  return staff(async () => {
+  return staff(async (me) => {
     const mp = parseMatchplayId(link);
     if (!mp) throw new UserError("Plak de link van je toernooi op app.matchplay.events.");
+    const { data: known } = await db().from("tournaments").select("id").eq("matchplay_id", mp).eq("club_id", me.club_id).maybeSingle();
+    if (known) redirect(`/beheer/toernooi/${known.id}`);
     const found = await fetchMatchplay(mp);
     const starts = found.startsAt ? new Date(found.startsAt) : new Date();
-    const id = await insertTournament({
+    const id = await insertTournament(me, {
       name: (found.name || `Match Play ${mp}`).padEnd(3, ".").slice(0, 80), description: "",
       starts_at: (Number.isNaN(starts.getTime()) ? new Date() : starts).toISOString(),
       format: "matchplay", group_size: 4, rounds_planned: 5, strikes: 3, max_players: null, machine_ids: [], matchplay_id: mp,
     });
-    must(await db().from("tournaments").update({ matchplay_snapshot: found, matchplay_synced_at: new Date().toISOString(), signup_open: false }).eq("id", id).select("id"));
+    must(await db().from("tournaments").update({ matchplay_snapshot: found as unknown as Json, matchplay_synced_at: new Date().toISOString(), signup_open: false }).eq("id", id).select("id"));
+    if (found.status === "completed") await saveResults(id, found);
     revalidatePath("/", "layout");
     redirect(`/beheer/toernooi/${id}`);
   });
 }
 
 export async function setIfpaTournament(id: string, value: string): Promise<Result> {
-  return staff(async () => {
+  return staff(async (me) => {
+    const t = await load(id, me);
     const nr = value.trim() ? int(value.match(/(\d+)\/?$/)?.[1] ?? value, "het IFPA-toernooinummer", 1, 9_999_999) : null;
-    must(await db().from("tournaments").update({ ifpa_tournament_id: nr, ...(nr ? { ifpa_submitted: true } : {}) }).eq("id", uuid(id)).select("id"));
+    must(await db().from("tournaments").update({ ifpa_tournament_id: nr, ...(nr ? { ifpa_submitted: true } : {}) }).eq("id", t.id).select("id"));
     return nr ? "IFPA-link opgeslagen." : "IFPA-link verwijderd.";
   });
 }
 
+const API: Record<SecretName, { name: string; test: (key: string) => Promise<unknown> }> = {
+  matchplay: { name: "Match Play", test: testMatchplay },
+  ifpa: { name: "IFPA", test: testIfpa },
+  pinballmap: { name: "Pinball Map", test: testPinballmap },
+};
+
 export async function saveApiKey(name: SecretName, value: string): Promise<Result> {
   return owner(async () => {
-    if (name !== "ifpa" && name !== "matchplay") throw new UserError("Onbekende koppeling.");
+    if (!Object.hasOwn(API, name)) throw new UserError("Onbekende koppeling.");
     const key = value.trim();
     if (!key) {
       await db().from("secrets").delete().eq("key", name);
       return "Sleutel verwijderd.";
     }
     if (!/^[\x21-\x7e]{8,2000}$/.test(key)) throw new UserError("Dit lijkt geen geldige sleutel. Kopieer hem opnieuw.");
-    if (name === "ifpa") {
-      await testIfpa(key);
-      await saveSecret(name, key);
-      return "De IFPA-koppeling werkt.";
-    }
-    const who = await testMatchplay(key);
+    await API[name].test(key);
     await saveSecret(name, key);
-    return `De koppeling werkt. Verbonden met ${who} op Match Play.`;
+    // Meteen vullen, dan hoef je niet tot morgen te wachten.
+    const results = [];
+    for (const feed of FEEDS.filter((f) => f.needs === name)) results.push(await runFeed(feed));
+    return results.every((r) => r.ok) ? `${API[name].name} werkt. Alles is opgehaald.` : `${API[name].name} werkt, maar niet alles kwam binnen.`;
   });
 }
 
-export async function syncNow(): Promise<Result> {
-  return staff(async () => syncIfpa());
-}
-
-// ---------- Kasten, foto's, club ----------
-
-export async function addMachine(input: { name: string; manufacturer?: string; year?: number | null; opdbId?: string }): Promise<Result> {
-  return staff(async () => {
-    const name = str(input.name, "de naam van de kast", 1, 80);
-    must(await db().from("machines").insert({
-      name, manufacturer: input.manufacturer ? str(input.manufacturer, "de fabrikant", 1, 60) : null,
-      year: optionalInt(input.year ?? null, "het jaar", 1930, 2100), opdb_id: input.opdbId?.slice(0, 40) ?? null,
-    }).select("id"));
-    return `${name} staat erbij.`;
+export async function refreshFeed(key: string): Promise<Result> {
+  return owner(async () => {
+    const feed = FEEDS.find((f) => f.key === key);
+    if (!feed) throw new UserError("Onbekende bron.");
+    const res = await runFeed(feed);
+    if (!res.ok) throw new UserError(`Niet gelukt: ${res.error}`);
+    return `${res.count.toLocaleString("nl-NL")} opgehaald.`;
   });
 }
 
-export async function changeMachine(id: string, action: "aan" | "uit" | "verwijder"): Promise<Result> {
-  return staff(async () => {
-    if (action !== "verwijder") {
-      must(await db().from("machines").update({ active: action === "aan" }).eq("id", uuid(id)).select("id"));
+// ---------- Kasten ----------
+
+export type Picked = { ok: true; machine: MachineView } | { ok: false; error: string };
+
+/** Zet een kast uit het register in de zaal, of een eigen kast met alleen een naam. Staat hij er al, dan krijg je die terug. */
+export async function pickMachine(input: { opdbId: string } | { name: string }, forClub?: string): Promise<Picked> {
+  let machine: MachineView | undefined;
+  const res = await staff(async (me) => {
+    const club_id = forClub ? uuid(forClub) : me.club_id;
+    own(me, club_id);
+    const mine = db().from("machines").select("*").eq("club_id", club_id);
+    if ("opdbId" in input) {
+      const found = await getCatalog(String(input.opdbId).slice(0, 40));
+      if (!found) throw new UserError("Deze kast staat niet in het register.");
+      const { data: known } = await mine.eq("opdb_id", found.opdb_id).order("active", { ascending: false }).limit(1).maybeSingle();
+      const row = known
+        ? must(await db().from("machines").update({ active: true }).eq("id", known.id).select("*").single())
+        : must(await db().from("machines").insert({
+          name: found.name.slice(0, 80), manufacturer: found.maker?.slice(0, 60) ?? null, year: found.year && found.year >= 1930 ? found.year : null, opdb_id: found.opdb_id, club_id,
+        }).select("*").single());
+      machine = { ...row, info: found };
+    } else {
+      const name = str(input.name, "de naam van de kast", 2, 80);
+      machine = { ...must(await db().from("machines").insert({ name, club_id }).select("*").single()), info: null };
+    }
+  });
+  return machine ? { ok: true, machine } : { ok: false, error: res.ok ? "Er ging iets mis." : res.error };
+}
+
+export async function changeMachine(id: string, action: "aan" | "uit" | "verwijder" | "dubbel"): Promise<Result> {
+  return staff(async (me) => {
+    const { data: m } = await db().from("machines").select("*").eq("id", uuid(id)).maybeSingle();
+    if (!m) throw new UserError("Deze kast staat er niet meer.");
+    own(me, m.club_id);
+    if (action === "aan" || action === "uit") {
+      must(await db().from("machines").update({ active: action === "aan" }).eq("id", m.id).select("id"));
       return;
     }
-    const { count } = await db().from("scores").select("id", { count: "exact", head: true }).eq("machine_id", uuid(id));
-    const { count: used } = await db().from("matches").select("id", { count: "exact", head: true }).eq("machine_id", id);
-    if (count || used) throw new UserError("Op deze kast is al gespeeld. Zet hem uit in plaats van hem te verwijderen.");
-    must(await db().from("machines").delete().eq("id", id).select("id"));
+    if (action === "dubbel") {
+      must(await db().from("machines").insert({ name: `${m.name.slice(0, 76)} 2`, manufacturer: m.manufacturer, year: m.year, opdb_id: m.opdb_id, club_id: m.club_id }).select("id"));
+      return "Tweede exemplaar staat erbij.";
+    }
+    const counts = await Promise.all([
+      db().from("scores").select("id", { count: "exact", head: true }).eq("machine_id", m.id),
+      db().from("matches").select("id", { count: "exact", head: true }).eq("machine_id", m.id),
+      db().from("records").select("id", { count: "exact", head: true }).eq("machine_id", m.id).eq("status", "goed"),
+    ]);
+    if (counts.some((c) => c.count)) throw new UserError("Op deze kast is al gespeeld. Zet hem uit in plaats van hem te verwijderen.");
+    must(await db().from("machines").delete().eq("id", m.id).select("id"));
   });
 }
 
+export async function renameMachine(id: string, name: string): Promise<Result> {
+  return staff(async (me) => {
+    const { data: m } = await db().from("machines").select("club_id").eq("id", uuid(id)).maybeSingle();
+    own(me, m?.club_id);
+    must(await db().from("machines").update({ name: str(name, "de naam van de kast", 2, 80) }).eq("id", id).select("id"));
+  });
+}
+
+export async function judgeRecord(id: string, good: boolean): Promise<Result> {
+  return staff(async (me) => {
+    const { data: r } = await db().from("records").select("id, photo, player_id, machines!inner(club_id)").eq("id", uuid(id)).maybeSingle();
+    if (!r) throw new UserError("Deze score is al verwerkt.");
+    own(me, r.machines.club_id);
+    if (good) must(await db().rpc("approve_record", { p_record: r.id }).select());
+    else {
+      must(await db().from("records").delete().eq("id", r.id).select("id"));
+      if (r.player_id) await tidyPlayers([r.player_id]);
+    }
+    // De bewijsfoto is na de keuring niet meer nodig.
+    if (r.photo) {
+      await db().storage.from("scores").remove([r.photo]);
+      if (good) await db().from("records").update({ photo: null }).eq("id", r.id);
+    }
+  });
+}
+
+// ---------- Spelers (eigenaar) ----------
+
+export async function renamePlayer(id: string, name: string): Promise<Result> {
+  return owner(async () => {
+    must(await db().rpc("rename_player", { p_player: uuid(id), p_name: playerName(name) }).select());
+    return "Opgeslagen.";
+  });
+}
+
+export async function mergePlayers(from: string, to: string): Promise<Result> {
+  return owner(async () => {
+    must(await db().rpc("merge_players", { p_from: uuid(from), p_to: uuid(to) }).select());
+    return "Samengevoegd.";
+  });
+}
+
+export async function forgetPlayer(id: string): Promise<Result> {
+  return owner(async () => {
+    must(await db().rpc("forget_player", { p_player: uuid(id) }).select());
+    return "De naam is overal weggehaald.";
+  });
+}
+
+// ---------- Foto's en club ----------
+
 export async function uploadPhoto(form: FormData): Promise<Result> {
-  return staff(async () => {
+  return owner(async () => {
     const file = form.get("file");
     if (!(file instanceof File) || !["image/webp", "image/jpeg"].includes(file.type) || file.size > 4_000_000)
       throw new UserError("Deze foto kan niet worden geplaatst. Kies een andere foto.");
@@ -369,7 +559,7 @@ export async function uploadPhoto(form: FormData): Promise<Result> {
 }
 
 export async function changePhoto(id: string, input: { alt: string } | "verwijder"): Promise<Result> {
-  return staff(async () => {
+  return owner(async () => {
     if (input !== "verwijder") {
       must(await db().from("photos").update({ alt: multiline(input.alt, 140) }).eq("id", uuid(id)).select("id"));
       return;
@@ -380,28 +570,47 @@ export async function changePhoto(id: string, input: { alt: string } | "verwijde
 }
 
 export async function saveClub(_: Result | null, form: FormData): Promise<Result> {
-  return owner(async () => {
+  return manager(async (me) => {
     const link = (key: string, host: string) => {
-      const v = String(form.get(key) ?? "").trim();
-      if (v && !new RegExp(`^https://(www\\.)?${host}/[^\\s"<>]+$`).test(v)) throw new UserError(`Plak de volledige link van je ${key}-pagina.`);
+      const v = String(form.get(key) ?? "").trim().slice(0, 200);
+      if (v && !new RegExp(`^https://(www\\.)?${host}(/[^\\s"<>]*)?$`).test(v)) throw new UserError(`Plak de volledige link, die begint met https://.`);
       return v;
     };
     const email = multiline(form.get("email"), 120);
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new UserError("Dit e-mailadres klopt niet.");
-    must(await db().from("settings").upsert({
-      key: "club", updated_at: new Date().toISOString(),
-      value: {
-        adres: multiline(form.get("adres"), 120), wijk: multiline(form.get("wijk"), 80),
-        openingstijden: multiline(form.get("openingstijden"), 600), email, telefoon: multiline(form.get("telefoon"), 30),
-        instagram: link("instagram", "instagram\\.com"), facebook: link("facebook", "facebook\\.com"),
-      },
-    }).select("key"));
+    must(await db().from("clubs").update({
+      name: str(form.get("name"), "de naam van de club", 2, 60), city: multiline(form.get("city"), 60),
+      address: multiline(form.get("address"), 120), area: multiline(form.get("area"), 80), hours: multiline(form.get("hours"), 600),
+      email, phone: multiline(form.get("phone"), 30), website: link("website", "[a-z0-9.-]+\\.[a-z]{2,}"),
+      instagram: link("instagram", "instagram\\.com"), facebook: link("facebook", "facebook\\.com"),
+    }).eq("id", me.club_id).select("id"));
     return "Opgeslagen.";
   });
 }
 
+/** Keurt een aangemelde club goed en maakt meteen de eerste login. Het wachtwoord zie je een keer. */
+export async function approveClub(id: string): Promise<Result> {
+  return owner(async () => {
+    const club = must(await db().from("clubs").select("*").eq("id", uuid(id)).single());
+    if (club.status === "actief") throw new UserError("Deze club doet al mee.");
+    const username = club.slug.replace(/[^a-z0-9]/g, "").slice(0, 18).padEnd(3, "1") + randomBytes(1).toString("hex");
+    const secret = randomBytes(9).toString("base64url");
+    const { data, error } = await db().auth.admin.createUser({ email: loginEmail(username), password: secret, email_confirm: true });
+    if (error || !data.user) throw new Error(error?.message);
+    must(await db().from("staff").insert({ user_id: data.user.id, username, display_name: (club.contact_name || club.name).slice(0, 40), role: "beheerder", club_id: club.id }).select("user_id"));
+    must(await db().from("clubs").update({ status: "actief" }).eq("id", club.id).select("id"));
+    return `${username} / ${secret}`;
+  });
+}
+
+export async function rejectClub(id: string): Promise<Result> {
+  return owner(async () => {
+    must(await db().from("clubs").delete().eq("id", uuid(id)).eq("status", "aangevraagd").select("id"));
+  });
+}
+
 export async function deleteGameScore(id: string): Promise<Result> {
-  return staff(async () => {
+  return owner(async () => {
     must(await db().from("game_scores").delete().eq("id", uuid(id)).select("id"));
   });
 }
@@ -431,7 +640,7 @@ export async function changePassword(_: Result | null, form: FormData): Promise<
 }
 
 export async function addStaff(_: Result | null, form: FormData): Promise<Result> {
-  return owner(async () => {
+  return manager(async (me) => {
     const username = String(form.get("username") ?? "").trim().toLowerCase();
     if (!/^[a-z0-9._-]{3,24}$/.test(username)) throw new UserError("Gebruik voor de gebruikersnaam 3 tot 24 kleine letters of cijfers.");
     const display_name = str(form.get("display_name"), "een naam", 2, 40);
@@ -440,16 +649,34 @@ export async function addStaff(_: Result | null, form: FormData): Promise<Result
     });
     if (error?.message.includes("already")) throw new UserError("Deze gebruikersnaam bestaat al.");
     if (error || !data.user) throw new Error(error?.message);
-    must(await db().from("staff").insert({ user_id: data.user.id, username, display_name, role: "host" }).select("user_id"));
+    must(await db().from("staff").insert({ user_id: data.user.id, username, display_name, role: "host", club_id: me.club_id }).select("user_id"));
     return `${display_name} kan nu inloggen als ${username}.`;
   });
 }
 
+async function staffMember(me: Staff, userId: string) {
+  const { data } = await db().from("staff").select("role, club_id, username").eq("user_id", uuid(userId)).maybeSingle();
+  if (!data || data.role === "eigenaar") throw new UserError("Dit account kan niet worden aangepast.");
+  own(me, data.club_id);
+  if (data.role === "beheerder" && me.role !== "eigenaar") throw new UserError("Alleen de eigenaar van de site kan een beheerder aanpassen.");
+  return data;
+}
+
+/** Nieuw wachtwoord voor een host die het zijne kwijt is. */
+export async function resetPassword(userId: string): Promise<Result> {
+  return manager(async (me) => {
+    const { username } = await staffMember(me, userId);
+    const secret = randomBytes(9).toString("base64url");
+    const { error } = await db().auth.admin.updateUserById(userId, { password: secret });
+    if (error) throw new Error(error.message);
+    return `${username} / ${secret}`;
+  });
+}
+
 export async function removeStaff(userId: string): Promise<Result> {
-  return owner(async (me) => {
-    if (uuid(userId) === me) throw new UserError("Je kunt je eigen account niet verwijderen.");
-    const { data: target } = await db().from("staff").select("role").eq("user_id", userId).maybeSingle();
-    if (!target || target.role === "eigenaar") throw new UserError("Dit account kan niet worden verwijderd.");
+  return manager(async (me) => {
+    if (uuid(userId) === me.user_id) throw new UserError("Je kunt je eigen account niet verwijderen.");
+    await staffMember(me, userId);
     const { error } = await db().auth.admin.deleteUser(userId);
     if (error) throw new Error(error.message);
   });

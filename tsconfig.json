@@ -36,6 +36,8 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    ".claude",
+    "node_modules",
+    "vpx"
   ]
 }

@@ -8,7 +8,7 @@ export function Section({ title, icon, letter, children, id }: {
     <section id={id} className="mx-auto w-full max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20">
       <div className="mb-6 flex items-center gap-3">
         <Icon name={icon} className="size-9 text-vlam sm:size-11" />
-        <h2 className="text-4xl sm:text-5xl">{title}</h2>
+        <h2 className="text-3xl xs:text-4xl sm:text-5xl">{title}</h2>
         {letter && <span className="ml-auto"><Lamp letter={letter} /></span>}
       </div>
       {children}

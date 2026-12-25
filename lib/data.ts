@@ -1,37 +1,45 @@
 import "server-only";
 import { cache } from "react";
 import { db, must } from "./db";
-import type { Config, Entry, Format, Match, Score } from "./engine";
-import { type MatchplaySnapshot, syncMatchplay } from "./matchplay";
+import { type Config, type Entry, type Format, isSolo, type Match, type Options, readOptions, type Score } from "./engine";
+import { type MatchplaySnapshot, saveResults, syncMatchplay } from "./matchplay";
 import type { Tables } from "./database.types";
 
-export type Tournament = Omit<Tables<"tournaments">, "matchplay_snapshot" | "format"> & {
+export type Tournament = Omit<Tables<"tournaments">, "matchplay_snapshot" | "format" | "options"> & {
   format: Format;
+  options: Options;
   matchplay_snapshot: MatchplaySnapshot | null;
 };
+export type Catalog = Tables<"catalog">;
 export type Machine = Tables<"machines">;
+export type MachineView = Machine & { info: Catalog | null };
 export type Photo = Tables<"photos">;
-export type Club = {
-  adres: string; wijk: string; openingstijden: string; email: string; telefoon: string; instagram: string; facebook: string;
-};
+/** Clubgegevens zonder de contactpersoon; die is alleen voor de eigenaar. */
+export type Club = Omit<Tables<"clubs">, "contact_name" | "contact_email">;
 
-const asTournament = (row: Tables<"tournaments">) => row as unknown as Tournament;
+const CLUB = "id, slug, name, city, country, address, area, hours, email, phone, website, instagram, facebook, status, created_at" as const;
+const asTournament = (row: Tables<"tournaments">) => ({ ...row, options: readOptions(row.options) }) as unknown as Tournament;
 
-export const getClub = cache(async (): Promise<Club> => {
-  const { data } = await db().from("settings").select("value").eq("key", "club").maybeSingle();
-  const empty: Club = { adres: "", wijk: "", openingstijden: "", email: "", telefoon: "", instagram: "", facebook: "" };
-  return { ...empty, ...(data?.value as Partial<Club> | undefined) };
+export const HOME = "del-fuego";
+export const getClub = cache(async (slug: string = HOME): Promise<Club | null> => {
+  const { data, error } = await db().from("clubs").select(CLUB).eq("slug", slug).eq("status", "actief").maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
 });
+export const homeClub = async () => (await getClub())!;
+export const listClubs = cache(async (): Promise<Club[]> => must(await db().from("clubs").select(CLUB).eq("status", "actief").order("created_at")));
 
-export type TournamentCard = Tournament & { players: number };
+export type TournamentCard = Tournament & { players: number; club: { name: string; slug: string; city: string } };
 
-export async function listTournaments(all = false): Promise<TournamentCard[]> {
-  let query = db().from("tournaments").select("*, entries(count)").eq("entries.status", "aangemeld")
-    .order("starts_at", { ascending: false }).limit(200);
-  if (!all) query = query.eq("visible", true);
-  return must(await query).map(({ entries, ...row }) => ({
+export async function listTournaments({ all = false, club }: { all?: boolean; club?: string } = {}): Promise<TournamentCard[]> {
+  let query = db().from("tournaments").select("*, entries(count), clubs!inner(name, slug, city, status)")
+    .in("entries.status", ["aangemeld", "gestopt"]).order("starts_at", { ascending: false }).limit(300);
+  if (!all) query = query.eq("visible", true).eq("clubs.status", "actief");
+  if (club) query = query.eq("club_id", club);
+  return must(await query).map(({ entries, clubs, ...row }) => ({
     ...asTournament(row as Tables<"tournaments">),
     players: (entries as unknown as { count: number }[])[0]?.count ?? 0,
+    club: { name: clubs.name, slug: clubs.slug, city: clubs.city },
   }));
 }
 
@@ -43,36 +51,36 @@ export async function getTournament(by: { slug: string } | { id: string } | { sc
   return data && asTournament(data);
 }
 
-export type EntryRow = Entry & { playerId: string; ifpaId: number | null; finalPosition: number | null };
-export type Play = { config: Config; entries: EntryRow[]; matches: Match[]; scores: (Score & { id: string })[]; machines: Machine[] };
+export type EntryRow = Entry & {
+  playerId: string; slug: string | null; ifpaId: number | null; finalPosition: number | null; clubPoints: number | null;
+};
+export type Play = { config: Config; entries: EntryRow[]; matches: Match[]; scores: (Score & { id: string })[]; machines: MachineView[] };
 
 /** Alles wat nodig is om een toernooi te tonen of verder te laten lopen. */
 export async function getPlay(t: Tournament): Promise<Play> {
   const [entries, matches, scores, machines] = await Promise.all([
-    db().from("entries").select("*, players(ifpa_id)").eq("tournament_id", t.id).order("created_at"),
+    db().from("entries").select("*, players(slug, ifpa_id, hidden)").eq("tournament_id", t.id).order("created_at"),
     db().from("matches").select("*, match_players(entry_id, seat, place)").eq("tournament_id", t.id).order("round").order("position"),
-    db().from("scores").select("*").eq("tournament_id", t.id).order("created_at", { ascending: false }),
-    db().from("machines").select("*").order("name"),
+    isSolo(t.format) ? db().from("scores").select("*").eq("tournament_id", t.id).order("created_at", { ascending: false }).limit(5000) : { data: [], error: null },
+    listMachines(t.club_id),
   ]);
-  const allMachines = must(machines);
-  const chosen = t.machine_ids.filter((id) => allMachines.some((m) => m.id === id));
+  const chosen = t.machine_ids.filter((id) => machines.some((m) => m.id === id));
   return {
     config: {
-      format: t.format,
-      groupSize: t.group_size as 2 | 4,
-      strikes: t.strikes,
-      machineIds: chosen.length ? chosen : allMachines.filter((m) => m.active).map((m) => m.id),
+      format: t.format, groupSize: t.group_size as 2 | 4, strikes: t.strikes, options: t.options,
+      machineIds: chosen.length ? chosen : machines.filter((m) => m.active).map((m) => m.id),
     },
     entries: must(entries).map((e) => ({
-      id: e.id, name: e.name, status: e.status as Entry["status"], droppedRound: e.dropped_round,
-      playerId: e.player_id, ifpaId: e.players?.ifpa_id ?? null, finalPosition: e.final_position,
+      id: e.id, name: e.name, status: e.status as Entry["status"], droppedRound: e.dropped_round, playerId: e.player_id,
+      slug: e.players?.hidden ? null : (e.players?.slug ?? null), ifpaId: e.players?.ifpa_id ?? null,
+      finalPosition: e.final_position, clubPoints: e.club_points,
     })),
     matches: must(matches).map((m) => ({
-      id: m.id, round: m.round, position: m.position, machineId: m.machine_id, done: m.done,
+      id: m.id, round: m.round, phase: m.phase as Match["phase"], position: m.position, machineId: m.machine_id, done: m.done,
       players: m.match_players.map((p) => ({ entryId: p.entry_id, seat: p.seat, place: p.place })).sort((a, b) => a.seat - b.seat),
     })),
     scores: must(scores).map((s) => ({ id: s.id, entryId: s.entry_id, machineId: s.machine_id, score: s.score })),
-    machines: allMachines,
+    machines,
   };
 }
 
@@ -81,15 +89,71 @@ export async function matchplayStandings(t: Tournament): Promise<MatchplaySnapsh
   if (!t.matchplay_id) return null;
   if (t.matchplay_snapshot?.status === "completed") return t.matchplay_snapshot;
   try {
-    return (await syncMatchplay(t.id, t.matchplay_id, t.status === "bezig" ? 20 : 900)) ?? t.matchplay_snapshot;
+    const started = t.matchplay_snapshot?.status === "started" || t.status === "bezig";
+    const fresh = await syncMatchplay(t.id, t.matchplay_id, started ? 20 : 900);
+    if (fresh?.status === "completed" && t.status !== "afgelopen") await saveResults(t.id, fresh);
+    return fresh ?? t.matchplay_snapshot;
   } catch {
     return t.matchplay_snapshot; // geen token of Match Play is onbereikbaar: toon wat we hebben
   }
 }
 
-export async function listMachines(): Promise<Machine[]> {
-  return must(await db().from("machines").select("*").order("name"));
+// ---------- Kasten ----------
+
+export async function withInfo(machines: Machine[]): Promise<MachineView[]> {
+  const ids = [...new Set(machines.map((m) => m.opdb_id).filter((x) => x !== null))];
+  const info = ids.length ? must(await db().from("catalog").select("*").in("opdb_id", ids)) : [];
+  const map = new Map(info.map((c) => [c.opdb_id, c]));
+  return machines.map((m) => ({ ...m, info: (m.opdb_id && map.get(m.opdb_id)) || null }));
 }
+
+export async function listMachines(club: string): Promise<MachineView[]> {
+  return withInfo(must(await db().from("machines").select("*").eq("club_id", club).order("name")));
+}
+
+export const getMachine = cache(async (slug: string): Promise<(MachineView & { club: { name: string; slug: string } }) | null> => {
+  const { data, error } = await db().from("machines").select("*, clubs!inner(name, slug, status)").eq("slug", slug).eq("clubs.status", "actief").maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  const { clubs, ...machine } = data;
+  return { ...(await withInfo([machine]))[0], club: { name: clubs.name, slug: clubs.slug } };
+});
+
+export const getCatalog = cache(async (id: string): Promise<Catalog | null> => {
+  const { data } = await db().from("catalog").select("*").eq("opdb_id", id).maybeSingle();
+  return data;
+});
+
+export async function searchCatalog(q: string, limit = 24): Promise<Catalog[]> {
+  return q.trim() ? must(await db().rpc("search_catalog", { p_q: q.slice(0, 60), p_limit: limit })) : [];
+}
+
+export async function tipsFor(opdbId: string, limit = 5) {
+  const parts = opdbId.split("-");
+  const ids = parts.map((_, i) => parts.slice(0, i + 1).join("-"));
+  return must(await db().from("tips").select("id, text, votes").in("opdb_id", ids).order("votes", { ascending: false }).limit(limit));
+}
+
+export type Best = { machineId: string; playerId: string | null; slug: string | null; name: string; score: number; at: string; source: string };
+
+/** Beste scores op echte kasten: van een kast, van een speler, of de nummer 1 van elke kast. */
+export async function bestScores(by: { machine: string } | { player: string } | { machines: string[] }): Promise<Best[]> {
+  let query = db().from("best_scores").select("*").order("score", { ascending: false }).limit(1000);
+  if ("machine" in by) query = query.eq("machine_id", by.machine);
+  else if ("player" in by) query = query.eq("player_id", by.player);
+  else if (by.machines.length) query = query.in("machine_id", by.machines);
+  else return [];
+  const rows = must(await query);
+  const ids = [...new Set(rows.map((r) => r.player_id).filter((x) => x !== null))];
+  const players = ids.length ? must(await db().from("players").select("id, slug, hidden").in("id", ids)) : [];
+  const slugs = new Map(players.filter((p) => !p.hidden).map((p) => [p.id, p.slug]));
+  return rows.map((r) => ({
+    machineId: r.machine_id!, playerId: r.player_id, slug: (r.player_id && slugs.get(r.player_id)) || null,
+    name: r.name!, score: r.score!, at: r.at!, source: r.source!,
+  }));
+}
+
+// ---------- Foto's en online scores ----------
 
 export type PhotoView = Photo & { url: string };
 export async function listPhotos(): Promise<PhotoView[]> {
@@ -102,24 +166,71 @@ export async function topScores(n = 10): Promise<HighScore[]> {
   return must(await db().from("game_scores").select("id, name, score, created_at").order("score", { ascending: false }).limit(n));
 }
 
+// ---------- Spelers en ranglijsten ----------
+
 export type ClubRow = {
-  id: string; name: string; points: number; events: number; wins: number; ifpaId: number | null; ifpaRank: number | null;
+  id: string; slug: string | null; name: string; points: number; events: number; wins: number; ifpaId: number | null; ifpaRank: number | null;
 };
-export async function clubRanking(year: number): Promise<ClubRow[]> {
-  const rows = must(await db().from("entries")
-    .select("club_points, final_position, players(id, name, ifpa_id, ifpa_rank), tournaments!inner(starts_at, status, visible)")
+export async function clubRanking(year: number, club?: string): Promise<ClubRow[]> {
+  let query = db().from("entries")
+    .select("club_points, final_position, players(id, slug, name, hidden, ifpa_id, ifpa_rank), tournaments!inner(starts_at, status, visible, club_id)")
     .eq("tournaments.status", "afgelopen").eq("tournaments.visible", true)
     .gte("tournaments.starts_at", `${year}-01-01`).lt("tournaments.starts_at", `${year + 1}-01-01`)
-    .not("club_points", "is", null).limit(5000));
+    .not("club_points", "is", null).limit(10000);
+  if (club) query = query.eq("tournaments.club_id", club);
   const table = new Map<string, ClubRow>();
-  for (const r of rows) {
-    if (!r.players) continue;
+  for (const r of must(await query)) {
     const p = r.players;
-    const row = table.get(p.id) ?? { id: p.id, name: p.name, points: 0, events: 0, wins: 0, ifpaId: p.ifpa_id, ifpaRank: p.ifpa_rank };
+    if (!p || p.hidden) continue;
+    const row = table.get(p.id) ?? { id: p.id, slug: p.slug, name: p.name, points: 0, events: 0, wins: 0, ifpaId: p.ifpa_id, ifpaRank: p.ifpa_rank };
     row.points += r.club_points ?? 0;
     row.events += 1;
     if (r.final_position === 1) row.wins += 1;
     table.set(p.id, row);
   }
   return [...table.values()].sort((a, b) => b.points - a.points || b.wins - a.wins || a.name.localeCompare(b.name));
+}
+
+export const getPlayer = cache(async (slug: string) => {
+  const { data } = await db().from("players").select("*").eq("slug", slug).eq("hidden", false).maybeSingle();
+  return data;
+});
+
+export async function playerResults(id: string) {
+  const rows = must(await db().from("entries")
+    .select("final_position, club_points, tournaments!inner(name, slug, starts_at, status, visible, entries(count))")
+    .eq("player_id", id).eq("tournaments.status", "afgelopen").eq("tournaments.visible", true).not("final_position", "is", null).limit(500));
+  return rows.map((r) => ({
+    position: r.final_position!, points: r.club_points ?? 0, name: r.tournaments.name, slug: r.tournaments.slug, date: r.tournaments.starts_at,
+    players: (r.tournaments.entries as unknown as { count: number }[])[0]?.count ?? 0,
+  })).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export type WorldRow = Tables<"world">;
+
+export async function worldPage(page: number, size = 50): Promise<{ rows: WorldRow[]; total: number; at: string | null }> {
+  const from = (page - 1) * size;
+  const [res, feed] = await Promise.all([
+    db().from("world").select("*").order("rank").order("key").range(from, from + size - 1),
+    db().from("feeds").select("count, ok_at").eq("key", "wereld").maybeSingle(),
+  ]);
+  return { rows: must(res), total: feed.data?.count ?? 0, at: feed.data?.ok_at ?? null };
+}
+
+export async function searchWorld(q: string, limit = 8): Promise<WorldRow[]> {
+  return q.trim().length > 2 ? must(await db().rpc("search_world", { p_q: q.slice(0, 60), p_limit: limit })) : [];
+}
+
+/** Wereldplek van onze eigen spelers, op speler-id. */
+export async function worldRanks(players: { id: string; mp_id: number | null; ifpa_id: number | null }[]): Promise<Map<string, WorldRow>> {
+  const mp = players.flatMap((p) => p.mp_id ?? []), ifpa = players.flatMap((p) => p.ifpa_id ?? []);
+  const [a, b] = await Promise.all([
+    mp.length ? db().from("world").select("*").in("mp_id", mp.slice(0, 500)) : { data: [], error: null },
+    ifpa.length ? db().from("world").select("*").in("ifpa_id", ifpa.slice(0, 500)) : { data: [], error: null },
+  ]);
+  const byMp = new Map(must(a).map((w) => [w.mp_id, w])), byIfpa = new Map(must(b).map((w) => [w.ifpa_id, w]));
+  return new Map(players.flatMap((p) => {
+    const w = (p.mp_id && byMp.get(p.mp_id)) || (p.ifpa_id && byIfpa.get(p.ifpa_id));
+    return w ? [[p.id, w] as const] : [];
+  }));
 }

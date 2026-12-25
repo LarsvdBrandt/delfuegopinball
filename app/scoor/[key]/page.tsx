@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Claim, MyMatch, MyScore } from "@/components/Mine";
 import { addScoreByKey, saveMatchByKey } from "@/app/actions/public";
 import { Icon } from "@/components/Icon";
 import { Live } from "@/components/Live";
 import { MatchPicker } from "@/components/MatchPicker";
 import { ScoreForm } from "@/components/ScoreForm";
 import { getPlay, getTournament } from "@/lib/data";
-import { lastRound, matchViews } from "@/lib/view";
+import { isSolo } from "@/lib/engine";
+import { readMe } from "@/lib/me";
+import { lastRound, matchViews, roundTitle } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Uitslag invullen", robots: { index: false }, referrer: "no-referrer" };
@@ -16,8 +19,13 @@ export default async function Scoring({ params }: PageProps<"/scoor/[key]">) {
   const { key } = await params;
   const t = await getTournament({ score_key: key });
   if (!t) notFound();
-  const play = await getPlay(t);
+  const [play, me] = await Promise.all([getPlay(t), readMe()]);
   const round = lastRound(play.matches);
+  const views = matchViews(play, round);
+  const mine = play.entries.filter((e) => me.entries.includes(e.id) && e.status === "aangemeld");
+  const players = play.entries.filter((e) => e.status === "aangemeld").map((e) => ({ id: e.id, name: e.name })).sort((a, b) => a.name.localeCompare(b.name));
+  const machines = play.machines.filter((m) => play.config.machineIds.includes(m.id)).map((m) => ({ id: m.id, name: m.name }));
+  const golf = t.format === "pingolf";
   return (
     <div className="mx-auto max-w-xl px-4 pt-14">
       <Live seconds={12} />
@@ -25,15 +33,26 @@ export default async function Scoring({ params }: PageProps<"/scoor/[key]">) {
       <p className="mb-8 mt-3"><Link className="knop knop-klein" href={`/toernooien/${t.slug}`}><Icon name="beker" />Stand</Link></p>
       {t.status !== "bezig" ? (
         <p className="plaat p-6 text-lg">{t.status === "gepland" ? "Nog niet begonnen" : "Afgelopen"}</p>
-      ) : t.format === "highscore" ? (
-        <ScoreForm save={addScoreByKey.bind(null, key)}
-          players={play.entries.filter((e) => e.status === "aangemeld").map((e) => ({ id: e.id, name: e.name })).sort((a, b) => a.name.localeCompare(b.name))}
-          machines={play.machines.filter((m) => play.config.machineIds.includes(m.id)).map((m) => ({ id: m.id, name: m.name }))} />
+      ) : isSolo(t.format) && !round ? (
+        <div className="space-y-8">
+          {mine.map((e) => <section key={e.id}><h2 className="mb-3 text-3xl">{e.name}</h2><MyScore entry={{ id: e.id, name: e.name }} machines={machines} strokes={golf} /></section>)}
+          {!mine.length && <Claim scoreKey={key} players={players} />}
+          <details open={!mine.length}>
+            <summary className="link w-fit">Voor iemand anders invullen</summary>
+            <div className="mt-4"><ScoreForm save={addScoreByKey.bind(null, key)} players={players} machines={machines} strokes={golf} /></div>
+          </details>
+        </div>
       ) : (
-        <>
-          <h2 className="mb-4 text-3xl">Ronde {round}</h2>
-          <MatchPicker matches={matchViews(play, round)} save={saveMatchByKey.bind(null, key)} />
-        </>
+        <div className="space-y-8">
+          {!mine.length && <Claim scoreKey={key} players={players} />}
+          <section>
+            <h2 className="mb-4 text-3xl">{roundTitle(play.matches, round)}</h2>
+            <div className="space-y-4">
+              {mine.map((e) => { const m = views.find((v) => v.players.length > 1 && v.players.some((p) => p.id === e.id)); return m && <MyMatch key={e.id} entry={e.id} match={m} />; })}
+              <MatchPicker matches={views.filter((v) => !v.players.some((p) => mine.some((e) => e.id === p.id)))} save={saveMatchByKey.bind(null, key)} />
+            </div>
+          </section>
+        </div>
       )}
     </div>
   );

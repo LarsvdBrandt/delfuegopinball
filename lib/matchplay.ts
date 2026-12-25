@@ -1,4 +1,5 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { db, must } from "./db";
 import { UserError } from "./errors";
 import { readSecret } from "./secrets";
@@ -10,7 +11,7 @@ export type MatchplaySnapshot = {
   name: string;
   status: string;
   startsAt: string | null;
-  standings: { position: number; name: string; points: number | null }[];
+  standings: { position: number; name: string; points: number | null; ifpa?: number | null; mp?: number | null }[];
 };
 
 export const matchplayUrl = (id: number) => `https://app.matchplay.events/tournaments/${id}`;
@@ -41,17 +42,22 @@ const num = (x: unknown) => (x === null || x === undefined || x === "" || Number
 
 export function parseSnapshot(tournament: unknown, table: unknown): MatchplaySnapshot {
   const t = "data" in obj(tournament) ? obj(obj(tournament).data) : obj(tournament);
-  const names = new Map(list(t.players).map((p) => [num(p.playerId ?? p.id), text(p.name)]));
+  const players = new Map(list(t.players).map((p) => [num(p.playerId ?? p.id), p]));
   return {
     name: text(t.name),
     status: text(t.status),
     startsAt: text(t.startUtc) || null,
     standings: list(table)
-      .map((s, i) => ({
-        position: num(s.position) ?? i + 1,
-        name: text(s.name) || text(obj(s.player).name) || names.get(num(s.playerId)) || `Speler ${num(s.playerId) ?? "?"}`,
-        points: num(s.points),
-      }))
+      .map((s, i) => {
+        const p = players.get(num(s.playerId)) ?? obj(s.player);
+        return {
+          position: num(s.position) ?? i + 1,
+          name: text(s.name) || text(p.name) || `Speler ${num(s.playerId) ?? "?"}`,
+          points: num(s.points),
+          ...(num(p.ifpaId) ? { ifpa: num(p.ifpaId) } : {}),
+          ...(num(p.claimedBy) ? { mp: num(p.claimedBy) } : {}),
+        };
+      })
       .sort((a, b) => a.position - b.position),
   };
 }
@@ -66,10 +72,64 @@ export async function fetchMatchplay(id: number): Promise<MatchplaySnapshot> {
   return parseSnapshot(tournament, table);
 }
 
-export async function testMatchplay(token: string): Promise<string> {
+async function me(token: string): Promise<{ id: number | null; name: string }> {
   const profile = obj(await get("users/profile", token));
   const user = "user" in profile ? obj(profile.user) : "data" in profile ? obj(profile.data) : profile;
-  return text(user.name) || "je account";
+  return { id: num(user.userId ?? user.id), name: text(user.name) || "je account" };
+}
+
+export const testMatchplay = async (token: string) => (await me(token)).name;
+
+/**
+ * Haalt de toernooien op die ons eigen Match Play-account heeft gemaakt en zet ze op de site.
+ * Van afgelopen toernooien komt de uitslag ook in de ranglijst en bij de spelers.
+ */
+export async function importOwnMatchplay() {
+  const token = await readSecret("matchplay");
+  if (!token) throw new UserError("Vul eerst een Match Play-token in bij Instellingen.");
+  const { id: owner } = await me(token);
+  if (!owner) throw new UserError("Match Play gaf geen accountnummer terug.");
+  const found = list(await get(`tournaments?owner=${owner}&limit=100`, token)).map((t) => ({
+    id: num(t.tournamentId ?? t.id), name: text(t.name), status: text(t.status), starts: text(t.startUtc),
+  })).filter((t) => t.id && t.name);
+  const known = must(await db().from("tournaments").select("id, matchplay_id, status").not("matchplay_id", "is", null));
+  let fetched = 0;
+  for (const t of found) {
+    let row = known.find((k) => k.matchplay_id === t.id);
+    if (!row) {
+      const starts = new Date(t.starts || Date.now());
+      const slug = `${t.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "matchplay"}-${t.id}`;
+      row = must(await db().from("tournaments").insert({
+        slug, name: t.name.padEnd(3, ".").slice(0, 80), starts_at: (Number.isNaN(starts.getTime()) ? new Date() : starts).toISOString(),
+        format: "matchplay", matchplay_id: t.id, signup_open: false, score_key: randomBytes(12).toString("base64url"),
+      }).select("id, matchplay_id, status").single());
+    }
+    // Een afgelopen toernooi verandert niet meer, dus dat halen we precies een keer op. Rustig aan: 10 per dag.
+    if (row && t.status === "completed" && row.status !== "afgelopen" && fetched < 10) {
+      fetched++;
+      await saveResults(row.id, await fetchMatchplay(t.id!));
+    }
+  }
+  return { count: found.length };
+}
+
+/** Zet de eindstand van Match Play om naar deelnemers, zodat hij meetelt voor profielen en de clubranglijst. */
+export async function saveResults(id: string, snapshot: MatchplaySnapshot) {
+  const now = new Date().toISOString();
+  const rows = snapshot.standings.filter((s) => s.name.trim().length >= 2);
+  const { count } = await db().from("entries").select("id", { count: "exact", head: true }).eq("tournament_id", id);
+  if (!count) {
+    for (const s of rows) {
+      const name = s.name.trim().slice(0, 40);
+      const player = must(await db().rpc("player_for", { p_name: name, p_ifpa: (s.ifpa ?? null) as number, p_mp: (s.mp ?? null) as number }));
+      await db().from("entries").upsert({
+        tournament_id: id, player_id: player, name, final_position: s.position,
+        club_points: 1 + rows.filter((o) => o.position > s.position).length,
+      }, { onConflict: "tournament_id,player_id" });
+    }
+  }
+  must(await db().from("tournaments").update({ matchplay_snapshot: snapshot, matchplay_synced_at: now, status: "afgelopen", finished_at: now })
+    .eq("id", id).select("id"));
 }
 
 /**

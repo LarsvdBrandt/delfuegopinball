@@ -9,9 +9,10 @@ const cell = (v: string | number) => {
 };
 
 export async function GET(_: Request, { params }: RouteContext<"/beheer/toernooi/[id]/csv">) {
-  if (!(await getStaff())) return new Response("Geen toegang", { status: 401 });
+  const me = await getStaff();
+  if (!me) return new Response("Geen toegang", { status: 401 });
   const t = await getTournament({ id: (await params).id });
-  if (!t) return new Response("Niet gevonden", { status: 404 });
+  if (!t || (me.role !== "eigenaar" && t.club_id !== me.club_id)) return new Response("Niet gevonden", { status: 404 });
   const play = await getPlay(t);
   const ifpa = new Map(play.entries.map((e) => [e.id, e.ifpaId]));
   const rows = standings(play.config, play.entries, play.matches, play.scores)

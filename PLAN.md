@@ -14,19 +14,20 @@ Volgorde is door de opdrachtgever bepaald: echte toernooien op de echte kasten e
 
 ## 1. Echte toernooien, moet bruikbaar zijn op de clubavond
 - [x] Knoppen recht met afgeronde hoeken
-- [ ] Kastenregister: elke bestaande kast met varianten (OPDB), vindbaar vanuit het toernooiformulier en in een keer toe te voegen
-- [ ] Aanmelden: telefoon onthoudt wie je bent, afmelden kan, jouw potje bovenaan
-- [ ] Delen en in agenda zetten
-- [ ] Meer spelvormen en een finale na de voorronde
-- [ ] Echte kasten: pagina per kast met records, score insturen via QR op de kast, host keurt goed
-- [ ] Spelersprofielen met uitslagen en records
-- [ ] Clubs, zodat andere clubs ook kunnen meedoen
+- [x] Kastenregister: elke bestaande kast met varianten (OPDB), vindbaar vanuit het toernooiformulier en in een keer toe te voegen
+- [x] Aanmelden: telefoon onthoudt wie je bent, afmelden kan, jouw potje bovenaan
+- [x] Delen en in agenda zetten
+- [x] Meer spelvormen en een finale na de voorronde
+- [x] Echte kasten: pagina per kast met records, score insturen via QR op de kast, host keurt goed
+- [x] Spelersprofielen met uitslagen en records
+- [x] Clubs, zodat andere clubs ook kunnen meedoen
 ## 2. Externe data, elke dag
-- [ ] IFPA: wereldranglijst, Nederland, agenda, spelers (sleutel nodig)
-- [ ] Match Play: toernooien en standen (token nodig)
-- [ ] Pinball Map: locaties, evenementen en hoogste scores (token nodig)
-- [ ] OPDB: kasten (openbaar)
-- [ ] Overzicht in Beheer: wat is wanneer opgehaald, wat ging mis
+- [ ] IFPA: wereldranglijst, Nederland, agenda, spelers (gebouwd, ongetest tot er een sleutel is)
+- [ ] Match Play: toernooien en standen (gebouwd, ongetest tot er een token is)
+- [ ] Pinball Map: locaties, evenementen en hoogste scores (gebouwd, ongetest tot er een token is)
+- [x] OPDB: 2.434 kasten en 3.499 tips (openbaar)
+- [x] Wereldranglijst: 152.017 spelers uit de openbare Match Play Ratings
+- [x] Overzicht in Beheer: wat is wanneer opgehaald, wat ging mis
 ## 3. Online kasten, voor de grap
 - [ ] Hoofdkast met ramps, gaten en het blusverhaal met multiballs
 - [ ] Meer kasten, elk met eigen indeling en regels

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { linkMatchplay, setIfpaTournament } from "@/app/actions/admin";
 import { Icon } from "@/components/Icon";
-import { Note, useAct } from "./ui";
+import { Note, useAct } from "../ui";
 
 export function LinkField({ id, kind, value }: { id: string; kind: "matchplay" | "ifpa"; value: string }) {
   const [text, setText] = useState(value);

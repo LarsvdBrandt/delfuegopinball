@@ -7,6 +7,7 @@ import logo from "@/public/brand/logo-klein.webp";
 
 const LINKS = [
   ["/toernooien", "Toernooien", "kalender"],
+  ["/kasten", "Kasten", "kast"],
   ["/ranglijst", "Ranglijst", "beker"],
   ["/spelen", "Spelen", "flipper"],
 ] as const;
@@ -22,7 +23,7 @@ export function Header() {
         </Link>
         <nav aria-label="Hoofdmenu" className="ml-auto flex items-center sm:gap-2">
           {LINKS.map(([href, label, icon]) => {
-            const on = path.startsWith(href);
+            const on = path.startsWith(href) || (href === "/kasten" && path.startsWith("/register"));
             return (
               <Link key={href} href={href} aria-current={on ? "page" : undefined}
                 className={`flex items-center gap-2 px-2 py-2 text-sm font-extrabold [font-stretch:80%] max-sm:flex-col max-sm:gap-0.5 xs:px-3 sm:text-lg ${on ? "text-goud" : "text-chroom hover:text-goud"}`}>

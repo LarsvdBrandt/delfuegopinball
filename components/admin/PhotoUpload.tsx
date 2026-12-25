@@ -2,22 +2,15 @@
 import { useState } from "react";
 import { changePhoto, uploadPhoto } from "@/app/actions/admin";
 import { Icon } from "@/components/Icon";
-import { Note, useAct } from "./ui";
+import { Note, useAct } from "../ui";
+import { shrink } from "@/lib/shrink";
 
-/** Verkleint in de browser. Zo gaat uploaden snel en verdwijnen locatiegegevens uit de foto. */
-async function shrink(file: File): Promise<FormData> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const k = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * k);
-  canvas.height = Math.round(bitmap.height * k);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", 0.85));
-  if (!blob) throw new Error("leeg");
+async function prepare(file: File): Promise<FormData> {
+  const small = await shrink(file);
   const form = new FormData();
-  form.set("file", new File([blob], "foto.jpg", { type: "image/jpeg" }));
-  form.set("width", String(canvas.width));
-  form.set("height", String(canvas.height));
+  form.set("file", small.file);
+  form.set("width", String(small.width));
+  form.set("height", String(small.height));
   form.set("alt", "");
   return form;
 }
@@ -37,7 +30,7 @@ export function PhotoUpload() {
             for (const [i, file] of files.entries()) {
               setProgress(`Foto ${i + 1} van ${files.length}`);
               let form: FormData;
-              try { form = await shrink(file); } catch { return { ok: false, error: `${file.name} kan je browser niet openen. Kies een jpg of png.` }; }
+              try { form = await prepare(file); } catch { return { ok: false, error: `${file.name} kan je browser niet openen. Kies een jpg of png.` }; }
               const r = await uploadPhoto(form);
               if (!r.ok) return r;
             }

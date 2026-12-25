@@ -26,6 +26,18 @@ export function fromLocalInput(local: string): string | null {
   return new Date(result.getTime() - drift).toISOString();
 }
 
+/** Hoelang geleden, kort. */
+export function ago(iso: string | Date): string {
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (min < 2) return "zojuist";
+  if (min < 60) return `${min} min geleden`;
+  if (min < 60 * 36) return `${Math.round(min / 60)} uur geleden`;
+  return `${Math.round(min / 1440)} dagen geleden`;
+}
+
+const countries = new Intl.DisplayNames(["nl"], { type: "region" });
+export const countryName = (code: string) => { try { return countries.of(code) ?? code; } catch { return code; } };
+
 export const FORMATS = {
   matchplay: {
     name: "Matchplay",
@@ -41,6 +53,16 @@ export const FORMATS = {
     name: "Highscore",
     short: "Jaag op de hoogste score",
     text: "Speel zo vaak je wilt. Je beste score per kast telt en levert punten op.",
+  },
+  pingolf: {
+    name: "Pingolf",
+    short: "Haal het doel met zo min mogelijk ballen",
+    text: "Elke kast is een hole met een doelscore. Haal je hem met bal 2, dan is dat 2 slagen. De minste slagen wint.",
+  },
+  afval: {
+    name: "Afvalschema",
+    short: "Verliezen is eruit",
+    text: "Een tegen een. Wie wint gaat door, tot er een winnaar over is.",
   },
 } as const;
 

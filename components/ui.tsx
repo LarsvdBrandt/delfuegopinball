@@ -19,6 +19,17 @@ export function useAct() {
   return { busy, res, act };
 }
 
+/** Formulier versturen zonder dat de velden leeglopen als er iets niet klopt. */
+export function useSubmit(action: (_: Result | null, form: FormData) => Promise<Result>, then?: () => void) {
+  const { busy, res, act } = useAct();
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    act(() => action(null, form), then);
+  };
+  return { busy, res, onSubmit };
+}
+
 /** Knop voor een beheeractie. Met `confirm` vraagt hij eerst om bevestiging in de knop zelf. */
 export function ActionButton({ action, children, confirm, className = "knop", noteClass = "mt-2" }: {
   action: () => Promise<Result>; children: React.ReactNode; confirm?: string; className?: string; noteClass?: string;

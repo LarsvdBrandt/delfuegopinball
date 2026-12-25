@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { createPractice } from "@/app/actions/admin";
 import { ImportMatchplay } from "@/components/admin/ImportMatchplay";
-import { ActionButton } from "@/components/admin/ui";
+import { ActionButton } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { TournamentList } from "@/components/TournamentList";
 import { requireStaff } from "@/lib/auth";
 import { listMachines, listTournaments } from "@/lib/data";
 
 export default async function Dashboard() {
-  await requireStaff();
-  const [all, machines] = await Promise.all([listTournaments(true), listMachines()]);
+  const me = await requireStaff();
+  const [all, machines] = await Promise.all([listTournaments({ all: true, club: me.role === "eigenaar" ? undefined : me.club_id }), listMachines(me.club_id)]);
   const open = all.filter((t) => t.status !== "afgelopen").reverse();
   const done = all.filter((t) => t.status === "afgelopen");
   return (

@@ -1,14 +1,46 @@
 import type { Play } from "./data";
-import type { Match } from "./engine";
+import { isFinalRound, type Match } from "./engine";
 import type { MatchView } from "@/components/MatchCard";
 
 export const lastRound = (matches: Match[]) => Math.max(0, ...matches.map((m) => m.round));
 
+const STAGE: Record<number, string> = { 1: "Finale", 2: "Halve finale", 4: "Kwartfinale", 8: "Achtste finale" };
+
+export function roundTitle(matches: Match[], round: number): string {
+  const now = matches.filter((m) => m.round === round);
+  if (now[0]?.phase !== "finale") return `Ronde ${round}`;
+  if (isFinalRound(matches.filter((m) => m.phase === "finale"), round)) return "Finale";
+  return STAGE[now.length] ?? `Laatste ${now.length * 2}`;
+}
+
 export function matchViews(play: Play, round: number): MatchView[] {
   const names = new Map(play.entries.map((e) => [e.id, e.name]));
   const machines = new Map(play.machines.map((m) => [m.id, m.name]));
-  return play.matches.filter((m) => m.round === round).map((m) => ({
+  const now = play.matches.filter((m) => m.round === round);
+  const final = now[0]?.phase === "finale" && isFinalRound(play.matches.filter((m) => m.phase === "finale"), round);
+  return now.map((m) => ({
     id: m.id, position: m.position, done: m.done, machine: m.machineId ? (machines.get(m.machineId) ?? null) : null,
+    label: final ? (m.position === 1 ? "Finale" : "Om plek 3") : `Potje ${m.position}`,
     players: m.players.map((p) => ({ id: p.entryId, name: names.get(p.entryId) ?? "?", place: p.place })),
   }));
+}
+
+export type BracketRound = { round: number; title: string; matches: MatchView[] };
+export const bracket = (play: Play): BracketRound[] =>
+  [...new Set(play.matches.filter((m) => m.phase === "finale").map((m) => m.round))].sort((a, b) => a - b)
+    .map((round) => ({ round, title: roundTitle(play.matches, round), matches: matchViews(play, round) }));
+
+/** Beste resultaat van iedere speler per kast, voor highscore en pingolf. */
+export function boards(play: Play) {
+  const low = play.config.format === "pingolf";
+  const names = new Map(play.entries.map((e) => [e.id, e.name]));
+  return play.machines.filter((m) => play.config.machineIds.includes(m.id)).map((m) => {
+    const best = new Map<string, number>();
+    for (const s of play.scores) if (s.machineId === m.id) {
+      const old = best.get(s.entryId);
+      best.set(s.entryId, old === undefined ? s.score : low ? Math.min(old, s.score) : Math.max(old, s.score));
+    }
+    const rows = [...best].map(([id, score]) => ({ id, name: names.get(id) ?? "?", score })).sort((a, b) => (low ? a.score - b.score : b.score - a.score));
+    return { id: m.id, name: m.name, target: play.config.options.targets[m.id] ?? null, rows };
+  });
 }

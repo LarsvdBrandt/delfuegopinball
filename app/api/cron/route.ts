@@ -1,12 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { syncIfpa } from "@/lib/ifpa";
-import { readSecret } from "@/lib/secrets";
+import { FEEDS, runFeed } from "@/lib/feeds";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
-/** Draait elke ochtend. Haalt IFPA-gegevens op, ruimt op en houdt de gratis database wakker. */
+/** Draait elke ochtend. Haalt alle bronnen op, ruimt op en houdt de gratis database wakker. */
 export async function GET(request: Request) {
   const given = Buffer.from(request.headers.get("authorization") ?? "");
   const wanted = Buffer.from(`Bearer ${process.env.CRON_SECRET}`);
@@ -15,8 +14,11 @@ export async function GET(request: Request) {
 
   const old = new Date(Date.now() - 2 * 864e5).toISOString();
   await db().from("game_sessions").delete().is("used_at", null).lt("started_at", old);
-  let ifpa = "geen sleutel";
-  if (await readSecret("ifpa")) ifpa = await syncIfpa().catch((e: Error) => `mislukt: ${e.message}`);
+  const result: Record<string, string> = {};
+  for (const feed of FEEDS) {
+    const { ok, count, error } = await runFeed(feed);
+    result[feed.key] = ok ? `${count}` : `overgeslagen: ${error}`;
+  }
   revalidatePath("/", "layout");
-  return Response.json({ ok: true, ifpa });
+  return Response.json({ ok: true, ...result });
 }

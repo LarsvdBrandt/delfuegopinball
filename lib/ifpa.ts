@@ -36,40 +36,81 @@ export async function testIfpa(key: string) {
   await get("rankings/country", { country: "NL", count: "1" }, key);
 }
 
-export type NearbyEvent = { id: number; name: string; place: string; date: string };
-
-/** Dagelijkse sync: wereldranglijst van onze spelers en toernooien in de buurt. */
-export async function syncIfpa(): Promise<string> {
+/** Wereldranglijst van onze eigen spelers. */
+export async function ifpaPlayers() {
   const players = must(await db().from("players").select("id, ifpa_id").not("ifpa_id", "is", null)
-    .order("ifpa_synced_at", { ascending: true, nullsFirst: true }).limit(50));
-  let updated = 0;
-  if (players.length) {
+    .order("ifpa_synced_at", { ascending: true, nullsFirst: true }).limit(200));
+  let count = 0;
+  for (let i = 0; i < players.length; i += 50) {
+    const part = players.slice(i, i + 50);
     type Stats = { current_rank?: number | string; current_points?: number | string };
-    type Row = { player_id: number | string; player_stats?: { system?: { open?: Stats } } };
-    const data = await get<{ player?: Row[] }>("player", { players: players.map((p) => p.ifpa_id).join(",") });
+    type Row = { player_id: number | string; country_code?: string; player_stats?: { system?: { open?: Stats } } };
+    const data = await get<{ player?: Row[] }>("player", { players: part.map((p) => p.ifpa_id).join(",") });
     for (const row of data.player ?? []) {
       const stats = row.player_stats?.system?.open;
-      const mine = players.find((p) => p.ifpa_id === Number(row.player_id));
+      const mine = part.find((p) => p.ifpa_id === Number(row.player_id));
       if (!mine) continue;
       must(await db().from("players").update({
         ifpa_rank: Number(stats?.current_rank) || null,
         ifpa_points: Number(stats?.current_points) || null,
+        country: /^[A-Z]{2}$/.test(row.country_code ?? "") ? row.country_code : null,
         ifpa_synced_at: new Date().toISOString(),
       }).eq("id", mine.id).select("id"));
-      updated++;
+      count++;
     }
   }
+  return { count };
+}
 
-  const day = (offset: number) => new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10);
-  const found = await get<{ tournaments?: Record<string, string | number | boolean>[] }>("tournament/search", {
-    ...WEERT, radius: "100", distance_unit: "k", start_date: day(0), end_date: day(120), total: "12",
-  });
-  const items: NearbyEvent[] = (found.tournaments ?? []).filter((t) => !t.private_flag).map((t) => ({
+export type RankRow = { id: number; name: string; city: string; country: string; rank: number; points: number };
+type Raw = Record<string, string | number | boolean | null | undefined>;
+
+export function parseRanking(rows: Raw[], own = false): RankRow[] {
+  return rows.map((r, i) => ({
+    id: Number(r.player_id), name: String(r.name ?? "").trim(), city: String(r.city ?? ""), country: String(r.country_code ?? ""),
+    rank: Number(own ? r.current_wppr_rank ?? r.current_rank : r.current_rank) || i + 1, points: Number(r.wppr_points) || 0,
+  })).filter((r) => r.id && r.name);
+}
+
+export async function ifpaWorld() {
+  const data = await get<{ rankings?: Raw[] }>("rankings/wppr", { start_pos: "1", count: "250" });
+  const value = parseRanking(data.rankings ?? []);
+  if (!value.length) throw new UserError("De IFPA gaf een lege wereldranglijst.");
+  return { count: value.length, value };
+}
+
+export async function ifpaCountry() {
+  const data = await get<{ rankings?: Raw[] }>("rankings/country", { start_pos: "1", count: "250", country: "NL" });
+  const value = parseRanking(data.rankings ?? [], true);
+  if (!value.length) throw new UserError("De IFPA gaf een lege lijst voor Nederland.");
+  return { count: value.length, value };
+}
+
+export type AgendaItem = { id: number; name: string; place: string; country: string; date: string; near: boolean; url: string };
+
+export function parseAgenda(rows: Raw[], near: boolean): AgendaItem[] {
+  return rows.filter((t) => !t.private_flag && t.tournament_id).map((t) => ({
     id: Number(t.tournament_id),
-    name: String(t.tournament_name ?? ""),
+    name: String(t.tournament_name ?? "").trim(),
     place: [t.location_name, t.city].filter(Boolean).join(", "),
+    country: String(t.country_code ?? ""),
     date: String(t.event_start_date ?? "").slice(0, 10),
-  }));
-  must(await db().from("settings").upsert({ key: "ifpa_nearby", value: items, updated_at: new Date().toISOString() }).select("key"));
-  return `${updated} spelers bijgewerkt, ${items.length} toernooien in de buurt gevonden.`;
+    near,
+    url: typeof t.website === "string" && /^https?:\/\//.test(t.website) ? t.website : `https://www.ifpapinball.com/tournaments/view.php?t=${Number(t.tournament_id)}`,
+  })).filter((t) => t.name && /^\d{4}-\d\d-\d\d$/.test(t.date));
+}
+
+/** Komende toernooien in de buurt van Weert, in Nederland en de grote wereldwijd. */
+export async function ifpaAgenda() {
+  const day = (offset: number) => new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10);
+  const find = async (extra: Record<string, string>, near: boolean, days: number) => parseAgenda(
+    (await get<{ tournaments?: Raw[] }>("tournament/search", { start_date: day(0), end_date: day(days), sort_mode: "START_DATE", sort_order: "ASC", ...extra })).tournaments ?? [], near);
+  const lists = [
+    await find({ ...WEERT, radius: "150", distance_unit: "k", total: "80" }, true, 180),
+    await find({ country: "NL", total: "80" }, false, 180),
+    await find({ promo_code: "MAJOR", total: "40" }, false, 365),
+  ];
+  const seen = new Set<number>();
+  const value = lists.flat().filter((t) => !seen.has(t.id) && seen.add(t.id)).sort((a, b) => a.date.localeCompare(b.date));
+  return { count: value.length, value };
 }

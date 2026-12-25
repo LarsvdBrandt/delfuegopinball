@@ -6,7 +6,8 @@ import { cache } from "react";
 import { db } from "./db";
 import { UserError } from "./errors";
 
-export type Staff = { user_id: string; username: string; display_name: string; role: string };
+export type Role = "eigenaar" | "beheerder" | "host";
+export type Staff = { user_id: string; username: string; display_name: string; role: Role; club_id: string };
 
 /** Inloggen gaat met een gebruikersnaam; Supabase wil een e-mailadres, dus dat maken we ervan. */
 export const loginEmail = (username: string) => `${username.trim().toLowerCase()}@login.delfuegopinball.local`;
@@ -32,8 +33,8 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
   const { data } = await supabase.auth.getUser();
   if (!data.user) return null;
   const { data: staff } = await db()
-    .from("staff").select("user_id, username, display_name, role").eq("user_id", data.user.id).maybeSingle();
-  return staff;
+    .from("staff").select("user_id, username, display_name, role, club_id").eq("user_id", data.user.id).maybeSingle();
+  return staff as Staff | null;
 });
 
 export async function requireStaff(): Promise<Staff> {
@@ -42,8 +43,21 @@ export async function requireStaff(): Promise<Staff> {
   return staff;
 }
 
+/** Eigenaar van de hele site: clubs, koppelingen en spelers. */
 export async function requireOwner(): Promise<Staff> {
   const staff = await requireStaff();
   if (staff.role !== "eigenaar") throw new UserError("Alleen de eigenaar kan dit aanpassen.");
   return staff;
+}
+
+/** Beheerder van een club, of de eigenaar. */
+export async function requireManager(): Promise<Staff> {
+  const staff = await requireStaff();
+  if (staff.role === "host") throw new UserError("Alleen de beheerder van de club kan dit aanpassen.");
+  return staff;
+}
+
+/** Een host mag alleen bij gegevens van de eigen club. De eigenaar mag overal bij. */
+export function own(staff: Staff, clubId: string | null | undefined) {
+  if (staff.role !== "eigenaar" && staff.club_id !== clubId) throw new UserError("Dit hoort bij een andere club.");
 }

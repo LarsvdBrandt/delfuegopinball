@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { activeEntries, clubPoints, type Config, type Entry, groupSizes, type Match, nextRound, standings } from "./engine";
+import {
+  activeEntries, clubPoints, type Config, DEFAULTS, type Entry, finaleDone, finalists, groupSizes, type Match, nextFinale, nextRound,
+  type Options, placePoints, placeStrikes, POINTS, qualifying, readOptions, standings,
+} from "./engine";
 
 const rngFrom = (seed: number) => () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -7,14 +10,14 @@ const rngFrom = (seed: number) => () => {
 };
 const players = (n: number): Entry[] =>
   Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Speler ${i}`, status: "aangemeld", droppedRound: null }));
-const config = (over: Partial<Config> = {}): Config => ({
-  format: "matchplay", groupSize: 4, strikes: 3, machineIds: ["a", "b", "c", "d", "e"], ...over,
+const config = ({ options, ...over }: Partial<Omit<Config, "options">> & { options?: Partial<Options> } = {}): Config => ({
+  format: "matchplay", groupSize: 4, strikes: 3, machineIds: ["a", "b", "c", "d", "e"], ...over, options: { ...DEFAULTS, ...options },
 });
 
 function play(cfg: Config, entries: Entry[], history: Match[], rng: () => number): Match[] {
   const round = Math.max(0, ...history.map((m) => m.round)) + 1;
   return nextRound(cfg, entries, history, rng).map((m, i) => ({
-    id: `${round}-${i}`, round, position: i + 1, machineId: m.machine, done: true,
+    id: `${round}-${i}`, round, phase: "voorronde" as const, position: i + 1, machineId: m.machine, done: true,
     players: m.entries.map((entryId, seat) => ({ entryId, seat, place: seat + 1 })),
   }));
 }
@@ -68,6 +71,103 @@ describe("nextRound", () => {
   });
 });
 
+/** Speelt een finale uit waarin de loting bepaalt wie wint. */
+function playFinale(cfg: Config, seeds: string[], history: Match[], rng: () => number): Match[] {
+  const all = [...history];
+  for (let guard = 0; guard < 12; guard++) {
+    const next = nextFinale(cfg, seeds, all, rng);
+    if (!next.length) return all;
+    const round = Math.max(0, ...all.map((m) => m.round)) + 1;
+    all.push(...next.map((m, i) => {
+      const places = m.entries.map((_, k) => k + 1).sort(() => rng() - 0.5);
+      return {
+        id: `f${round}-${i}`, round, phase: "finale" as const, position: i + 1, machineId: m.machine, done: true,
+        players: m.entries.map((entryId, seat) => ({ entryId, seat, place: places[seat] })),
+      };
+    }));
+  }
+  throw new Error("de finale komt niet tot een einde");
+}
+
+describe("finale", () => {
+  it("loopt als afvalschema met elk aantal spelers uit op een winnaar", () => {
+    for (let n = 2; n <= 40; n++) {
+      const cfg = config({ format: "afval" }), entries = players(n), rng = rngFrom(n * 7);
+      const all = playFinale(cfg, entries.map((e) => e.id), [], rng);
+      expect(finaleDone(all)).toBe(true);
+      const table = standings(cfg, entries, all, []);
+      expect(table.length).toBe(n);
+      expect(new Set(table.map((s) => s.entryId)).size).toBe(n);
+      expect(table.filter((s) => s.position === 1).length).toBe(1);
+      expect(table.filter((s) => s.position === 2).length).toBe(1);
+      const final = all.filter((m) => m.round === Math.max(...all.map((x) => x.round))).find((m) => m.position === 1)!;
+      expect(table[0].entryId).toBe(final.players.find((p) => p.place === 1)!.entryId);
+      // Niemand speelt verder na een verloren potje, behalve om de derde plek.
+      for (const e of entries) expect(all.filter((m) => m.players.length > 1 && m.players.some((p) => p.entryId === e.id && p.place === 2)).length).toBeLessThanOrEqual(2);
+    }
+  });
+  it("zet de sterkste twee pas in de finale tegen elkaar", () => {
+    const first = nextFinale(config({ options: { finalists: 8 } }), players(8).map((e) => e.id), [], rngFrom(1)).map((m) => m.entries);
+    expect(first).toEqual([["p0", "p7"], ["p3", "p4"], ["p1", "p6"], ["p2", "p5"]]);
+  });
+  it("neemt de beste spelers mee na de voorronde en laat de rest op hun plek", () => {
+    for (const finalForm of ["duel", "groep"] as const)
+      for (const n of [4, 5, 7, 10, 16, 23])
+        for (const size of [4, 8, 16] as const) {
+          const cfg = config({ options: { finalists: size, finalForm } });
+          const entries = players(n), rng = rngFrom(n + size);
+          const history: Match[] = [];
+          for (let r = 0; r < 3; r++) history.push(...play(cfg, entries, history, rng));
+          const seeds = finalists(cfg, entries, history, []);
+          expect(seeds.length).toBe(Math.min(n, size));
+          const all = playFinale(cfg, seeds, history, rng);
+          const table = standings(cfg, entries, all, []), before = qualifying(cfg, entries, all, []);
+          expect(table.length).toBe(n);
+          expect(table.filter((s) => s.position === 1).length).toBe(1);
+          const played = new Set(all.filter((m) => m.phase === "finale").flatMap((m) => m.players.map((p) => p.entryId)));
+          const rest = table.filter((s) => !played.has(s.entryId));
+          expect(rest.map((s) => s.entryId)).toEqual(before.filter((s) => !played.has(s.entryId)).map((s) => s.entryId));
+          expect(Math.min(...rest.map((s) => s.position), n + 1)).toBeGreaterThan(played.size);
+          // De finale verandert niets aan de punten uit de voorronde.
+          expect(before).toEqual(qualifying(cfg, entries, history, []));
+        }
+  });
+});
+
+describe("puntentellingen", () => {
+  it("geven de winnaar altijd het meest en lopen nooit op", () => {
+    for (const points of Object.keys(POINTS) as (keyof typeof POINTS)[])
+      for (const n of [2, 3, 4]) {
+        const row = Array.from({ length: n }, (_, i) => placePoints(config({ options: { points } }), n, i + 1));
+        expect(row[0]).toBeGreaterThan(row[n - 1]);
+        expect([...row].sort((a, b) => b - a)).toEqual(row);
+      }
+  });
+  it("strikes volgen de gekozen regel", () => {
+    const give = (strikeRule: Options["strikeRule"], n: number) => Array.from({ length: n }, (_, i) => placeStrikes(config({ options: { strikeRule } }), n, i + 1));
+    expect(give("onderste2", 4)).toEqual([0, 0, 1, 1]);
+    expect(give("laatste", 4)).toEqual([0, 0, 0, 1]);
+    expect(give("nietwinnaar", 4)).toEqual([0, 1, 1, 1]);
+    expect(give("oplopend", 4)).toEqual([0, 1, 2, 3]);
+    for (const rule of ["onderste2", "laatste", "nietwinnaar", "oplopend"] as const) expect(give(rule, 2)).toEqual([0, 1]);
+  });
+  it("pingolf: minste slagen wint, een gemiste kast kost je de kop", () => {
+    const s = (entryId: string, machineId: string, score: number) => ({ entryId, machineId, score });
+    const table = standings(config({ format: "pingolf" }), players(3), [], [
+      s("p0", "a", 3), s("p0", "b", 2), s("p1", "a", 1), s("p1", "b", 3), s("p1", "b", 2), s("p2", "a", 1),
+    ]);
+    expect(table.map((r) => [r.entryId, r.points, r.played])).toEqual([["p1", 3, 2], ["p0", 5, 2], ["p2", 1, 1]]);
+  });
+  it("highscore telt alleen de beste kasten als dat is ingesteld", () => {
+    const scores = ["a", "b", "c"].map((machineId) => ({ entryId: "p0", machineId, score: 5 }));
+    expect(standings(config({ format: "highscore", options: { best: 2 } }), players(1), [], scores)[0].points).toBe(200);
+  });
+  it("maakt van rommel geldige opties", () => {
+    expect(readOptions(null)).toEqual(DEFAULTS);
+    expect(readOptions({ points: "constructor", finalists: "8", best: "3", finalForm: "x" })).toEqual({ ...DEFAULTS, finalists: 8, best: 3 });
+  });
+});
+
 describe("strikes", () => {
   it("eindigt altijd met precies een winnaar", () => {
     for (const groupSize of [2, 4] as const)
@@ -92,7 +192,7 @@ describe("standings", () => {
   it("telt 7-5-3-1 op en deelt plekken bij gelijke stand", () => {
     const entries = players(8);
     const m = (position: number, ids: string[]): Match => ({
-      id: `m${position}`, round: 1, position, machineId: "a", done: true,
+      id: `m${position}`, round: 1, phase: "voorronde", position, machineId: "a", done: true,
       players: ids.map((entryId, i) => ({ entryId, seat: i + 1, place: i + 1 })),
     });
     const table = standings(config(), entries, [m(1, ["p0", "p1", "p2", "p3"]), m(2, ["p4", "p5", "p6", "p7"])], []);

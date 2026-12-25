@@ -1,9 +1,13 @@
 "use server";
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { MAX_POINTS_PER_SECOND } from "@/components/game/engine";
 import { getTournament } from "@/lib/data";
 import { db, must } from "@/lib/db";
+import { type Format, isSolo } from "@/lib/engine";
 import { attempt, type Result, UserError } from "@/lib/errors";
+import { readMe, rememberEntry, writeMe } from "@/lib/me";
 import { limit } from "@/lib/secrets";
 import { int, optionalInt, playerName, str, uuid } from "@/lib/validate";
 
@@ -13,13 +17,56 @@ export async function signup(_: Result | null, form: FormData): Promise<Result> 
     const tournament = uuid(form.get("tournament"));
     const name = playerName(form.get("name"));
     const ifpa = optionalInt(form.get("ifpa"), "je IFPA-nummer", 1, 9_999_999);
+    const mp = optionalInt(form.get("mp"), "je Match Play-nummer", 1, 99_999_999);
     await limit("aanmelden", 12, 600);
-    const [row] = must(await db().rpc("signup", { p_tournament: tournament, p_name: name, p_ifpa: ifpa as number, p_by_staff: false }));
-    revalidatePath("/", "layout");
+    const [row] = must(await db().rpc("enroll", {
+      p_tournament: tournament, p_name: name, p_ifpa: ifpa as number, p_mp: mp as number, p_by_staff: false,
+    }));
     if (row.already) return `${name} staat al op de lijst.`;
-    return row.entry_status === "wachtlijst"
-      ? "Het toernooi zit vol. Je staat op de wachtlijst."
-      : "Je doet mee! Tot dan.";
+    await rememberEntry(row.entry_id, { name, ifpa, mp });
+    revalidatePath("/", "layout");
+    return row.entry_status === "wachtlijst" ? "Je staat op de wachtlijst." : "Je doet mee!";
+  });
+}
+
+/** De aanmelding hoort bij deze telefoon. */
+async function mine(entryId: string) {
+  const me = await readMe();
+  if (!me.entries.includes(uuid(entryId))) throw new UserError("Dit is niet jouw aanmelding.");
+  const { data: entry } = await db().from("entries").select("id, name, status, tournaments!inner(*)").eq("id", entryId).maybeSingle();
+  if (!entry) throw new UserError("Je staat niet meer op de lijst.");
+  return entry;
+}
+
+export async function withdraw(entryId: string): Promise<Result> {
+  return attempt(async () => {
+    const entry = await mine(entryId);
+    must(await db().rpc("withdraw", { p_entry: entry.id }).select());
+    await writeMe({ entries: (await readMe()).entries.filter((e) => e !== entry.id) });
+    revalidatePath("/", "layout");
+  });
+}
+
+/** Je eigen potje invullen vanaf je eigen telefoon, zonder QR-code. */
+export async function saveMyMatch(entryId: string, matchId: string, order: string[]): Promise<Result> {
+  return attempt(async () => {
+    await limit("scoor", 240, 600);
+    const entry = await mine(entryId);
+    const { data: seat } = await db().from("match_players").select("match_id").eq("match_id", uuid(matchId)).eq("entry_id", entry.id).maybeSingle();
+    if (!seat || !Array.isArray(order) || !order.length) throw new UserError("Dit is niet jouw potje.");
+    must(await db().rpc("save_match", { p_match: matchId, p_order: order.map(uuid), p_only_open: true }).select());
+    revalidatePath(`/toernooien/${entry.tournaments.slug}`);
+  });
+}
+
+export async function addMyScore(entryId: string, input: { entry: string; machine: string; score: string }): Promise<Result> {
+  return attempt(async () => {
+    await limit("scoor", 240, 600);
+    const entry = await mine(entryId);
+    if (entry.tournaments.status !== "bezig") throw new UserError("Dit toernooi is niet bezig.");
+    await insertScore(entry.tournaments, { ...input, entry: entry.id });
+    revalidatePath(`/toernooien/${entry.tournaments.slug}`);
+    return "Opgeslagen.";
   });
 }
 
@@ -45,19 +92,80 @@ export async function saveMatchByKey(key: string, matchId: string, order: string
 export async function addScoreByKey(key: string, input: { entry: string; machine: string; score: string }): Promise<Result> {
   return attempt(async () => {
     const t = await byKey(key);
-    if (t.format !== "highscore") throw new UserError("Dit toernooi werkt niet met losse scores.");
-    await insertScore(t.id, input);
+    await insertScore(t, input);
     revalidatePath(`/toernooien/${t.slug}`);
-    return "Score opgeslagen.";
+    return "Opgeslagen.";
   });
 }
 
-async function insertScore(tournament: string, input: { entry: string; machine: string; score: string }) {
-  const score = int(input.score, "de score", 1, 99_999_999_999);
-  const { data: entry } = await db().from("entries").select("id")
-    .eq("id", uuid(input.entry)).eq("tournament_id", tournament).eq("status", "aangemeld").maybeSingle();
+/** Wie de QR-code in de zaal scant en zijn naam kiest, ziet voortaan zijn eigen potje bovenaan. */
+export async function claimEntry(key: string, entryId: string): Promise<Result> {
+  return attempt(async () => {
+    const t = await byKey(key);
+    const { data: entry } = await db().from("entries").select("id, name").eq("id", uuid(entryId)).eq("tournament_id", t.id).maybeSingle();
+    if (!entry) throw new UserError("Kies je naam.");
+    await rememberEntry(entry.id, { name: entry.name });
+    redirect(`/toernooien/${t.slug}`);
+  });
+}
+
+async function insertScore(t: { id: string; format: string; club_id: string }, input: { entry: string; machine: string; score: string }) {
+  if (!isSolo(t.format as Format)) throw new UserError("Dit toernooi werkt niet met losse scores.");
+  const score = t.format === "pingolf" ? int(input.score, "slagen", 1, 20) : int(input.score, "de score", 1, 999_999_999_999);
+  const [{ data: entry }, { data: machine }, { count: finale }] = await Promise.all([
+    db().from("entries").select("id").eq("id", uuid(input.entry)).eq("tournament_id", t.id).eq("status", "aangemeld").maybeSingle(),
+    db().from("machines").select("id").eq("id", uuid(input.machine)).eq("club_id", t.club_id).eq("active", true).maybeSingle(),
+    db().from("matches").select("id", { count: "exact", head: true }).eq("tournament_id", t.id),
+  ]);
   if (!entry) throw new UserError("Kies een speler.");
-  must(await db().from("scores").insert({ tournament_id: tournament, entry_id: entry.id, machine_id: uuid(input.machine), score }).select("id"));
+  if (!machine) throw new UserError("Kies een kast.");
+  if (finale) throw new UserError("De finale is begonnen, de voorronde is dicht.");
+  must(await db().from("scores").insert({ tournament_id: t.id, entry_id: entry.id, machine_id: machine.id, score }).select("id"));
+}
+
+/** Score op een echte kast insturen, buiten een toernooi om. Een host keurt hem goed. */
+export async function sendRecord(_: Result | null, form: FormData): Promise<Result> {
+  return attempt(async () => {
+    if (form.get("website")) return "Verstuurd.";
+    const name = playerName(form.get("name"));
+    const score = int(form.get("score"), "de score", 1, 999_999_999_999);
+    const { data: machine } = await db().from("machines").select("id, clubs!inner(status)").eq("id", uuid(form.get("machine"))).eq("clubs.status", "actief").maybeSingle();
+    if (!machine) throw new UserError("Deze kast staat er niet meer.");
+    await limit("record", 10, 3600);
+    const file = form.get("photo");
+    let photo: string | null = null;
+    if (file instanceof File && file.size) {
+      if (file.type !== "image/jpeg" || file.size > 4_000_000) throw new UserError("Deze foto werkt niet. Kies een andere.");
+      photo = `${randomBytes(16).toString("hex")}.jpg`;
+      const { error } = await db().storage.from("scores").upload(photo, file, { contentType: "image/jpeg" });
+      if (error) throw new Error(error.message);
+    }
+    must(await db().from("records").insert({ machine_id: machine.id, name, score, photo }).select("id"));
+    await writeMe({ name });
+    revalidatePath("/beheer", "layout");
+    return "Verstuurd. Een host kijkt ernaar.";
+  });
+}
+
+export async function registerClub(_: Result | null, form: FormData): Promise<Result> {
+  return attempt(async () => {
+    if (form.get("website")) return "Verstuurd.";
+    const name = str(form.get("name"), "de naam van de club", 2, 60);
+    const city = str(form.get("city"), "de plaats", 2, 60);
+    const country = String(form.get("country") ?? "NL").toUpperCase();
+    if (!/^[A-Z]{2}$/.test(country)) throw new UserError("Kies een land.");
+    const contact_name = str(form.get("contact_name"), "je naam", 2, 40);
+    const contact_email = str(form.get("contact_email"), "je e-mailadres", 5, 120);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact_email)) throw new UserError("Dit e-mailadres klopt niet.");
+    await limit("club", 3, 86400);
+    const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "club";
+    const row = { name, city, country, contact_name, contact_email };
+    const first = await db().from("clubs").insert({ ...row, slug });
+    if (first.error?.code === "23505") must(await db().from("clubs").insert({ ...row, slug: `${slug}-${randomBytes(2).toString("hex")}` }).select("id"));
+    else if (first.error) throw new Error(first.error.message);
+    revalidatePath("/beheer", "layout");
+    return "Verstuurd! Je hoort van ons per mail.";
+  });
 }
 
 export async function startGame(): Promise<string | null> {

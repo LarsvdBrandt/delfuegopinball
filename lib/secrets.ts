@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { db, must } from "./db";
 import { UserError } from "./errors";
 
-export type SecretName = "ifpa" | "matchplay";
+export type SecretName = "ifpa" | "matchplay" | "pinballmap";
 const key = () => createHash("sha256").update(process.env.APP_SECRET!).digest();
 
 export async function saveSecret(name: SecretName, plain: string) {

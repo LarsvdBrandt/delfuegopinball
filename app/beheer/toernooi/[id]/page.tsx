@@ -1,35 +1,37 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  addScore, createPractice, deleteTournament, finishTournament, redrawRound, reopenTournament, setFlag, startNextRound,
+  addScore, createPractice, deleteTournament, finishTournament, redrawRound, reopenTournament, repeatTournament, setFlag, startNextRound,
 } from "@/app/actions/admin";
+import { FinaleStart } from "@/components/admin/FinaleStart";
 import { LinkField } from "@/components/admin/Links";
 import { AdminMatch, ScoreLog } from "@/components/admin/Matches";
 import { AddPlayer, PlayerList } from "@/components/admin/Players";
 import { TournamentForm } from "@/components/admin/TournamentForm";
-import { ActionButton, Copy, Toggle } from "@/components/admin/ui";
+import { Bracket } from "@/components/Bracket";
 import { Fact, Icon, type IconName } from "@/components/Icon";
 import { Live } from "@/components/Live";
 import { Qr } from "@/components/Qr";
 import { FORMAT_ICON } from "@/components/Rules";
 import { ScoreForm } from "@/components/ScoreForm";
 import { Standings } from "@/components/Standings";
+import { ActionButton, Copy, Toggle } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { getPlay, getTournament } from "@/lib/data";
-import { activeEntries, standings } from "@/lib/engine";
+import { activeEntries, finaleCut, finaleDone, isSolo, standings } from "@/lib/engine";
 import { clock, FORMATS, longDate, shortDate, STATUS, toLocalInput } from "@/lib/format";
 import { matchplayUrl } from "@/lib/matchplay";
-import { readSecret } from "@/lib/secrets";
+import { toPick } from "@/lib/pick";
 import { siteUrl } from "@/lib/site";
-import { lastRound, matchViews } from "@/lib/view";
+import { bracket, lastRound, matchViews, roundTitle } from "@/lib/view";
 
 export const maxDuration = 30;
 
 export default async function ManageTournament({ params }: PageProps<"/beheer/toernooi/[id]">) {
-  await requireStaff();
+  const me = await requireStaff();
   const t = await getTournament({ id: (await params).id });
-  if (!t) notFound();
-  const [play, site, ifpaKey] = await Promise.all([getPlay(t), siteUrl(), readSecret("ifpa")]);
+  if (!t || (me.role !== "eigenaar" && t.club_id !== me.club_id)) notFound();
+  const [play, site] = await Promise.all([getPlay(t), siteUrl()]);
   const table = standings(play.config, play.entries, play.matches, play.scores);
   const round = lastRound(play.matches);
   const views = matchViews(play, round);
@@ -41,8 +43,22 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
   const machineNames = new Map(play.machines.map((m) => [m.id, m.name]));
   const playedIds = new Set([...play.matches.flatMap((m) => m.players.map((p) => p.entryId)), ...play.scores.map((s) => s.entryId)]);
 
-  const ready = t.format === "highscore" ? play.scores.length > 0 : t.format === "strikes" ? left.length <= 1 : round >= t.rounds_planned;
-  const canFinish = t.format === "highscore" ? play.scores.length > 0 : round > 0 && !open;
+  const inFinale = play.matches.some((m) => m.phase === "finale");
+  const solo = isSolo(t.format) && !inFinale; // losse scores, er zijn nog geen potjes
+  const played = solo ? play.scores.length > 0 : round > 0 && !open;
+  const finaleNext = t.options.finalists > 0 && !inFinale && t.format !== "afval" && t.format !== "strikes";
+  const over = inFinale && finaleDone(play.matches);
+  const enough = solo || (inFinale ? over : t.format === "strikes" ? left.length <= 1 : round >= t.rounds_planned);
+  const canNext = !solo && !open && !over && (inFinale || left.length > 1);
+  const cut = finaleNext && played ? finaleCut(play.config, play.entries, play.matches, play.scores) : null;
+  const canRedraw = t.format === "afval" ? round === 1 : !inFinale;
+  const actions = (
+    <>
+      {canNext && <ActionButton className={enough ? "knop" : "knop knop-vuur"} action={startNextRound.bind(null, t.id)}><Icon name="pijl" />{inFinale ? "Volgende ronde" : `Start ronde ${round + 1}`}</ActionButton>}
+      {cut && <FinaleStart key={cut.tied.map((x) => x.entryId).join()} tournament={t.id} main={enough} places={cut.places} tied={cut.tied.map((x) => ({ id: x.entryId, name: x.name }))} />}
+      {played && (!inFinale || over) && <ActionButton className={enough && !finaleNext ? "knop knop-vuur" : "knop"} action={finishTournament.bind(null, t.id)} confirm="Ja, dit is de eindstand"><Icon name="finish" />Rond af</ActionButton>}
+    </>
+  );
   const url = `${site}/toernooien/${t.slug}`;
   const scoreUrl = `${site}/scoor/${t.score_key}`;
   const deadline = new Date(new Date(t.starts_at).getTime() - 30 * 864e5);
@@ -63,6 +79,7 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
           <Fact icon="kalender">{longDate(t.starts_at)}, {clock(t.starts_at)}</Fact>
           <Fact icon={FORMAT_ICON[t.format]}>{FORMATS[t.format].name}</Fact>
           <Fact icon="spelers" label="Spelers">{joined.length}</Fact>
+          {t.fee && <Fact icon="munt" label="Inschrijfgeld">{t.fee}</Fact>}
           {!t.visible && <Fact icon="slot">Verborgen</Fact>}
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
@@ -75,36 +92,31 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
       {t.status === "gepland" && (
         <section className="plaat space-y-5 p-6" style={{ "--lijn": "#ff6a00" } as React.CSSProperties}>
           <h2 className="text-3xl">{joined.length < 2 ? "Voeg spelers toe" : `Klaar met ${joined.length} spelers?`}</h2>
-          <AddPlayer tournament={t.id} hasIfpa={Boolean(ifpaKey)} />
+          <AddPlayer tournament={t.id} />
           {joined.length >= 2 && <ActionButton className="knop knop-vuur text-xl" action={startNextRound.bind(null, t.id)} confirm="Ja, begin nu"><Icon name="speel" />Start het toernooi</ActionButton>}
         </section>
       )}
-      {t.status === "bezig" && t.format !== "highscore" && (
+      {t.status === "bezig" && !solo && (
         <section>
           <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <h2 className="text-4xl">Ronde {round}{t.format === "matchplay" && ` van ${Math.max(round, t.rounds_planned)}`}</h2>
+            <h2 className="text-4xl">{roundTitle(play.matches, round)}{t.format === "matchplay" && !inFinale && ` van ${Math.max(round, t.rounds_planned)}`}</h2>
             <p className="text-lg font-bold text-as">{open ? <Fact icon="klok">Nog {open}</Fact> : <Fact icon="ok">Klaar</Fact>}</p>
           </div>
-          {!open && (
-            <div className="plaat mb-6 flex flex-wrap items-start gap-3 p-5" style={{ "--lijn": "#ff6a00" } as React.CSSProperties}>
-              {left.length > 1 && <ActionButton className={ready ? "knop" : "knop knop-vuur"} action={startNextRound.bind(null, t.id)}><Icon name="pijl" />Start ronde {round + 1}</ActionButton>}
-              <ActionButton className={ready ? "knop knop-vuur" : "knop"} action={finishTournament.bind(null, t.id)} confirm="Ja, dit is de eindstand"><Icon name="finish" />Rond af</ActionButton>
-            </div>
-          )}
+          {!open && <div className="plaat mb-6 flex flex-wrap items-start gap-3 p-5" style={{ "--lijn": "#ff6a00" } as React.CSSProperties}>{actions}</div>}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {views.map((m) => <AdminMatch key={m.id} match={m} machines={used} machineId={play.matches.find((x) => x.id === m.id)?.machineId ?? null} />)}
           </div>
-          {views.every((m) => !m.done || m.players.length === 1) && (
+          {canRedraw && views.every((m) => !m.done || m.players.length === 1) && (
             <div className="mt-4"><ActionButton className="link" action={redrawRound.bind(null, t.id)} confirm="Zeker weten?"><Icon name="schud" /> Opnieuw loten</ActionButton></div>
           )}
         </section>
       )}
-      {t.status === "bezig" && t.format === "highscore" && (
+      {t.status === "bezig" && solo && (
         <section className="grid gap-8 lg:grid-cols-2">
           <div>
             <h2 className="mb-4 text-4xl">Score invullen</h2>
-            <ScoreForm save={addScore.bind(null, t.id)} players={joined.map((e) => ({ id: e.id, name: e.name }))} machines={used} />
-            {canFinish && <div className="mt-5"><ActionButton action={finishTournament.bind(null, t.id)} confirm="Ja, dit is de eindstand"><Icon name="finish" />Rond af</ActionButton></div>}
+            <ScoreForm save={addScore.bind(null, t.id)} players={joined.map((e) => ({ id: e.id, name: e.name }))} machines={used} strokes={t.format === "pingolf"} />
+{played && <div className="mt-5 flex flex-wrap items-start gap-3">{actions}</div>}
           </div>
           <div>
             <h2 className="mb-4 text-3xl">Laatste scores</h2>
@@ -114,11 +126,18 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
         </section>
       )}
 
+      {inFinale && <section><h2 className="mb-4 text-4xl">{t.format === "afval" ? "Schema" : "Finale"}</h2><Bracket rounds={bracket(play)} /></section>}
+
       {t.status !== "gepland" && (
         <section>
           <h2 className="mb-4 text-4xl">{t.status === "afgelopen" ? "Eindstand" : "Stand"}</h2>
           <Standings rows={table} format={t.format} strikes={t.strikes} />
-          {t.status === "afgelopen" && <div className="mt-5"><ActionButton className="link" action={reopenTournament.bind(null, t.id)} confirm="Zeker weten?"><Icon name="potlood" /> Aanpassen</ActionButton></div>}
+          {t.status === "afgelopen" && (
+            <div className="mt-6 flex flex-wrap items-center gap-5">
+              <ActionButton className="knop knop-vuur" action={repeatTournament.bind(null, t.id)}><Icon name="opnieuw" />Herhaal dit toernooi</ActionButton>
+              <ActionButton className="link" action={reopenTournament.bind(null, t.id)} confirm="Zeker weten?"><Icon name="potlood" /> Aanpassen</ActionButton>
+            </div>
+          )}
         </section>
       )}
 
@@ -131,8 +150,8 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
 
       <section>
         <h2 className="mb-4 text-3xl">Spelers</h2>
-        {t.status === "bezig" && <div className="mb-5 max-w-2xl"><AddPlayer tournament={t.id} hasIfpa={Boolean(ifpaKey)} /></div>}
-        <PlayerList status={t.status} rows={play.entries.map((e) => ({ id: e.id, playerId: e.playerId, name: e.name, status: e.status, ifpaId: e.ifpaId, played: playedIds.has(e.id) }))} />
+        {t.status === "bezig" && <div className="mb-5 max-w-2xl"><AddPlayer tournament={t.id} /></div>}
+        <PlayerList status={t.status} rows={play.entries.map((e) => ({ id: e.id, name: e.name, status: e.status, ifpaId: e.ifpaId, played: playedIds.has(e.id) }))} />
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2 lg:items-start">
@@ -174,9 +193,9 @@ export default async function ManageTournament({ params }: PageProps<"/beheer/to
         <details>
           <summary className="link w-fit">Gegevens aanpassen</summary>
           <div className="mt-6">
-            <TournamentForm key={t.status} locked={t.status !== "gepland"} machines={play.machines.filter((m) => m.active || t.machine_ids.includes(m.id)).map((m) => ({ id: m.id, name: m.name }))}
+            <TournamentForm key={t.status} locked={t.status !== "gepland"} machines={play.machines.filter((m) => m.active || t.machine_ids.includes(m.id)).map(toPick)}
               values={{ id: t.id, name: t.name, description: t.description, starts: toLocalInput(t.starts_at), format: t.format, group_size: t.group_size,
-                rounds_planned: t.rounds_planned, strikes: t.strikes, max_players: t.max_players, machine_ids: t.machine_ids }} />
+                rounds_planned: t.rounds_planned, strikes: t.strikes, max_players: t.max_players, machine_ids: t.machine_ids, fee: t.fee, options: t.options, club: t.club_id }} />
           </div>
         </details>
         <div className="mt-8 flex flex-wrap gap-4">
